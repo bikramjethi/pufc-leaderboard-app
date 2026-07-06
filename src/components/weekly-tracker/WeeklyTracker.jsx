@@ -196,6 +196,7 @@ export const WeeklyTracker = () => {
   const [remoteError, setRemoteError] = useState("");
   const [snapshotPlayer, setSnapshotPlayer] = useState(null);
   const [snapshotTab, setSnapshotTab] = useState("overall");
+  const [snapshotPerfMode, setSnapshotPerfMode] = useState(false);
   const tableScrollRef = useRef(null);
 
   // Load match data based on year
@@ -274,8 +275,46 @@ export const WeeklyTracker = () => {
   useEffect(() => {
     if (snapshotPlayer) {
       setSnapshotTab("overall");
+      setSnapshotPerfMode(false);
     }
   }, [snapshotPlayer]);
+
+  const getSnapshotIndicator = (match, player, perfModeEnabled) => {
+    const present = isPlayerInAttendance(match.attendance, player);
+    if (!present) {
+      return {
+        className: "absent",
+        label: "✗",
+        title: "Absent",
+        ariaLabel: "Absent",
+      };
+    }
+
+    if (!perfModeEnabled) {
+      return {
+        className: "present",
+        label: "✓",
+        title: "Present",
+        ariaLabel: "Present",
+      };
+    }
+
+    const playerData = getPlayerFromAttendance(match.attendance, player);
+    const result = getPlayerResult(match, player);
+    const goals = Number(playerData?.goals || 0);
+
+    const resultClass =
+      result === "W" ? "result-w" : result === "L" ? "result-l" : result === "D" ? "result-d" : "present";
+    const resultText = result || "✓";
+    const summary = result === "W" ? "Won" : result === "L" ? "Lost" : result === "D" ? "Draw" : "Present";
+
+    return {
+      className: resultClass,
+      label: goals > 0 ? String(goals) : resultText,
+      title: goals > 0 ? `${summary} • ${goals} goal(s)` : summary,
+      ariaLabel: goals > 0 ? `${summary}, ${goals} goals` : summary,
+    };
+  };
 
   // Calculate attendance stats for each player (only for played matches)
   const playerStats = useMemo(() => {
@@ -759,6 +798,16 @@ export const WeeklyTracker = () => {
               {" / "}
               {(snapshotMatchesByTab[snapshotTab] || []).length} attended
             </p>
+            <div className="player-snapshot-mode-row">
+              <label className="player-snapshot-mode-toggle">
+                <input
+                  type="checkbox"
+                  checked={snapshotPerfMode}
+                  onChange={(e) => setSnapshotPerfMode(e.target.checked)}
+                />
+                <span>Perf mode</span>
+              </label>
+            </div>
             <div className="player-snapshot-tabs">
               <button
                 type="button"
@@ -784,15 +833,15 @@ export const WeeklyTracker = () => {
             </div>
             <div className="player-snapshot-grid" aria-label="Attendance timeline">
               {(snapshotMatchesByTab[snapshotTab] || []).map((match) => {
-                const present = isPlayerInAttendance(match.attendance, snapshotPlayer);
+                const indicator = getSnapshotIndicator(match, snapshotPlayer, snapshotPerfMode);
                 return (
                   <span
                     key={match.id}
-                    className={`player-snapshot-dot ${present ? "present" : "absent"}`}
-                    title={present ? "Present" : "Absent"}
-                    aria-label={present ? "Present" : "Absent"}
+                    className={`player-snapshot-dot ${indicator.className}`}
+                    title={indicator.title}
+                    aria-label={indicator.ariaLabel}
                   >
-                    {present ? "✓" : "✗"}
+                    {indicator.label}
                   </span>
                 );
               })}
