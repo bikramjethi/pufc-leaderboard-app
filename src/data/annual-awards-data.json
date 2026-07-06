@@ -1,0 +1,56 @@
+[
+  {
+    "year": 2025,
+    "goldenBootWinners": [
+      {
+        "playerName": "David",
+        "playerPhoto": "",
+        "matchesPlayed": 33,
+        "goalsScored": 31,
+        "role": "Primary striker and reference point in attack throughout the year."
+      },
+      {
+        "playerName": "Ashish",
+        "playerPhoto": "",
+        "matchesPlayed": 32,
+        "goalsScored": 29,
+        "role": "High-impact finisher who consistently converted in tight games."
+      },
+      {
+        "playerName": "Vinit Patel",
+        "playerPhoto": "",
+        "matchesPlayed": 29,
+        "goalsScored": 22,
+        "role": "Secondary scorer with strong support play and link-up contribution."
+      }
+    ],
+    "ballonDorWinners": []
+  },
+  {
+    "year": 2024,
+    "goldenBootWinners": [
+      {
+        "playerName": "Ashish",
+        "playerPhoto": "",
+        "matchesPlayed": 31,
+        "goalsScored": 28,
+        "role": "Lead attacker who delivered decisive goals in key stretches."
+      },
+      {
+        "playerName": "David",
+        "playerPhoto": "",
+        "matchesPlayed": 30,
+        "goalsScored": 24,
+        "role": "Consistent scorer with strong movement and finishing."
+      },
+      {
+        "playerName": "Nikhil",
+        "playerPhoto": "",
+        "matchesPlayed": 27,
+        "goalsScored": 21,
+        "role": "Creative forward influence with important goals in run-in matches."
+      }
+    ],
+    "ballonDorWinners": []
+  }
+]

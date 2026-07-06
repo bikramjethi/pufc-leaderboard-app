@@ -17,6 +17,7 @@ import { WhoPlaysWhere } from "./components/who-plays-where/WhoPlaysWhere";
 import { HallOfFame } from "./components/hall-of-fame";
 import { OutstandingScoring } from "./components/outstanding-scoring";
 import { OGLeaders } from "./components/og-leaders/OGLeaders";
+import { AnnualAwards } from "./components/annual-awards";
 import "./App.css";
 import "./components/fun-stats/FunStats.css";
 import { config } from "./leaderboard-config.js";
@@ -45,6 +46,7 @@ const getNavItems = () => [
         enabled: config.SCORERS_CHART?.enabled,
       },
       { id: "fun-stats", label: "Fun Stats", icon: "🎲", enabled: config.FUN_STATS?.enabled },
+      { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: config.ANNUAL_AWARDS?.enabled },
       { id: "h2h", label: "Head to Head", icon: "⚔️", enabled: config.H2H?.enabled },
       { id: "mvp-leaderboard", label: "MVP Leaderboard", icon: "🏆", enabled: config.MVP_LEADERBOARD?.enabled },
       { id: "defenders-corner", label: "Defenders Corner", icon: "🛡️", enabled: config.DEFENDERS_CORNER?.enabled },
@@ -156,6 +158,7 @@ function App() {
       "scoring-trends": "Scoring Trends",
       "scorers-chart": "Scorers chart",
       "fun-stats": "Fun Stats",
+      "annual-awards": "Annual Awards",
       "h2h": "Head to Head Comparison",
       "mvp-leaderboard": "MVP Leaderboard",
       "defenders-corner": "Defenders Corner",
@@ -439,6 +442,8 @@ function App() {
           <ScorersChart />
         ) : activeTab === "fun-stats" ? (
           <FunStats />
+        ) : activeTab === "annual-awards" ? (
+          <AnnualAwards />
         ) : activeTab === "h2h" ? (
           <HeadToHead />
         ) : activeTab === "mvp-leaderboard" ? (

@@ -97,6 +97,13 @@ export const config = {
     defaultSeason: "2026",       // Default season shown on Insights tab
   },
 
+  // Annual Awards Settings
+  ANNUAL_AWARDS: {
+    enabled: true,                     // Show/hide the Annual Awards tab
+    seasons: ["2024", "2025", "2026"], // Available calendar years
+    defaultSeason: "2026",             // Default year shown in Annual Awards
+  },
+
   // Scoring Trends Settings
   SCORING_TRENDS: {
     enabled: true,               // Show/hide the Scoring Trends tab
