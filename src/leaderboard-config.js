@@ -99,7 +99,7 @@ export const config = {
 
   // Annual Awards Settings
   ANNUAL_AWARDS: {
-    enabled: true,                     // Show/hide the Annual Awards tab
+    enabled: false,                     // Show/hide the Annual Awards tab
     seasons: ["2024", "2025", "2026"], // Available calendar years
     defaultSeason: "2026",             // Default year shown in Annual Awards
   },

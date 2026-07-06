@@ -12,6 +12,9 @@ const normalizeWinners = (winners) =>
     role: String(winner?.role || "").trim(),
   }));
 
+const getValidWinners = (winners) =>
+  (Array.isArray(winners) ? winners : []).filter((winner) => String(winner?.playerName || "").trim());
+
 const normalizeYears = (records) =>
   (Array.isArray(records) ? records : [])
     .map((record) => ({
@@ -27,7 +30,7 @@ const getBackgroundImage = (winner) => {
   return getPlayerImage(winner.playerName);
 };
 
-const renderGoldenBootCard = (winner, index) => {
+const renderWinnerCard = (winner, index) => {
   const rank = index + 1;
   return (
     <article
@@ -94,7 +97,13 @@ export const AnnualAwards = () => {
             <section className="golden-boot-year-section" key={record.year}>
               <h3 className="golden-boot-year-heading">{record.year} Golden Boot</h3>
               <div className="golden-boot-grid">
-                {record.goldenBootWinners.slice(0, 3).map((winner, index) => renderGoldenBootCard(winner, index))}
+                {getValidWinners(record.goldenBootWinners).slice(0, 3).length ? (
+                  getValidWinners(record.goldenBootWinners)
+                    .slice(0, 3)
+                    .map((winner, index) => renderWinnerCard(winner, index))
+                ) : (
+                  <p className="awards-empty-copy">No winners added yet for {record.year}.</p>
+                )}
               </div>
             </section>
           ))}
@@ -103,21 +112,20 @@ export const AnnualAwards = () => {
 
       {activeSubtab === "ballon-dor" ? (
         <div className="annual-awards-body">
-          <section className="awards-story-card">
-            <h3>Ballon d'Or Winners</h3>
-            <p>
-              This section is ready for your data. Add entries in
-              <code> src/data/annual-awards-data.json </code>
-              under <code>ballonDorWinners</code> for each year.
-            </p>
-            <div className="awards-story-stats">
-              {records.map((record) => (
-                <span key={record.year}>
-                  {record.year}: {record.ballonDorWinners?.length || 0} winners
-                </span>
-              ))}
-            </div>
-          </section>
+          {records.map((record) => (
+            <section className="golden-boot-year-section" key={record.year}>
+              <h3 className="golden-boot-year-heading">{record.year} Ballon d'Or</h3>
+              <div className="golden-boot-grid">
+                {getValidWinners(record.ballonDorWinners).slice(0, 3).length ? (
+                  getValidWinners(record.ballonDorWinners)
+                    .slice(0, 3)
+                    .map((winner, index) => renderWinnerCard(winner, index))
+                ) : (
+                  <p className="awards-empty-copy">No Ballon d'Or winners added yet for {record.year}.</p>
+                )}
+              </div>
+            </section>
+          ))}
         </div>
       ) : null}
     </section>
