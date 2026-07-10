@@ -94,6 +94,7 @@ export const MatchEntry = () => {
   const [team2Score, setTeam2Score] = useState(0);
   const [isFullHouse, setIsFullHouse] = useState(false);
   const [isCancelled, setIsCancelled] = useState(false);
+  const [isTournament, setIsTournament] = useState(false);
   const [team1RotatingGoalie, setTeam1RotatingGoalie] = useState(false);
   const [team2RotatingGoalie, setTeam2RotatingGoalie] = useState(false);
   const [team1Players, setTeam1Players] = useState(() => MATCH_MODES[DEFAULT_MATCH_MODE].map(pos => createPlayer(pos)));
@@ -117,7 +118,7 @@ export const MatchEntry = () => {
   // Get all known player names
   const allKnownPlayers = useMemo(() => {
     return playerProfiles.map(p => p.name).sort();
-  }, []);
+  }, [playerProfiles]);
 
   useEffect(() => {
     if (!config.SUPABASE?.enabled || !config.SUPABASE?.requireAuthForMatchEntry) return;
@@ -225,6 +226,7 @@ export const MatchEntry = () => {
 
     setIsCancelled(!!matchData.matchCancelled);
     setIsFullHouse(matchData.isFullHouse || false);
+    setIsTournament(!!matchData.isTournament);
     setTeam1RotatingGoalie(!!matchData.team1RotatingGoalie);
     setTeam2RotatingGoalie(!!matchData.team2RotatingGoalie);
 
@@ -479,11 +481,11 @@ export const MatchEntry = () => {
       return null;
     }
     
-    if (
-      !isCancelled &&
-      (team1Players.filter(p => p.name.trim()).length === 0 ||
-        team2Players.filter(p => p.name.trim()).length === 0)
-    ) {
+    const team1NamedPlayers = team1Players.filter((p) => p.name.trim()).length;
+    const team2NamedPlayers = team2Players.filter((p) => p.name.trim()).length;
+    const hasAnyNamedPlayers = team1NamedPlayers > 0 || team2NamedPlayers > 0;
+
+    if (!isCancelled && !isTournament && (team1NamedPlayers === 0 || team2NamedPlayers === 0)) {
       setError("Each team must have at least one player");
       return null;
     }
@@ -558,23 +560,24 @@ export const MatchEntry = () => {
       day: isWeekend ? "Weekend" : "Midweek",
       matchPlayed: !isCancelled,
       matchCancelled: !!isCancelled,
+      isTournament: !!isTournament,
       isFullHouse: isCancelled ? false : isFullHouse,
       ...(isBackfill && { isBackfilled: true }),
       ...(team1RotatingGoalie && !isCancelled && { team1RotatingGoalie: true }),
       ...(team2RotatingGoalie && !isCancelled && { team2RotatingGoalie: true }),
-      attendance: isCancelled
+      attendance: isCancelled || (isTournament && !hasAnyNamedPlayers)
         ? {}
         : {
             [team1Color]: team1Attendance,
             [team2Color]: team2Attendance,
           },
-      scoreline: isCancelled
+      scoreline: isCancelled || (isTournament && !hasAnyNamedPlayers)
         ? {}
         : {
             [team1Color]: team1Score,
             [team2Color]: team2Score,
           },
-      totalGoals: isCancelled ? 0 : team1Score + team2Score,
+      totalGoals: isCancelled || (isTournament && !hasAnyNamedPlayers) ? 0 : team1Score + team2Score,
     };
 
     return { year, matchData };
@@ -687,6 +690,7 @@ export const MatchEntry = () => {
     setTeam2Score(0);
     setIsFullHouse(false);
     setIsCancelled(false);
+    setIsTournament(false);
     setTeam1RotatingGoalie(false);
     setTeam2RotatingGoalie(false);
     setTeam1Players(MATCH_MODES[DEFAULT_MATCH_MODE].map(pos => createPlayer(pos)));
@@ -790,6 +794,17 @@ export const MatchEntry = () => {
                 disabled={isCancelled}
               />
               Full House 🏠
+            </label>
+          </div>
+          <div className="form-group checkbox-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={isTournament}
+                onChange={(e) => setIsTournament(e.target.checked)}
+                disabled={isCancelled}
+              />
+              Tournament 🏆
             </label>
           </div>
           <div className="form-group checkbox-group">
