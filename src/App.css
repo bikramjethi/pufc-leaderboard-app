@@ -2388,6 +2388,24 @@ body::before {
   text-decoration: line-through;
 }
 
+/* Tournament match header styling */
+th.match-col.match-tournament {
+  background: #3a1f4a !important;
+}
+
+.match-col.match-tournament .match-header {
+  border-bottom: 2px solid #a855f7;
+}
+
+.tournament-badge {
+  font-size: 0.6rem;
+  color: #c084fc;
+}
+
+.legend-tournament-badge {
+  font-size: 0.9rem;
+}
+
 /* Full House Match Styling (Celebratory) - Only for 2026+ */
 /* Header cells need OPAQUE background to prevent content showing through on scroll */
 th.match-col.match-fullhouse {

@@ -401,6 +401,9 @@ export const WeeklyTracker = () => {
     if (match.matchCancelled) return "match-cancelled";
     if (!match.matchPlayed) return "match-pending";
     let classes = "match-played";
+    if (match.isTournament) {
+      classes += " match-tournament";
+    }
     // Add full house styling only for 2026+ seasons
     if (parseInt(trackerYear) >= 2026 && match.isFullHouse) {
       classes += " match-fullhouse";
@@ -649,6 +652,8 @@ export const WeeklyTracker = () => {
                           ? " (Cancelled)"
                           : !match.matchPlayed
                             ? " (Not Yet Played)"
+                            : match.isTournament
+                              ? " (Tournament)"
                             : isFullHouse
                               ? " (Full House 🏠) - Click to view field"
                               : isClickable
@@ -665,6 +670,7 @@ export const WeeklyTracker = () => {
                           {match.matchPlayed && match.scoreline && renderScoreline(match.scoreline)}
                           {/* <span className="match-day">{match.day.slice(0, 3)}</span> */}
                           <span className="match-date">{formatDate(match.date)}</span>
+                          {match.isTournament ? <span className="tournament-badge">🏆</span> : null}
                           {/* {isFullHouse && <span className="fullhouse-badge">🏠</span>} */}
                         </div>
                       </th>
@@ -747,6 +753,9 @@ export const WeeklyTracker = () => {
                 <span className="fullhouse-indicator">🏠</span> Full House
               </span>
             )}
+            <span>
+              <span className="tournament-badge legend-tournament-badge">🏆</span> Tournament
+            </span>
           </div>
         </>
       ) : (
