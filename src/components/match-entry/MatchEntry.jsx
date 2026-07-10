@@ -93,6 +93,7 @@ export const MatchEntry = () => {
   const [team1Score, setTeam1Score] = useState(0);
   const [team2Score, setTeam2Score] = useState(0);
   const [isFullHouse, setIsFullHouse] = useState(false);
+  const [isCancelled, setIsCancelled] = useState(false);
   const [team1RotatingGoalie, setTeam1RotatingGoalie] = useState(false);
   const [team2RotatingGoalie, setTeam2RotatingGoalie] = useState(false);
   const [team1Players, setTeam1Players] = useState(() => MATCH_MODES[DEFAULT_MATCH_MODE].map(pos => createPlayer(pos)));
@@ -222,6 +223,8 @@ export const MatchEntry = () => {
   const populateFromMatchData = useCallback((matchData) => {
     if (!matchData) return;
 
+    setIsCancelled(!!matchData.matchCancelled);
+    setIsFullHouse(matchData.isFullHouse || false);
     setTeam1RotatingGoalie(!!matchData.team1RotatingGoalie);
     setTeam2RotatingGoalie(!!matchData.team2RotatingGoalie);
 
@@ -316,8 +319,6 @@ export const MatchEntry = () => {
       setTeam2Score(score2);
     }
 
-    // Set other fields
-    setIsFullHouse(matchData.isFullHouse || false);
     setLoadedFromData(true);
     setError("");
   }, []);
@@ -360,7 +361,7 @@ export const MatchEntry = () => {
 
       if (cancelled) return;
 
-      if (existingMatch && existingMatch.matchPlayed) {
+      if (existingMatch && (existingMatch.matchPlayed || existingMatch.matchCancelled)) {
         populateFromMatchData(existingMatch);
       } else {
         setLoadedFromData(false);
@@ -478,8 +479,11 @@ export const MatchEntry = () => {
       return null;
     }
     
-    if (team1Players.filter(p => p.name.trim()).length === 0 || 
-        team2Players.filter(p => p.name.trim()).length === 0) {
+    if (
+      !isCancelled &&
+      (team1Players.filter(p => p.name.trim()).length === 0 ||
+        team2Players.filter(p => p.name.trim()).length === 0)
+    ) {
       setError("Each team must have at least one player");
       return null;
     }
@@ -552,21 +556,25 @@ export const MatchEntry = () => {
       id: matchId.trim(),
       date: dateStr,
       day: isWeekend ? "Weekend" : "Midweek",
-      matchPlayed: true,
-      matchCancelled: false,
-      isFullHouse,
+      matchPlayed: !isCancelled,
+      matchCancelled: !!isCancelled,
+      isFullHouse: isCancelled ? false : isFullHouse,
       ...(isBackfill && { isBackfilled: true }),
-      ...(team1RotatingGoalie && { team1RotatingGoalie: true }),
-      ...(team2RotatingGoalie && { team2RotatingGoalie: true }),
-      attendance: {
-        [team1Color]: team1Attendance,
-        [team2Color]: team2Attendance,
-      },
-      scoreline: {
-        [team1Color]: team1Score,
-        [team2Color]: team2Score,
-      },
-      totalGoals: team1Score + team2Score,
+      ...(team1RotatingGoalie && !isCancelled && { team1RotatingGoalie: true }),
+      ...(team2RotatingGoalie && !isCancelled && { team2RotatingGoalie: true }),
+      attendance: isCancelled
+        ? {}
+        : {
+            [team1Color]: team1Attendance,
+            [team2Color]: team2Attendance,
+          },
+      scoreline: isCancelled
+        ? {}
+        : {
+            [team1Color]: team1Score,
+            [team2Color]: team2Score,
+          },
+      totalGoals: isCancelled ? 0 : team1Score + team2Score,
     };
 
     return { year, matchData };
@@ -678,6 +686,7 @@ export const MatchEntry = () => {
     setTeam1Score(0);
     setTeam2Score(0);
     setIsFullHouse(false);
+    setIsCancelled(false);
     setTeam1RotatingGoalie(false);
     setTeam2RotatingGoalie(false);
     setTeam1Players(MATCH_MODES[DEFAULT_MATCH_MODE].map(pos => createPlayer(pos)));
@@ -778,14 +787,34 @@ export const MatchEntry = () => {
                 type="checkbox"
                 checked={isFullHouse}
                 onChange={(e) => setIsFullHouse(e.target.checked)}
+                disabled={isCancelled}
               />
               Full House 🏠
+            </label>
+          </div>
+          <div className="form-group checkbox-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={isCancelled}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIsCancelled(checked);
+                  if (checked) {
+                    setIsFullHouse(false);
+                    setTeam1Score(0);
+                    setTeam2Score(0);
+                  }
+                }}
+              />
+              Match Cancelled 🚫
             </label>
           </div>
           <div className="form-group">
             <label>Match Mode</label>
             <select
               value={matchMode}
+              disabled={isCancelled}
               onChange={(e) => {
                 const selectedMode = e.target.value;
                 setMatchMode(selectedMode);
@@ -817,6 +846,7 @@ export const MatchEntry = () => {
               type="number"
               min="0"
               value={team1Score}
+              disabled={isCancelled}
               onChange={(e) => setTeam1Score(parseInt(e.target.value) || 0)}
               className="score-input"
             />
@@ -829,6 +859,7 @@ export const MatchEntry = () => {
               type="number"
               min="0"
               value={team2Score}
+              disabled={isCancelled}
               onChange={(e) => setTeam2Score(parseInt(e.target.value) || 0)}
               className="score-input"
             />
@@ -845,7 +876,7 @@ export const MatchEntry = () => {
         </div>
 
         {/* Score Validation */}
-        {(calculatedTeam1Score !== team1Score || calculatedTeam2Score !== team2Score) && (
+        {!isCancelled && (calculatedTeam1Score !== team1Score || calculatedTeam2Score !== team2Score) && (
           <div className="score-warning">
             ⚠️ Player goals ({calculatedTeam1Score} - {calculatedTeam2Score}) don't match scoreline ({team1Score} - {team2Score})
           </div>
