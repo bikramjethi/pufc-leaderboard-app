@@ -27,6 +27,7 @@ import deepak from "../assets/player-profiles/deepak.jpeg";
 import rohitHyd from "../assets/player-profiles/rohit-hyd.jpeg";
 import umaImage from "../assets/player-profiles/uma.jpg";
 import ishanImage from "../assets/player-profiles/ishaanm.jpeg";
+import vinitPImage from "../assets/player-profiles/vinitp.jpg";
 
 
 // Map player names (lowercase) to their profile images
@@ -56,6 +57,7 @@ const playerImageMap = {
   "rohit hyd": rohitHyd,
   "uma shankar": umaImage,
   "ishaan m": ishanImage,
+  "vinit p": vinitPImage,
 };
 
 /**
