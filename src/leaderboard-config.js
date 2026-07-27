@@ -24,6 +24,15 @@ export const config = {
   ENABLE_PLAYER_MODAL: true,     // Click player name to view detailed profile
   ENABLE_TICKER: true,           // Show news ticker with witty messages
 
+  /**
+   * Player tracking overrides for stats visibility across the app.
+   * Does not change stored per-player isTracked values in the database.
+   */
+  TRACKING: {
+    /** When true, stats modules include all profiled players regardless of isTracked. */
+    bypassTrackingConfig: false,
+  },
+
   // Default Settings
   DEFAULT_SORT_KEY: "matches",   // Default column to sort by
   DEFAULT_SORT_DIR: "desc",      // Default sort direction ("asc" or "desc")

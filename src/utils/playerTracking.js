@@ -1,11 +1,22 @@
+import { config } from "../leaderboard-config.js";
 import { getPlayerProfiles } from "../services/playerProfilesStore";
+
+/**
+ * Remote/local override: treat every profiled player as tracked in stats views.
+ * Does not mutate player profile rows.
+ */
+export function isTrackingConfigBypassed() {
+  return config.TRACKING?.bypassTrackingConfig === true;
+}
 
 /**
  * Whether a profile row counts toward stats leaderboard, Insights, scorers chart, etc.
  * Missing `isTracked` defaults to true (opt-out only when explicitly false).
  */
 export function profileEntryIsTracked(profile) {
-  return profile && profile.isTracked !== false;
+  if (!profile) return false;
+  if (isTrackingConfigBypassed()) return true;
+  return profile.isTracked !== false;
 }
 
 function buildStatsTrackedNameKeySet(profiles) {
@@ -22,12 +33,17 @@ function buildStatsTrackedNameKeySet(profiles) {
 }
 
 /**
- * True if this sheet name is listed in player-profiles.json with isTracked !== false.
+ * True if this sheet name is listed in player profiles and passes tracking rules.
  */
 export function isStatsTrackedPlayerName(name, profiles = getPlayerProfiles()) {
   if (!name) return false;
   const key = String(name).trim().toLowerCase();
   if (!key || key === "others") return false;
+  if (isTrackingConfigBypassed()) {
+    return (profiles || []).some(
+      (p) => String(p?.name || "").trim().toLowerCase() === key
+    );
+  }
   const trackedSet = buildStatsTrackedNameKeySet(profiles);
   return trackedSet.has(key);
 }

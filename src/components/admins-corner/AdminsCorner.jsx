@@ -8,7 +8,7 @@ import {
   upsertAppConfig,
   upsertPlayerProfile,
 } from "../../services/supabase/data";
-import { config } from "../../leaderboard-config";
+import { config, applyRemoteConfigOverride } from "../../leaderboard-config";
 import { setPlayerProfiles } from "../../services/playerProfilesStore";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import "./AdminsCorner.css";
@@ -75,6 +75,11 @@ const FIELD_META = {
     label: "Efficiency snapshot tab",
     description: "Scatter of total goals vs matches played for all tracked players with appearances.",
   },
+  "TRACKING.bypassTrackingConfig": {
+    label: "Bypass tracking config",
+    description:
+      "When enabled, stats views include all profiled players regardless of each player's isTracked flag. Does not change stored profile settings.",
+  },
 };
 
 const SECTION_META = {
@@ -103,6 +108,11 @@ const SECTION_META = {
   "SCORERS_CHART.chartViews": {
     label: "Scorers Chart Views",
     description: "Enable or disable line-chart tabs (season week, per match, efficiency).",
+  },
+  TRACKING: {
+    label: "Player Tracking Override",
+    description:
+      "Runtime overrides for who appears in stats. Does not edit player profile rows.",
   },
   FUN_STATS: { label: "Fun Stats" },
   MATCH_ENTRY: { label: "Match Entry" },
@@ -597,7 +607,8 @@ const ConfigAdminPanel = () => {
     setConfigLoading(true);
     try {
       await upsertAppConfig({ key: "leaderboard", value: draftConfig });
-      setConfigMessage("Saved. Reload app to apply changes.");
+      applyRemoteConfigOverride(draftConfig);
+      setConfigMessage("Saved. Reload the app so all tabs pick up tracking override changes.");
     } catch (e) {
       setConfigMessage(e?.message || "Failed to save config.");
     } finally {
