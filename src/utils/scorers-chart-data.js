@@ -157,6 +157,151 @@ function attendanceNamesForMatch(match) {
   return set;
 }
 
+function playerNameKey(name) {
+  return String(name).trim().toLowerCase();
+}
+
+function playerPlayedInMatch(match, playerName) {
+  return attendanceNamesForMatch(match).has(playerNameKey(playerName));
+}
+
+function playerGoalsInMatch(match, playerName) {
+  const needle = playerNameKey(playerName);
+  let total = 0;
+  const att = match?.attendance;
+  if (!att || typeof att !== "object") return 0;
+  for (const team of Object.values(att)) {
+    if (!Array.isArray(team)) continue;
+    for (const p of team) {
+      if (!p?.name || isOthersName(p.name)) continue;
+      if (playerNameKey(p.name) !== needle) continue;
+      total += Number(p.goals) || 0;
+    }
+  }
+  return total;
+}
+
+/**
+ * Cumulative goals after each appearance (only matches the player was on the sheet).
+ * @param {{ m: object }[]} sortedMatches
+ * @param {string[]} topPlayers
+ */
+function buildAppearanceChartData(sortedMatches, topPlayers) {
+  /** @type {Map<string, { appearance: number, cumulative: number, goalsInMatch: number }[]>} */
+  const seriesByPlayer = new Map(topPlayers.map((name) => [name, []]));
+
+  for (const { m } of sortedMatches) {
+    for (const player of topPlayers) {
+      if (!playerPlayedInMatch(m, player)) continue;
+      const goalsInMatch = playerGoalsInMatch(m, player);
+      const series = seriesByPlayer.get(player);
+      const prevCumulative =
+        series.length > 0 ? series[series.length - 1].cumulative : 0;
+      series.push({
+        appearance: series.length + 1,
+        cumulative: prevCumulative + goalsInMatch,
+        goalsInMatch,
+      });
+    }
+  }
+
+  const maxAppearances = Math.max(
+    0,
+    ...topPlayers.map((p) => seriesByPlayer.get(p).length)
+  );
+
+  const appearanceChartData = [];
+  for (let appearance = 0; appearance <= maxAppearances; appearance += 1) {
+    const row = {
+      appearanceLabel:
+        appearance === 0 ? "0" : `Match ${appearance}`,
+      appearance,
+    };
+    for (const player of topPlayers) {
+      const series = seriesByPlayer.get(player);
+      if (appearance === 0) {
+        row[player] = 0;
+        row[`__goalsInMatch_${player}`] = 0;
+      } else if (appearance <= series.length) {
+        const point = series[appearance - 1];
+        row[player] = point.cumulative;
+        row[`__goalsInMatch_${player}`] = point.goalsInMatch;
+      } else {
+        row[player] = null;
+      }
+    }
+    appearanceChartData.push(row);
+  }
+
+  return {
+    appearanceChartData,
+    maxAppearances,
+    seriesByPlayer,
+  };
+}
+
+/**
+ * Tracked players with at least one appearance in the season match list.
+ * @param {{ m: object }[]} sortedMatches
+ */
+function collectSeasonPlayersFromMatches(sortedMatches) {
+  /** @type {Map<string, string>} */
+  const byKey = new Map();
+  for (const { m } of sortedMatches) {
+    const att = m?.attendance;
+    if (!att || typeof att !== "object") continue;
+    for (const team of Object.values(att)) {
+      if (!Array.isArray(team)) continue;
+      for (const p of team) {
+        if (!p?.name || isOthersName(p.name)) continue;
+        if (!isStatsTrackedPlayerName(p.name)) continue;
+        const key = playerNameKey(p.name);
+        if (!byKey.has(key)) byKey.set(key, String(p.name).trim());
+      }
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * One dot per player: goals (Y) vs matches played (X).
+ * @param {{ m: object }[]} sortedMatches
+ * @param {string[]} players — all season players in scope (not top-N limited)
+ */
+function buildEfficiencyScatterData(sortedMatches, players) {
+  const clubMatchesPlayed = sortedMatches.length;
+
+  const efficiencyScatterData = players
+    .map((player) => {
+      let matchesPlayed = 0;
+      let goals = 0;
+      for (const { m } of sortedMatches) {
+        if (!playerPlayedInMatch(m, player)) continue;
+        matchesPlayed += 1;
+        goals += playerGoalsInMatch(m, player);
+      }
+      return {
+        playerKey: player,
+        matchesPlayed,
+        goals,
+        goalsPerMatch: matchesPlayed > 0 ? goals / matchesPlayed : 0,
+      };
+    })
+    .filter((row) => row.matchesPlayed > 0)
+    .sort(
+      (a, b) =>
+        b.goals - a.goals ||
+        b.goalsPerMatch - a.goalsPerMatch ||
+        a.playerKey.localeCompare(b.playerKey)
+    );
+
+  return {
+    efficiencyScatterData,
+    efficiencyPlayers: efficiencyScatterData.map((row) => row.playerKey),
+    clubMatchesPlayed,
+  };
+}
+
 /** All sheet names across every included match in a week (case-insensitive union). */
 function attendanceNamesOnSheetInWeek(weekMatches) {
   /** @type {Set<string>} */
@@ -182,7 +327,7 @@ function formatSeasonLabel(seasonKeys) {
  * @param {string[] | string} [options.dataSeason] — season keys (e.g. ["2026"] or ["2025","2026"])
  * @param {number} options.topN
  * @param {boolean} [options.trackActiveWeeks] — when true, each row gets `__activeWeeks_<player>` = cumulative weeks (so far) with at least one attendance appearance
- * @returns {{ chartData: object[], topPlayers: string[], weekLabels: string[], seasonLabel: string, dataSeasons: string[] } | null}
+ * @returns {{ chartData: object[], appearanceChartData: object[], efficiencyScatterData: object[], efficiencyPlayers: string[], clubMatchesPlayed: number, maxAppearances: number, topPlayers: string[], weekLabels: string[], seasonLabel: string, dataSeasons: string[] } | null}
  */
 export function buildScorersChartData({
   dataSeason,
@@ -286,13 +431,72 @@ export function buildScorersChartData({
     return row;
   });
 
+  const { appearanceChartData, maxAppearances } = buildAppearanceChartData(
+    matches,
+    topPlayers
+  );
+  const seasonPlayers = collectSeasonPlayersFromMatches(matches);
+  const { efficiencyScatterData, efficiencyPlayers, clubMatchesPlayed } =
+    buildEfficiencyScatterData(matches, seasonPlayers);
+
   return {
     chartData,
+    appearanceChartData,
+    efficiencyScatterData,
+    efficiencyPlayers,
+    clubMatchesPlayed,
+    maxAppearances,
     topPlayers,
     weekLabels: chartData.map((r) => r.weekLabel),
     seasonLabel: formatSeasonLabel(loadedSeasons),
     dataSeasons: loadedSeasons,
   };
+}
+
+/** Line-chart tab definitions for the scorers chart (2025+ seasons). */
+export const SCORERS_CHART_VIEW_DEFS = [
+  {
+    id: "season-week",
+    configKey: "seasonWeek",
+    label: "By season week",
+    tabId: "scorers-line-view-season",
+  },
+  {
+    id: "per-match",
+    configKey: "perMatch",
+    label: "Per match played",
+    tabId: "scorers-line-view-appearance",
+  },
+  {
+    id: "efficiency",
+    configKey: "efficiency",
+    label: "Efficiency snapshot",
+    tabId: "scorers-line-view-efficiency",
+  },
+];
+
+/**
+ * @param {object | undefined} chartCfg — config.SCORERS_CHART
+ */
+export function getScorersChartViewOptions(chartCfg = {}) {
+  const views = chartCfg.chartViews || {};
+  const enabled = SCORERS_CHART_VIEW_DEFS.filter(
+    (def) => views[def.configKey] !== false
+  );
+  return enabled.length > 0 ? enabled : [SCORERS_CHART_VIEW_DEFS[0]];
+}
+
+/**
+ * @param {object | undefined} chartCfg — config.SCORERS_CHART
+ */
+export function resolveDefaultScorersChartView(chartCfg = {}) {
+  const enabled = getScorersChartViewOptions(chartCfg);
+  const preferred = String(chartCfg.defaultChartView || "").trim();
+  const byId = enabled.find((def) => def.id === preferred);
+  if (byId) return byId.id;
+  const byKey = enabled.find((def) => def.configKey === preferred);
+  if (byKey) return byKey.id;
+  return enabled[0].id;
 }
 
 /**
