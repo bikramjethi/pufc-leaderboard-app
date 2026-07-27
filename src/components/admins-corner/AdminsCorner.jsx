@@ -59,6 +59,22 @@ const FIELD_META = {
   "STATS_LEADERBOARD.defaultSeason": { label: "Default stats season" },
   "ATTENDANCE.LEADERBOARD.defaultSeason": { label: "Default attendance season" },
   "ATTENDANCE.TRACKER.defaultSeason": { label: "Default tracker season" },
+  "SCORERS_CHART.defaultChartView": {
+    label: "Default scorers chart tab",
+    description: "Opening view for 2025+ line-chart seasons.",
+  },
+  "SCORERS_CHART.chartViews.seasonWeek": {
+    label: "By season week tab",
+    description: "Cumulative goals per calendar week.",
+  },
+  "SCORERS_CHART.chartViews.perMatch": {
+    label: "Per match played tab",
+    description: "Cumulative goals by player appearance number.",
+  },
+  "SCORERS_CHART.chartViews.efficiency": {
+    label: "Efficiency snapshot tab",
+    description: "Scatter of total goals vs matches played for all tracked players with appearances.",
+  },
 };
 
 const SECTION_META = {
@@ -80,7 +96,14 @@ const SECTION_META = {
   },
   INSIGHTS: { label: "Insights" },
   SCORING_TRENDS: { label: "Scoring Trends" },
-  SCORERS_CHART: { label: "Scorers Chart" },
+  SCORERS_CHART: {
+    label: "Scorers Chart",
+    description: "Season scope, top-N, line-chart sub-views and roster-absence tooltips.",
+  },
+  "SCORERS_CHART.chartViews": {
+    label: "Scorers Chart Views",
+    description: "Enable or disable line-chart tabs (season week, per match, efficiency).",
+  },
   FUN_STATS: { label: "Fun Stats" },
   MATCH_ENTRY: { label: "Match Entry" },
   CREATE_LINEUP: { label: "Create Lineup" },
@@ -94,6 +117,7 @@ const ENUM_OPTIONS = {
   "ATTENDANCE.TRACKER.defaultSeason": ["2026"],
   "INSIGHTS.defaultSeason": ["2024", "2025", "2026"],
   "SCORING_TRENDS.defaultSeason": ["2024", "2025", "2026"],
+  "SCORERS_CHART.defaultChartView": ["season-week", "per-match", "efficiency"],
   "FUN_STATS.defaultSeason": ["all", "2024", "2025", "2026"],
   "MVP_LEADERBOARD.defaultSeason": ["all", "2024", "2025", "2026"],
   "WEEKLY_TEAMS.defaultSeason": ["2024", "2025", "2026"],

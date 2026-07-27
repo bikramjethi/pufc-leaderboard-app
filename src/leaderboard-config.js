@@ -140,6 +140,17 @@ export const config = {
     showRosterAbsence: false,
     /** Seasons trusted for active-week counts from attendance; add "2025", "2024" after backfill. */
     rosterAbsenceSeasons: ["2026"],
+    /**
+     * Line-chart sub-views for seasons with per-match attendance (2025+).
+     * Disable tabs to hide them; at least one should stay enabled.
+     */
+    chartViews: {
+      seasonWeek: true,
+      perMatch: false,
+      efficiency: true,
+    },
+    /** Default tab when opening a line-chart season: "season-week" | "per-match" | "efficiency" */
+    defaultChartView: "season-week",
   },
 
   // OG Leaders (cumulative own goals from all attendance season files via glob — no per-year picker)

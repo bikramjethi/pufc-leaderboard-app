@@ -8,6 +8,8 @@ import {
   Line,
   LineChart,
   ResponsiveContainer,
+  Scatter,
+  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -21,6 +23,8 @@ import {
   buildSeasonLeaderboardBarData,
   getConfiguredScorersSeasons,
   getLeaderboardBarSeasonSet,
+  getScorersChartViewOptions,
+  resolveDefaultScorersChartView,
 } from "../../utils/scorers-chart-data.js";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
 import "./ScorersChart.css";
@@ -40,6 +44,9 @@ const PLAYER_STROKES = [
 ];
 
 const SCOPE_ALL_TIME = "all-time";
+const LINE_VIEW_SEASON = "season-week";
+const LINE_VIEW_APPEARANCE = "per-match";
+const LINE_VIEW_EFFICIENCY = "efficiency";
 
 function defaultScopeFromConfig() {
   const s = getConfiguredScorersSeasons(config.SCORERS_CHART?.dataSeason);
@@ -52,6 +59,7 @@ function LineChartTooltip({
   label,
   hiddenPlayers,
   showActiveWeeks,
+  appearanceMode = false,
 }) {
   if (!active || !payload?.length) return null;
   const hidden = hiddenPlayers ?? new Set();
@@ -80,6 +88,11 @@ function LineChartTooltip({
             typeof aw === "number"
               ? ` · ${aw} active ${aw === 1 ? "week" : "weeks"}`
               : null;
+          const goalsInMatch = full?.[`__goalsInMatch_${dk}`];
+          const matchGoalsLabel =
+            appearanceMode && typeof goalsInMatch === "number"
+              ? ` · +${goalsInMatch} this match`
+              : null;
           return (
             <li key={dk} className="scorers-chart-tooltip__item">
               <span
@@ -93,6 +106,11 @@ function LineChartTooltip({
               <span className="scorers-chart-tooltip__value">
                 {p.value}
                 <span className="scorers-chart-tooltip__suffix"> goals</span>
+                {matchGoalsLabel ? (
+                  <span className="scorers-chart-tooltip__active-weeks">
+                    {matchGoalsLabel}
+                  </span>
+                ) : null}
                 {awLabel ? (
                   <span className="scorers-chart-tooltip__active-weeks">
                     {awLabel}
@@ -124,6 +142,37 @@ function BarGoalsTooltip({ active, payload, suffixText }) {
           {suffixText || "career goals · all seasons"}
         </span>
       </p>
+    </div>
+  );
+}
+
+function EfficiencyScatterTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row?.playerKey) return null;
+  const gpg =
+    row.matchesPlayed > 0
+      ? (row.goalsPerMatch ?? row.goals / row.matchesPlayed).toFixed(2)
+      : "0.00";
+  return (
+    <div className="scorers-chart-tooltip scorers-chart-tooltip--scatter">
+      <div className="scorers-chart-tooltip__title">
+        {getDisplayName(row.playerKey)}
+      </div>
+      <ul className="scorers-chart-tooltip__list scorers-chart-tooltip__list--scatter">
+        <li className="scorers-chart-tooltip__stat-row">
+          <span className="scorers-chart-tooltip__stat-label">Goals</span>
+          <span className="scorers-chart-tooltip__value">{row.goals}</span>
+        </li>
+        <li className="scorers-chart-tooltip__stat-row">
+          <span className="scorers-chart-tooltip__stat-label">Matches played</span>
+          <span className="scorers-chart-tooltip__value">{row.matchesPlayed}</span>
+        </li>
+        <li className="scorers-chart-tooltip__stat-row">
+          <span className="scorers-chart-tooltip__stat-label">Goals per match</span>
+          <span className="scorers-chart-tooltip__value">{gpg}</span>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -197,6 +246,15 @@ export function ScorersChart() {
   const skipFirstSeasonsEffect = useRef(true);
 
   const [scope, setScope] = useState(defaultScopeFromConfig);
+  const enabledChartViews = useMemo(
+    () => getScorersChartViewOptions(chartCfg),
+    [chartCfg.chartViews]
+  );
+  const defaultChartView = useMemo(
+    () => resolveDefaultScorersChartView(chartCfg),
+    [chartCfg.chartViews, chartCfg.defaultChartView]
+  );
+  const [lineView, setLineView] = useState(defaultChartView);
   const [remoteSeasonMatchData, setRemoteSeasonMatchData] = useState({});
 
   useEffect(() => {
@@ -288,6 +346,7 @@ export function ScorersChart() {
     : usesLeaderboardBar
       ? leaderboardBarBuilt?.topPlayers?.join("\0") ?? ""
       : built?.topPlayers?.join("\0") ?? "";
+  const efficiencyPlayersKey = built?.efficiencyPlayers?.join("\0") ?? "";
   const hasRemoteForScope =
     scope !== SCOPE_ALL_TIME &&
     Array.isArray(remoteSeasonMatchData?.[String(scope)]?.matches);
@@ -297,7 +356,16 @@ export function ScorersChart() {
 
   useEffect(() => {
     setHiddenPlayers(new Set());
-  }, [topPlayersKey, scope]);
+  }, [topPlayersKey, efficiencyPlayersKey, scope]);
+
+  useEffect(() => {
+    setLineView(defaultChartView);
+  }, [scope, defaultChartView]);
+
+  useEffect(() => {
+    if (enabledChartViews.some((view) => view.id === lineView)) return;
+    setLineView(defaultChartView);
+  }, [enabledChartViews, lineView, defaultChartView]);
 
   const togglePlayer = useCallback((name) => {
     setHiddenPlayers((prev) => {
@@ -524,11 +592,43 @@ export function ScorersChart() {
     );
   }
 
-  const { chartData, topPlayers, seasonLabel, dataSeasons } = built;
+  const {
+    chartData,
+    appearanceChartData,
+    efficiencyScatterData,
+    efficiencyPlayers,
+    clubMatchesPlayed,
+    topPlayers,
+    seasonLabel,
+    dataSeasons,
+  } = built;
+  const isAppearanceView = lineView === LINE_VIEW_APPEARANCE;
+  const isEfficiencyView = lineView === LINE_VIEW_EFFICIENCY;
+  const legendPlayers = isEfficiencyView ? efficiencyPlayers : topPlayers;
+  const activeViewDef =
+    enabledChartViews.find((view) => view.id === lineView) ?? enabledChartViews[0];
+  const activeChartData = isAppearanceView ? appearanceChartData : chartData;
+  const xDataKey = isAppearanceView ? "appearanceLabel" : "weekLabel";
   const visiblePlayers = topPlayers.filter((p) => !hiddenPlayers.has(p));
+  const visibleScatterData = efficiencyScatterData.filter(
+    (row) => !hiddenPlayers.has(row.playerKey)
+  );
+  const maxScatterGoals = Math.max(
+    1,
+    ...visibleScatterData.map((row) => row.goals || 0)
+  );
+  const scatterYUpper = Math.ceil(maxScatterGoals * 1.12);
+  const scatterXUpper = Math.max(1, clubMatchesPlayed);
   const maxLineGoals = Math.max(
     1,
-    ...visiblePlayers.map((p) => chartData[chartData.length - 1]?.[p] ?? 0)
+    ...visiblePlayers.map((p) => {
+      const rows = activeChartData;
+      for (let i = rows.length - 1; i >= 0; i -= 1) {
+        const value = rows[i]?.[p];
+        if (typeof value === "number") return value;
+      }
+      return 0;
+    })
   );
   const yUpper = Math.ceil(maxLineGoals * 1.08);
 
@@ -540,8 +640,22 @@ export function ScorersChart() {
           <h2 className="scorers-chart__title">Race to the golden boot</h2>
           <p className="scorers-chart__subtitle">
             {dataSeasons.length > 1 ? "Seasons " : "Season "}
-            {seasonLabel} · Top {topPlayers.length} by total goals · Cumulative
-            goals per week (Monday–Sunday)
+            {seasonLabel}
+            {isEfficiencyView ? (
+              <>
+                {" "}
+                · All tracked players with at least one appearance · Goals vs
+                matches played
+              </>
+            ) : (
+              <>
+                {" "}
+                · Top {topPlayers.length} by total goals ·{" "}
+                {isAppearanceView
+                  ? "Cumulative goals by match appearance · Steeper line = more goals per game played"
+                  : "Cumulative goals per week (Monday–Sunday)"}
+              </>
+            )}
           </p>
         </div>
         <div className="scorers-chart__badge" aria-hidden>
@@ -568,23 +682,151 @@ export function ScorersChart() {
         </div>
       </div>
 
+      {enabledChartViews.length > 1 ? (
+        <div
+          className="scorers-chart__line-view-tabs stats-view-tabs"
+          role="tablist"
+          aria-label="Scorers chart layout"
+        >
+          {enabledChartViews.map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              role="tab"
+              id={view.tabId}
+              aria-selected={lineView === view.id}
+              aria-controls="scorers-line-chart-panel"
+              className={`stats-view-tab${lineView === view.id ? " active" : ""}`}
+              onClick={() => setLineView(view.id)}
+            >
+              {view.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <PlayerLegend
-        topPlayers={topPlayers}
+        topPlayers={legendPlayers}
         hiddenPlayers={hiddenPlayers}
         onToggle={togglePlayer}
         onShowAll={showAllPlayers}
       />
 
-      <div className="scorers-chart__canvas-wrap">
+      <div
+        className="scorers-chart__canvas-wrap"
+        id="scorers-line-chart-panel"
+        role="tabpanel"
+        aria-labelledby={activeViewDef?.tabId ?? "scorers-line-view-season"}
+      >
         <div className="scorers-chart__grid-bg" aria-hidden />
-        {visiblePlayers.length === 0 ? (
+        {isEfficiencyView ? (
+          visibleScatterData.length === 0 ? (
+            <div className="scorers-chart__chart-empty" role="status">
+              <p>Every player is hidden. Turn at least one name on above.</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={460} debounce={50}>
+              <ScatterChart margin={{ top: 16, right: 16, left: 4, bottom: 8 }}>
+                <defs>
+                  <filter
+                    id="scorers-scatter-glow"
+                    x="-40%"
+                    y="-40%"
+                    width="180%"
+                    height="180%"
+                  >
+                    <feGaussianBlur stdDeviation="2" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <CartesianGrid
+                  stroke="var(--scorers-chart-grid)"
+                  strokeDasharray="4 10"
+                />
+                <XAxis
+                  type="number"
+                  dataKey="matchesPlayed"
+                  domain={[0, scatterXUpper]}
+                  allowDecimals={false}
+                  tick={{ fill: "var(--scorers-chart-axis)", fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "var(--scorers-chart-axis-line)" }}
+                  label={{
+                    value: "Matches played",
+                    position: "insideBottom",
+                    offset: -2,
+                    style: {
+                      fill: "var(--scorers-chart-axis-muted)",
+                      fontSize: 10,
+                      fontWeight: 600,
+                    },
+                  }}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="goals"
+                  domain={[0, scatterYUpper]}
+                  allowDecimals={false}
+                  tick={{ fill: "var(--scorers-chart-axis)", fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "var(--scorers-chart-axis-line)" }}
+                  width={36}
+                  label={{
+                    value: "Goals scored",
+                    angle: -90,
+                    position: "insideLeft",
+                    offset: 8,
+                    style: {
+                      fill: "var(--scorers-chart-axis-muted)",
+                      fontSize: 11,
+                      fontWeight: 600,
+                    },
+                  }}
+                />
+                <Tooltip
+                  content={<EfficiencyScatterTooltip />}
+                  cursor={{ strokeDasharray: "4 4" }}
+                />
+                <Scatter
+                  data={visibleScatterData}
+                  isAnimationActive
+                  animationDuration={900}
+                  animationEasing="ease-out"
+                  shape={(props) => {
+                    const { cx, cy, payload } = props;
+                    if (cx == null || cy == null || !payload?.playerKey) return null;
+                    const playerIndex = efficiencyPlayers.indexOf(payload.playerKey);
+                    const color =
+                      PLAYER_STROKES[
+                        (playerIndex >= 0 ? playerIndex : 0) % PLAYER_STROKES.length
+                      ];
+                    return (
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={9}
+                        fill={color}
+                        stroke="var(--bg-card)"
+                        strokeWidth={2}
+                        style={{ filter: "url(#scorers-scatter-glow)" }}
+                      />
+                    );
+                  }}
+                />
+              </ScatterChart>
+            </ResponsiveContainer>
+          )
+        ) : visiblePlayers.length === 0 ? (
           <div className="scorers-chart__chart-empty" role="status">
             <p>Every player is hidden. Turn at least one name on above.</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={460} debounce={50}>
             <LineChart
-              data={chartData}
+              data={activeChartData}
               margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
             >
               <defs>
@@ -608,12 +850,12 @@ export function ScorersChart() {
                 vertical={false}
               />
               <XAxis
-                dataKey="weekLabel"
+                dataKey={xDataKey}
                 tick={{ fill: "var(--scorers-chart-axis)", fontSize: 11 }}
                 tickLine={false}
                 axisLine={{ stroke: "var(--scorers-chart-axis-line)" }}
                 interval="preserveStartEnd"
-                minTickGap={28}
+                minTickGap={isAppearanceView ? 22 : 28}
               />
               <YAxis
                 domain={[0, yUpper]}
@@ -639,7 +881,8 @@ export function ScorersChart() {
                   <LineChartTooltip
                     {...props}
                     hiddenPlayers={hiddenPlayers}
-                    showActiveWeeks={trackActiveWeeks}
+                    showActiveWeeks={trackActiveWeeks && !isAppearanceView}
+                    appearanceMode={isAppearanceView}
                   />
                 )}
                 cursor={{
@@ -665,7 +908,7 @@ export function ScorersChart() {
                       stroke: "var(--bg-card)",
                       filter: "url(#scorers-chart-glow)",
                     }}
-                    connectNulls
+                    connectNulls={!isAppearanceView}
                     isAnimationActive
                     animationDuration={1200}
                     animationEasing="ease-out"
@@ -679,13 +922,30 @@ export function ScorersChart() {
 
       <footer className="scorers-chart__footer">
         <span className="scorers-chart__foot-note">
-          Weeks with at least one played league match · Data source:{" "}
-          {dataSeasons.map((y, i) => (
-            <span key={y}>
-              {i > 0 ? ", " : null}
-              <code>{y}.json</code>
-            </span>
-          ))}
+          {isEfficiencyView ? (
+            <>
+              Each dot is one tracked player who appeared in at least one league match
+              ({efficiencyPlayers.length} players) · X-axis = matches played (0–
+              {scatterXUpper} club games) · Y-axis = total goals · Goals per match in
+              tooltip
+            </>
+          ) : isAppearanceView ? (
+            <>
+              X-axis counts only matches each player appeared in · Lines stop when a
+              player has no further appearances · Steeper slope = more goals per
+              match played
+            </>
+          ) : (
+            <>
+              Weeks with at least one played league match · Data source:{" "}
+              {dataSeasons.map((y, i) => (
+                <span key={y}>
+                  {i > 0 ? ", " : null}
+                  <code>{y}.json</code>
+                </span>
+              ))}
+            </>
+          )}
         </span>
       </footer>
     </div>
