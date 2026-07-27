@@ -187,8 +187,13 @@ try {
   const mainLeaderboard = JSON.parse(fs.readFileSync(mainLeaderboardPath, 'utf8'));
   const playerProfiles = JSON.parse(fs.readFileSync(playerProfilesPath, 'utf8'));
 
-  // Get played matches only
-  const playedMatches = trackerData.matches.filter(m => m.matchPlayed && !m.matchCancelled);
+  console.log(`📊 Local JSON mode — reading ${trackerPath}`);
+  console.log(`   (Does not read or write Supabase. For live DB stats use: npm run sync-stats:supabase:${year})`);
+
+  // Get played matches only (exclude tournaments — matches Supabase refresh_season_stats)
+  const playedMatches = trackerData.matches.filter(
+    (m) => m.matchPlayed && !m.matchCancelled && !m.isTournament
+  );
 
   console.log(`📊 Processing ${playedMatches.length} played matches for ${year}...`);
 
@@ -508,7 +513,7 @@ try {
   fs.writeFileSync(attendanceLeaderboardPath, JSON.stringify(attendanceLeaderboard, null, 2));
   fs.writeFileSync(mainLeaderboardPath, JSON.stringify(mainLeaderboard, null, 2));
 
-  console.log(`✅ Successfully synced stats for ${year}:`);
+  console.log(`✅ Recomputed local JSON stats for ${year} (not Supabase):`);
   console.log(`   - Attendance leaderboard: ${attendanceLeaderboard.players.length} players`);
   console.log(`   - Main leaderboard: ${mainLeaderboard.length} players`);
   console.log(`   - Total matches processed: ${playedMatches.length}`);

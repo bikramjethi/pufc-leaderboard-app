@@ -9,6 +9,7 @@ import {
   upsertPlayerProfile,
 } from "../../services/supabase/data";
 import { config, applyRemoteConfigOverride } from "../../leaderboard-config";
+import { APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
 import { setPlayerProfiles } from "../../services/playerProfilesStore";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import "./AdminsCorner.css";
@@ -76,9 +77,14 @@ const FIELD_META = {
     description: "Scatter of total goals vs matches played for all tracked players with appearances.",
   },
   "TRACKING.bypassTrackingConfig": {
-    label: "Bypass tracking config",
+    label: "Bypass tracking (global default)",
     description:
-      "When enabled, stats views include all profiled players regardless of each player's isTracked flag. Does not change stored profile settings.",
+      "When enabled, tabs include all profiled players unless a per-tab override is explicitly false.",
+  },
+  "TRACKING.bypassByTab": {
+    label: "Per-tab tracking bypass",
+    description:
+      "Override isTracked filtering per nav tab (?tab= id). When true for a tab, all profiled players appear there.",
   },
 };
 
@@ -86,6 +92,10 @@ const SECTION_META = {
   SUPABASE: {
     label: "Supabase Settings",
     description: "Connection behavior, auth requirements and read/write capabilities.",
+  },
+  TRACKING: {
+    label: "Player tracking overrides",
+    description: "Control isTracked filtering globally and per shareable nav tab.",
   },
   "SUPABASE.readModules": {
     label: "Supabase Read Modules",
@@ -108,11 +118,6 @@ const SECTION_META = {
   "SCORERS_CHART.chartViews": {
     label: "Scorers Chart Views",
     description: "Enable or disable line-chart tabs (season week, per match, efficiency).",
-  },
-  TRACKING: {
-    label: "Player Tracking Override",
-    description:
-      "Runtime overrides for who appears in stats. Does not edit player profile rows.",
   },
   FUN_STATS: { label: "Fun Stats" },
   MATCH_ENTRY: { label: "Match Entry" },
@@ -142,6 +147,12 @@ const formatKeyLabel = (key) =>
 
 const getFieldMeta = (path, key) => {
   const fullPath = [...path, key].join(".");
+  if (path[path.length - 1] === "bypassByTab" && APP_TAB_LABELS[key]) {
+    return {
+      label: APP_TAB_LABELS[key],
+      description: `Bypass isTracked for the "${key}" tab.`,
+    };
+  }
   return FIELD_META[fullPath] || { label: formatKeyLabel(key), description: "" };
 };
 

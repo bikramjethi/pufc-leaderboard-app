@@ -5,6 +5,8 @@
  * Modify these values to enable/disable features.
  */
 
+import { APP_TAB_IDS } from "./navigation/app-tab-ids.js";
+
 export const config = {
   SUPABASE: {
     enabled: true,
@@ -27,10 +29,15 @@ export const config = {
   /**
    * Player tracking overrides for stats visibility across the app.
    * Does not change stored per-player isTracked values in the database.
+   *
+   * Global default: bypassTrackingConfig
+   * Per-tab override: bypassByTab[tabId] — when set, wins over the global default for that tab.
+   * Tab ids match URL ?tab= values (see src/navigation/app-tab-ids.js).
    */
   TRACKING: {
-    /** When true, stats modules include all profiled players regardless of isTracked. */
+    /** When true, all tabs use bypass unless a tab entry is explicitly false. */
     bypassTrackingConfig: false,
+    bypassByTab: Object.fromEntries(APP_TAB_IDS.map((id) => [id, false])),
   },
 
   // Default Settings

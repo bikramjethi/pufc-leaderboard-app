@@ -9,10 +9,10 @@
 import { profileEntryIsTracked } from "./playerTracking.js";
 
 /** @param {Array<{ name: string, groupAvailibility?: string }>} profiles */
-export function buildEligibleProfileMap(profiles) {
+export function buildEligibleProfileMap(profiles, moduleId = "who-plays-where") {
   const map = new Map();
   for (const p of profiles) {
-    if (!profileEntryIsTracked(p)) continue;
+    if (!profileEntryIsTracked(p, moduleId)) continue;
     const g = p.groupAvailibility;
     if (g === "INACTIVE" || g === "ONLOAN") continue;
     const key = p.name.toLowerCase().trim();

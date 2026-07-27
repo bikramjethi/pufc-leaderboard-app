@@ -59,7 +59,7 @@ const isInsightsIncludedPlayerName = (name) => {
     (p) => String(p?.name || "").trim().toLowerCase() === key
   );
   if (!existing) return true;
-  return profileEntryIsTracked(existing);
+  return profileEntryIsTracked(existing, "insights");
 };
 
 const isFreshLegsEligiblePlayerName = (name) => {
@@ -70,7 +70,7 @@ const isFreshLegsEligiblePlayerName = (name) => {
     (p) => String(p?.name || "").trim().toLowerCase() === key
   );
   if (!existing) return false;
-  if (!profileEntryIsTracked(existing)) return false;
+  if (!profileEntryIsTracked(existing, "insights")) return false;
   return existing.excludeFromFreshLegs !== true;
 };
 

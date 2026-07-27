@@ -6,6 +6,8 @@ import { aggregateAllTimeStats } from "./leaderboard-calculations.js";
 import { leaderboardData } from "./get-data.js";
 import { isStatsTrackedPlayerName } from "./playerTracking.js";
 
+const SCORERS_CHART_MODULE = "scorers-chart";
+
 /** Extend this map when adding a new season file. */
 const MATCH_DATA_BY_SEASON = {
   "2024": matchData2024,
@@ -66,7 +68,7 @@ export function buildSeasonLeaderboardBarData(seasonKey, topN = 10) {
     (p) =>
       p?.name &&
       String(p.name).trim().toLowerCase() !== "others" &&
-      isStatsTrackedPlayerName(p.name)
+      isStatsTrackedPlayerName(p.name, undefined, SCORERS_CHART_MODULE)
   );
   const sortedDesc = [...filtered].sort(
     (a, b) => (Number(b.goals) || 0) - (Number(a.goals) || 0)
@@ -132,7 +134,7 @@ function collectGoalsForMatch(match) {
     if (!Array.isArray(team)) continue;
     for (const p of team) {
       if (!p?.name || isOthersName(p.name)) continue;
-      if (!isStatsTrackedPlayerName(p.name)) continue;
+      if (!isStatsTrackedPlayerName(p.name, undefined, SCORERS_CHART_MODULE)) continue;
       const g = Number(p.goals) || 0;
       if (g <= 0) continue;
       const key = p.name;
@@ -255,7 +257,7 @@ function collectSeasonPlayersFromMatches(sortedMatches) {
       if (!Array.isArray(team)) continue;
       for (const p of team) {
         if (!p?.name || isOthersName(p.name)) continue;
-        if (!isStatsTrackedPlayerName(p.name)) continue;
+        if (!isStatsTrackedPlayerName(p.name, undefined, SCORERS_CHART_MODULE)) continue;
         const key = playerNameKey(p.name);
         if (!byKey.has(key)) byKey.set(key, String(p.name).trim());
       }
@@ -506,7 +508,7 @@ export function resolveDefaultScorersChartView(chartCfg = {}) {
  * @param {Record<string, object[]> | null | undefined} sourceData — per-season rows; defaults to bundled JSON
  */
 export function buildAllTimeTopScorersBarData(topN = 10, sourceData = null) {
-  const players = aggregateAllTimeStats(sourceData ?? leaderboardData);
+  const players = aggregateAllTimeStats(sourceData ?? leaderboardData, SCORERS_CHART_MODULE);
   const filtered = players.filter(
     (p) => p?.name && String(p.name).trim().toLowerCase() !== "others"
   );

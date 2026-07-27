@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import "./CreateLineup.css";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
+import { buildAppTabUrl } from "../../navigation/app-tabs.js";
 
 // Position coordinates on a football field (percentage-based)
 // Field is divided into two halves - team1 on left, team2 on right
@@ -158,8 +159,7 @@ export const CreateLineup = () => {
 
   const buildShareUrl = useCallback(() => {
     const encoded = safeEncode(lineupPayload);
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", "create-lineup");
+    const url = new URL(buildAppTabUrl("create-lineup"));
     if (encoded) {
       url.searchParams.set(URL_STATE_KEY, encoded);
     }

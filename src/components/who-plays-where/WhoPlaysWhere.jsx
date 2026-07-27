@@ -90,7 +90,7 @@ export const WhoPlaysWhere = () => {
   }, [availableSeasons]);
 
   const eligibleByLower = useMemo(
-    () => buildEligibleProfileMap(playerProfiles),
+    () => buildEligibleProfileMap(playerProfiles, "who-plays-where"),
     []
   );
 

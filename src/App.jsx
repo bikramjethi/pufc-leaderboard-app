@@ -24,115 +24,37 @@ import { config } from "./leaderboard-config.js";
 import { isSmallScreen } from "./utils/isSmallScreen.js";
 import { aggregateAllTimeStats } from "./utils/leaderboard-calculations.js";
 import { getLeaderboardSeasonWithSource, leaderboardData } from "./utils/get-data.js";
-import { filterLeaderboardDataByTracked, filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
+import { filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
 import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
-const isAdminsCornerEnabled = Boolean(config.MATCH_ENTRY?.enabled);
+import {
+  ensureAppTabInUrl,
+  getNavItems,
+  resolveAppTabFromLocation,
+  setAppTabInUrl,
+} from "./navigation/app-tabs.js";
+
+const LEADERBOARD_TRACKING_MODULE = "leaderboard";
 
 // Get available years from config, falling back to data keys
 const availableYears = config.STATS_LEADERBOARD?.seasons || Object.keys(leaderboardData).sort((a, b) => b - a);
 
-// Navigation configuration - easy to add new tabs!
-const getNavItems = () => [
-  {
-    group: "Stats",
-    items: [
-      { id: "leaderboard", label: "Leaderboard", icon: "📊", enabled: true },
-      { id: "insights", label: "Insights", icon: "📈", enabled: config.INSIGHTS?.enabled },
-      { id: "scoring-trends", label: "Trends", icon: "📉", enabled: config.SCORING_TRENDS?.enabled },
-      {
-        id: "scorers-chart",
-        label: "Scorers chart",
-        icon: "🎯",
-        enabled: config.SCORERS_CHART?.enabled,
-      },
-      { id: "fun-stats", label: "Fun Stats", icon: "🎲", enabled: config.FUN_STATS?.enabled },
-      { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: config.ANNUAL_AWARDS?.enabled },
-      { id: "h2h", label: "Head to Head", icon: "⚔️", enabled: config.H2H?.enabled },
-      { id: "mvp-leaderboard", label: "MVP Leaderboard", icon: "🏆", enabled: config.MVP_LEADERBOARD?.enabled },
-      { id: "defenders-corner", label: "Defenders Corner", icon: "🛡️", enabled: config.DEFENDERS_CORNER?.enabled },
-      { id: "hall-of-fame", label: "Hall of Fame", icon: "⭐", enabled: config.HALL_OF_FAME?.enabled },
-      {
-        id: "outstanding-scoring",
-        label: "Outstanding scoring",
-        icon: "🌟",
-        enabled: config.OUTSTANDING_SCORING?.enabled,
-      },
-      {
-        id: "og-leaders",
-        label: "OG leaders",
-        icon: "😅",
-        enabled: config.OG_LEADERS?.enabled,
-      },
-    ],
-  },
-  {
-    group: "Attendance",
-    items: [
-      { id: "attendance", label: "Leaderboard", icon: "📅", enabled: config.ATTENDANCE?.enabled },
-      { id: "weekly-tracker", label: "Weekly Tracker", icon: "🗓️", enabled: config.ATTENDANCE?.TRACKER?.enabled },
-      { id: "weekly-teams", label: "Weekly Teams", icon: "👥", enabled: config.WEEKLY_TEAMS?.enabled },
-      {
-        id: "who-plays-where",
-        label: "Who plays where ?",
-        icon: "🧭",
-        enabled: config.WHO_PLAYS_WHERE?.enabled,
-      },
-    ],
-  },
-  {
-    group: "Team",
-    items: [
-      { id: "midweek-roster", label: "Midweek", icon: "🌙", enabled: true },
-      { id: "weekend-roster", label: "Weekend", icon: "☀️", enabled: true },
-      { id: "inactive-players", label: "Inactive", icon: "💤", enabled: true },
-      { id: "onloan-roster", label: "On Loan", icon: "🔄", enabled: true },
-    ],
-  },
-  {
-    group: "Admin",
-    items: [
-      { id: "admins-corner", label: "Admins Corner", icon: "🛠️", enabled: isAdminsCornerEnabled },
-    ],
-  },
-  {
-    group: "Tools",
-    items: [
-      { id: "create-lineup", label: "Create Lineup", icon: "⚽", enabled: config.CREATE_LINEUP?.enabled },
-    ],
-  },
-];
-
 function App() {
   const playerProfiles = usePlayerProfiles();
-  const staticStatsLeaderboardBySeason = useMemo(
-    () => filterLeaderboardDataByTracked(leaderboardData, playerProfiles),
-    [playerProfiles]
-  );
-  const [activeTab, setActiveTab] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get("tab");
-    if (!requested) return "leaderboard";
-
-    const enabledTabs = new Set(
-      getNavItems()
-        .flatMap((group) => group.items)
-        .filter((item) => item.enabled)
-        .map((item) => item.id)
-    );
-    const normalizedRequested =
-      requested === "match-entry"
-        ? "admins-corner"
-        : requested;
-    return enabledTabs.has(normalizedRequested) ? normalizedRequested : "leaderboard";
-  });
+  const [activeTab, setActiveTab] = useState(() => resolveAppTabFromLocation());
   const defaultYear = config.STATS_LEADERBOARD?.defaultSeason || 
     (availableYears.includes("2026") ? "2026" : "all-time");
   const [selectedYear, setSelectedYear] = useState(defaultYear);
-  const [seasonDataMap, setSeasonDataMap] = useState(staticStatsLeaderboardBySeason);
+  const [seasonDataMap, setSeasonDataMap] = useState(() => ({ ...leaderboardData }));
   const [seasonSourceMap, setSeasonSourceMap] = useState({});
   const [players, setPlayers] = useState(() => {
-    const season = staticStatsLeaderboardBySeason[defaultYear];
-    return season?.length ? season : aggregateAllTimeStats();
+    const season = filterPlayersForStatsLeaderboard(
+      leaderboardData[defaultYear] || [],
+      playerProfiles,
+      LEADERBOARD_TRACKING_MODULE
+    );
+    return season?.length
+      ? season
+      : aggregateAllTimeStats(leaderboardData, LEADERBOARD_TRACKING_MODULE);
   });
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("pufc-theme") || "dark";
@@ -175,6 +97,17 @@ function App() {
     return subtitles[activeTab] || "Player Statistics";
   };
 
+  // Keep ?tab= in the URL for shareable deep links (including default leaderboard).
+  useEffect(() => {
+    ensureAppTabInUrl(activeTab);
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onPopState = () => setActiveTab(resolveAppTabFromLocation());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   // Save sidebar state to localStorage
   useEffect(() => {
     localStorage.setItem("pufc-sidebar-collapsed", sidebarCollapsed);
@@ -189,14 +122,14 @@ function App() {
         const sourceMap = {};
         seasons.forEach((season, idx) => {
           const seasonKey = String(season);
-          fromDb[seasonKey] = filterPlayersForStatsLeaderboard(rowsWithSource[idx]?.data || [], playerProfiles);
+          fromDb[seasonKey] = rowsWithSource[idx]?.data || [];
           sourceMap[seasonKey] = rowsWithSource[idx]?.source || "json-fallback";
         });
         setSeasonDataMap(fromDb);
         setSeasonSourceMap(sourceMap);
       })
       .catch(() => {
-        setSeasonDataMap(staticStatsLeaderboardBySeason);
+        setSeasonDataMap({ ...leaderboardData });
         const fallbackMap = {};
         seasons.forEach((season) => {
           fallbackMap[String(season)] = "json-fallback";
@@ -207,10 +140,14 @@ function App() {
 
   useEffect(() => {
     if (selectedYear === "all-time") {
-      setPlayers(aggregateAllTimeStats(seasonDataMap));
+      setPlayers(aggregateAllTimeStats(seasonDataMap, LEADERBOARD_TRACKING_MODULE));
     } else {
       setPlayers(
-        filterPlayersForStatsLeaderboard(seasonDataMap[selectedYear] || [], playerProfiles)
+        filterPlayersForStatsLeaderboard(
+          seasonDataMap[selectedYear] || [],
+          playerProfiles,
+          LEADERBOARD_TRACKING_MODULE
+        )
       );
     }
   }, [selectedYear, seasonDataMap, playerProfiles]);
@@ -233,16 +170,21 @@ function App() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
 
+  const leaderboardSeasonDataMap = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(seasonDataMap).map(([year, rows]) => [
+          year,
+          filterPlayersForStatsLeaderboard(rows, playerProfiles, LEADERBOARD_TRACKING_MODULE),
+        ])
+      ),
+    [seasonDataMap, playerProfiles]
+  );
+
   const handleNavClick = (tabId) => {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
-    const url = new URL(window.location.href);
-    if (tabId === "leaderboard") {
-      url.searchParams.delete("tab");
-    } else {
-      url.searchParams.set("tab", tabId);
-    }
-    window.history.replaceState({}, "", url.toString());
+    setAppTabInUrl(tabId, { replace: true });
     
     // Reset to default year when switching to leaderboard
     if (tabId === "leaderboard") {
@@ -250,9 +192,14 @@ function App() {
       setSelectedYear(resetYear);
       const season = filterPlayersForStatsLeaderboard(
         seasonDataMap[resetYear] || [],
-        playerProfiles
+        playerProfiles,
+        LEADERBOARD_TRACKING_MODULE
       );
-      setPlayers(season.length ? season : aggregateAllTimeStats(seasonDataMap));
+      setPlayers(
+        season.length
+          ? season
+          : aggregateAllTimeStats(seasonDataMap, LEADERBOARD_TRACKING_MODULE)
+      );
     }
   };
 
@@ -421,7 +368,7 @@ function App() {
           {activeTab === "leaderboard" ? (
             <Leaderboard
               players={players}
-              allSeasonData={seasonDataMap}
+              allSeasonData={leaderboardSeasonDataMap}
               isAllTime={selectedYear === "all-time"}
               selectedYear={selectedYear}
               seasonSourceMap={seasonSourceMap}

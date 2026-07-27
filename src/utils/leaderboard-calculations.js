@@ -2,11 +2,14 @@ import { leaderboardData } from "./get-data";
 import { filterPlayersForStatsLeaderboard } from "./playerTracking.js";
 
 // Aggregate all seasons into "All-Time" stats
-export const aggregateAllTimeStats = (sourceData = leaderboardData) => {
+export const aggregateAllTimeStats = (
+  sourceData = leaderboardData,
+  moduleId = "leaderboard"
+) => {
     const playerMap = new Map();
 
     Object.values(sourceData).forEach((seasonPlayers) => {
-        filterPlayersForStatsLeaderboard(seasonPlayers).forEach((player) => {
+        filterPlayersForStatsLeaderboard(seasonPlayers, undefined, moduleId).forEach((player) => {
             const key = player.name; // Use name as unique identifier across seasons
 
             if (playerMap.has(key)) {
