@@ -54,11 +54,21 @@ if (yearNum < 2026) {
   process.exit(1);
 }
 
+function formatFetchError(error) {
+  const parts = [error?.message || String(error)];
+  const cause = error?.cause;
+  if (cause?.code) parts.push(`code=${cause.code}`);
+  if (cause?.errno) parts.push(`errno=${cause.errno}`);
+  if (cause?.message && cause.message !== parts[0]) parts.push(cause.message);
+  return parts.join(' — ');
+}
+
 if (process.env.USE_SUPABASE_SYNC === 'true') {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!supabaseUrl || !serviceRole) {
     console.error('❌ USE_SUPABASE_SYNC=true but SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY is missing.');
+    console.error('   Run with: node --env-file=.env scripts/sync-stats.js 2026');
     process.exit(1);
   }
 
@@ -66,9 +76,22 @@ if (process.env.USE_SUPABASE_SYNC === 'true') {
     auth: { persistSession: false },
     realtime: { transport: ws },
   });
+
+  const { error: pingError } = await supabase.from('weekly_tracker_seasons').select('season_year').limit(1);
+  if (pingError) {
+    console.error('❌ Could not reach Supabase:', formatFetchError(pingError));
+    console.error('');
+    console.error('   This is a network/connectivity issue from Node, not bad stats logic.');
+    console.error('   Try one of these:');
+    console.error('   1. Supabase Dashboard → SQL Editor → select public.refresh_season_stats(2026);');
+    console.error('   2. Retry off VPN / corporate Wi‑Fi, or set HTTPS_PROXY if your network requires a proxy.');
+    console.error('   3. Save any match in Match Entry (it also calls refresh_season_stats).');
+    process.exit(1);
+  }
+
   const { data, error } = await supabase.rpc('refresh_season_stats', { in_season_year: parseInt(year, 10) });
   if (error) {
-    console.error('❌ Error running refresh_season_stats RPC:', error.message);
+    console.error('❌ Error running refresh_season_stats RPC:', formatFetchError(error));
     process.exit(1);
   }
   console.log('✅ Supabase stats refresh completed:', data);

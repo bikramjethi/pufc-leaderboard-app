@@ -11,7 +11,7 @@
     "update-percentages": "node scripts/update-attendance-percentages.js",
     "sync-stats": "node scripts/sync-stats.js",
     "sync-stats:2026": "node scripts/sync-stats.js 2026",
-    "sync-stats:supabase:2026": "USE_SUPABASE_SYNC=true node scripts/sync-stats.js 2026",
+    "sync-stats:supabase:2026": "USE_SUPABASE_SYNC=true node --env-file=.env scripts/sync-stats.js 2026",
     "update-match": "node scripts/update-match.js",
     "process-match": "node scripts/process-match.js",
     "match-server": "node scripts/save-match-server.js",
