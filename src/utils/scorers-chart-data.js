@@ -3,6 +3,7 @@ import matchData2025 from "../data/attendance-data/2025.json";
 import matchData2026 from "../data/attendance-data/2026.json";
 import leaderboardData2024 from "../data/leaderboard-data/2024.json";
 import { aggregateAllTimeStats } from "./leaderboard-calculations.js";
+import { leaderboardData } from "./get-data.js";
 import { isStatsTrackedPlayerName } from "./playerTracking.js";
 
 /** Extend this map when adding a new season file. */
@@ -500,11 +501,12 @@ export function resolveDefaultScorersChartView(chartCfg = {}) {
 }
 
 /**
- * Top-N career goal scorers from aggregated leaderboard stats (all seasons in get-data).
- * Bars are ordered ascending by goals (lowest of the top N on the left).
+ * Top-N career goal scorers from aggregated leaderboard stats.
+ * @param {number} topN
+ * @param {Record<string, object[]> | null | undefined} sourceData — per-season rows; defaults to bundled JSON
  */
-export function buildAllTimeTopScorersBarData(topN = 10) {
-  const players = aggregateAllTimeStats();
+export function buildAllTimeTopScorersBarData(topN = 10, sourceData = null) {
+  const players = aggregateAllTimeStats(sourceData ?? leaderboardData);
   const filtered = players.filter(
     (p) => p?.name && String(p.name).trim().toLowerCase() !== "others"
   );

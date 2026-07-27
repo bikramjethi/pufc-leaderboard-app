@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { fetchAllTimeLeaderboardSource, leaderboardData } from "../../utils/get-data.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import {
   buildAllTimeTopScorersBarData,
@@ -256,6 +257,12 @@ export function ScorersChart() {
   );
   const [lineView, setLineView] = useState(defaultChartView);
   const [remoteSeasonMatchData, setRemoteSeasonMatchData] = useState({});
+  const allTimeSeasons = useMemo(
+    () => (config.STATS_LEADERBOARD?.seasons || ["2024", "2025", "2026"]).map(String),
+    []
+  );
+  const [allTimeLeaderboardBySeason, setAllTimeLeaderboardBySeason] = useState(null);
+  const [allTimeSourceMap, setAllTimeSourceMap] = useState({});
 
   useEffect(() => {
     if (skipFirstSeasonsEffect.current) {
@@ -294,6 +301,18 @@ export function ScorersChart() {
     });
   }, [configuredSeasons]);
 
+  useEffect(() => {
+    fetchAllTimeLeaderboardSource(allTimeSeasons)
+      .then(({ dataMap, sourceMap }) => {
+        setAllTimeLeaderboardBySeason(dataMap);
+        setAllTimeSourceMap(sourceMap);
+      })
+      .catch(() => {
+        setAllTimeLeaderboardBySeason(null);
+        setAllTimeSourceMap({});
+      });
+  }, [allTimeSeasons]);
+
   const isAllTime = scope === SCOPE_ALL_TIME;
   const usesLeaderboardBar =
     !isAllTime && leaderboardBarSeasons.has(String(scope));
@@ -330,8 +349,9 @@ export function ScorersChart() {
 
   const barBuilt = useMemo(() => {
     if (!isAllTime) return null;
-    return buildAllTimeTopScorersBarData(topN);
-  }, [isAllTime, topN]);
+    const source = allTimeLeaderboardBySeason ?? leaderboardData;
+    return buildAllTimeTopScorersBarData(topN, source);
+  }, [isAllTime, topN, allTimeLeaderboardBySeason]);
 
   const leaderboardBarBuilt = useMemo(() => {
     if (!usesLeaderboardBar) return null;
@@ -350,7 +370,20 @@ export function ScorersChart() {
   const hasRemoteForScope =
     scope !== SCOPE_ALL_TIME &&
     Array.isArray(remoteSeasonMatchData?.[String(scope)]?.matches);
-  const scorersChartSource = hasRemoteForScope ? "supabase" : "json-fallback";
+  const scorersChartSource = useMemo(() => {
+    if (scope === SCOPE_ALL_TIME) {
+      const sources = new Set(Object.values(allTimeSourceMap));
+      if (sources.size === 0) return "json-fallback";
+      if (sources.size === 1) return [...sources][0];
+      return "mixed";
+    }
+    if (usesLeaderboardBar) return "json-fallback";
+    if (hasRemoteForScope) return "supabase";
+    if (Number(scope) >= 2026 && allTimeSourceMap[String(scope)] === "supabase") {
+      return "supabase";
+    }
+    return "json-fallback";
+  }, [scope, allTimeSourceMap, hasRemoteForScope, usesLeaderboardBar]);
 
   const [hiddenPlayers, setHiddenPlayers] = useState(() => new Set());
 
@@ -419,8 +452,8 @@ export function ScorersChart() {
       : `season goals · leaderboard-data/${scope}.json`;
     const barFooter = isAllTime ? (
       <>
-        Career totals summed across every season in leaderboard data (excluding
-        &quot;Others&quot;).
+        Career totals from stats leaderboard · 2026 from Supabase when configured ·
+        2025 and earlier from bundled JSON (excluding &quot;Others&quot;).
       </>
     ) : (
       <>

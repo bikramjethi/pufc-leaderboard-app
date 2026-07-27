@@ -13,8 +13,19 @@ const leaderboardStaticData = {
 
 export const leaderboardData = leaderboardStaticData;
 
+/** Seasons whose stats leaderboard is read from Supabase when enabled (2025 and earlier stay JSON). */
+export const SUPABASE_STATS_LEADERBOARD_FROM_SEASON = 2026;
+
+export function usesSupabaseStatsLeaderboard(season) {
+  const seasonNum = Number(season);
+  if (!Number.isFinite(seasonNum) || seasonNum < SUPABASE_STATS_LEADERBOARD_FROM_SEASON) {
+    return false;
+  }
+  return Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard);
+}
+
 export const getLeaderboardSeason = async (season) => {
-  if (!(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard)) {
+  if (!usesSupabaseStatsLeaderboard(season)) {
     return leaderboardStaticData[season] || [];
   }
   try {
@@ -25,14 +36,7 @@ export const getLeaderboardSeason = async (season) => {
 };
 
 export const getLeaderboardSeasonWithSource = async (season) => {
-  const seasonNum = Number(season);
-  if (Number.isFinite(seasonNum) && seasonNum < 2026) {
-    return {
-      data: leaderboardStaticData[season] || [],
-      source: "json-fallback",
-    };
-  }
-  if (!(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard)) {
+  if (!usesSupabaseStatsLeaderboard(season)) {
     return {
       data: leaderboardStaticData[season] || [],
       source: "json-fallback",
@@ -47,4 +51,22 @@ export const getLeaderboardSeasonWithSource = async (season) => {
       source: "json-fallback",
     };
   }
+};
+
+/**
+ * Load per-season stats leaderboard rows for all-time aggregation.
+ * 2026+ from Supabase when configured; 2025 and earlier from bundled JSON.
+ */
+export async function fetchAllTimeLeaderboardSource(seasons) {
+  const seasonKeys = (seasons || []).map(String).filter(Boolean);
+  const rows = await Promise.all(
+    seasonKeys.map((season) => getLeaderboardSeasonWithSource(season))
+  );
+  const dataMap = {};
+  const sourceMap = {};
+  seasonKeys.forEach((season, index) => {
+    dataMap[season] = rows[index]?.data || [];
+    sourceMap[season] = rows[index]?.source || "json-fallback";
+  });
+  return { dataMap, sourceMap };
 };
