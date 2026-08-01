@@ -697,6 +697,8 @@ export const Leaderboard = ({
           player={modalPlayer}
           allSeasonData={allSeasonData}
           isAllTime={isAllTime}
+          columnVisibility={columnVisibility}
+          hasOwnGoalsData={hasOwnGoals}
           onClose={closeModal}
         />
       )}
