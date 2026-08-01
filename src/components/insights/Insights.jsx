@@ -18,6 +18,7 @@ import {
   fetchWeeklyTrackerSeason,
 } from "../../services/supabase/data";
 import { getPlayerProfiles } from "../../services/playerProfilesStore";
+import { mergeStatsLeaderboardColumnConfig } from "../../utils/stats-leaderboard-columns.js";
 
 const triviaByYear = {
   2024: trivia2024,
@@ -662,6 +663,13 @@ const calculateQuarterlyInsights = (
 };
 
 export const Insights = () => {
+  const statsColumnVisibility = useMemo(
+    () => mergeStatsLeaderboardColumnConfig(config.STATS_LEADERBOARD),
+    []
+  );
+  const showWinPercentageInsights = statsColumnVisibility.winPercentage !== false;
+  const showLossPercentageInsights = statsColumnVisibility.lossPercentage !== false;
+
   // Default to configured defaultSeason or most recent available season
   const defaultSeason = config.INSIGHTS?.defaultSeason || 
     (availableSeasons.length > 0 ? availableSeasons[availableSeasons.length - 1] : "2026");
@@ -1008,7 +1016,9 @@ export const Insights = () => {
               </span>
             </div>
           )}
-          {overallInsights.bestWinRate && overallInsights.bestWinRate.length > 0 && (
+          {showWinPercentageInsights &&
+            overallInsights.bestWinRate &&
+            overallInsights.bestWinRate.length > 0 && (
             <div className="highlight-item">
               <span className="highlight-label">✅ Best Win Rate:</span>
               <span className="highlight-value">
@@ -1018,7 +1028,9 @@ export const Insights = () => {
               </span>
             </div>
           )}
-          {overallInsights.lowestWinRate && overallInsights.lowestWinRate.length > 0 && (
+          {showWinPercentageInsights &&
+            overallInsights.lowestWinRate &&
+            overallInsights.lowestWinRate.length > 0 && (
             <div className="highlight-item">
               <span className="highlight-label">📉 Lowest Win Rate:</span>
               <span className="highlight-value">
@@ -1028,7 +1040,9 @@ export const Insights = () => {
               </span>
             </div>
           )}
-          {overallInsights.highestLossPct && overallInsights.highestLossPct.length > 0 && (
+          {showLossPercentageInsights &&
+            overallInsights.highestLossPct &&
+            overallInsights.highestLossPct.length > 0 && (
             <div className="highlight-item">
               <span className="highlight-label">📈 Highest Loss %:</span>
               <span className="highlight-value">
@@ -1038,7 +1052,9 @@ export const Insights = () => {
               </span>
             </div>
           )}
-          {overallInsights.lowestLossPct && overallInsights.lowestLossPct.length > 0 && (
+          {showLossPercentageInsights &&
+            overallInsights.lowestLossPct &&
+            overallInsights.lowestLossPct.length > 0 && (
             <div className="highlight-item">
               <span className="highlight-label">📉 Lowest Loss %:</span>
               <span className="highlight-value">
