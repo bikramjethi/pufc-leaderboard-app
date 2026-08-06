@@ -9,6 +9,10 @@ import {
   upsertPlayerProfile,
 } from "../../services/supabase/data";
 import { config, applyRemoteConfigOverride } from "../../leaderboard-config";
+import {
+  isAdminViewOverrideEnabled,
+  setAdminViewOverrideEnabled,
+} from "../../navigation/app-tabs.js";
 import { APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
 import { setPlayerProfiles } from "../../services/playerProfilesStore";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
@@ -177,6 +181,9 @@ export const AdminsCorner = () => {
   const [backfillYear, setBackfillYear] = useState("2026");
   const [backfillRunning, setBackfillRunning] = useState(false);
   const [backfillMessage, setBackfillMessage] = useState("");
+  const [adminViewOverride, setAdminViewOverride] = useState(() =>
+    isAdminViewOverrideEnabled()
+  );
 
   useEffect(() => {
     getCurrentSession()
@@ -200,12 +207,19 @@ export const AdminsCorner = () => {
 
   const handleSignOut = async () => {
     try {
+      setAdminViewOverride(false);
+      setAdminViewOverrideEnabled(false);
       await signOut();
       setSession(null);
       setAuthError("");
     } catch (e) {
       setAuthError(e?.message || "Failed to sign out");
     }
+  };
+
+  const toggleAdminViewOverride = (enabled) => {
+    setAdminViewOverride(Boolean(enabled));
+    setAdminViewOverrideEnabled(Boolean(enabled));
   };
 
   const playerRows = useMemo(
@@ -405,6 +419,14 @@ export const AdminsCorner = () => {
           </button>
         </div>
         <div className="attendance-year-selector">
+          <label className="player-admin-tracked" title="Show all app tabs regardless of config visibility flags">
+            <input
+              type="checkbox"
+              checked={adminViewOverride}
+              onChange={(e) => toggleAdminViewOverride(e.target.checked)}
+            />
+            Admin view (show all tabs)
+          </label>
           <label>{session.user?.email}</label>
           <button className="btn btn-secondary" onClick={handleSignOut}>
             Sign out

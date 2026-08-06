@@ -27,8 +27,10 @@ import { getLeaderboardSeasonWithSource, leaderboardData } from "./utils/get-dat
 import { filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
 import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
 import {
+  ADMIN_VIEW_OVERRIDE_EVENT,
   ensureAppTabInUrl,
   getNavItems,
+  isAdminViewOverrideEnabled,
   resolveAppTabFromLocation,
   setAppTabInUrl,
 } from "./navigation/app-tabs.js";
@@ -40,7 +42,14 @@ const availableYears = config.STATS_LEADERBOARD?.seasons || Object.keys(leaderbo
 
 function App() {
   const playerProfiles = usePlayerProfiles();
-  const [activeTab, setActiveTab] = useState(() => resolveAppTabFromLocation());
+  const [adminViewOverride, setAdminViewOverride] = useState(() =>
+    isAdminViewOverrideEnabled()
+  );
+  const [activeTab, setActiveTab] = useState(() =>
+    resolveAppTabFromLocation(window.location.search, {
+      adminOverride: isAdminViewOverrideEnabled(),
+    })
+  );
   const defaultYear = config.STATS_LEADERBOARD?.defaultSeason || 
     (availableYears.includes("2026") ? "2026" : "all-time");
   const [selectedYear, setSelectedYear] = useState(defaultYear);
@@ -66,7 +75,7 @@ function App() {
   });
 
   // Get nav items
-  const navItems = getNavItems();
+  const navItems = getNavItems({ adminOverride: adminViewOverride });
 
   // Get subtitle based on active tab
   const getSubtitle = () => {
@@ -99,13 +108,31 @@ function App() {
 
   // Keep ?tab= in the URL for shareable deep links (including default leaderboard).
   useEffect(() => {
-    ensureAppTabInUrl(activeTab);
-  }, [activeTab]);
+    ensureAppTabInUrl(activeTab, { adminOverride: adminViewOverride });
+  }, [activeTab, adminViewOverride]);
 
   useEffect(() => {
-    const onPopState = () => setActiveTab(resolveAppTabFromLocation());
+    const onPopState = () =>
+      setActiveTab(
+        resolveAppTabFromLocation(window.location.search, {
+          adminOverride: isAdminViewOverrideEnabled(),
+        })
+      );
+    const onAdminOverrideChanged = () => {
+      const next = isAdminViewOverrideEnabled();
+      setAdminViewOverride(next);
+      setActiveTab(
+        resolveAppTabFromLocation(window.location.search, {
+          adminOverride: next,
+        })
+      );
+    };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    window.addEventListener(ADMIN_VIEW_OVERRIDE_EVENT, onAdminOverrideChanged);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener(ADMIN_VIEW_OVERRIDE_EVENT, onAdminOverrideChanged);
+    };
   }, []);
 
   // Save sidebar state to localStorage
@@ -184,7 +211,7 @@ function App() {
   const handleNavClick = (tabId) => {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
-    setAppTabInUrl(tabId, { replace: true });
+    setAppTabInUrl(tabId, { replace: true, adminOverride: adminViewOverride });
     
     // Reset to default year when switching to leaderboard
     if (tabId === "leaderboard") {

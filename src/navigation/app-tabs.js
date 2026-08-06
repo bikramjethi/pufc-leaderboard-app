@@ -4,6 +4,8 @@ import { APP_TAB_IDS } from "./app-tab-ids.js";
 export { APP_TAB_IDS, APP_TAB_LABELS } from "./app-tab-ids.js";
 
 export const TAB_QUERY_PARAM = "tab";
+export const ADMIN_VIEW_OVERRIDE_STORAGE_KEY = "pufc-admin-view-override";
+export const ADMIN_VIEW_OVERRIDE_EVENT = "pufc:admin-view-override-changed";
 
 /** Legacy / shared links that use a different tab id. */
 export const TAB_ALIASES = {
@@ -12,13 +14,31 @@ export const TAB_ALIASES = {
 
 const isAdminsCornerEnabled = () => Boolean(config.MATCH_ENTRY?.enabled);
 
-function getDefaultAppTabId() {
-  const enabled = getEnabledAppTabIds();
+export function isAdminViewOverrideEnabled() {
+  if (typeof window === "undefined") return false;
+  return window.sessionStorage.getItem(ADMIN_VIEW_OVERRIDE_STORAGE_KEY) === "1";
+}
+
+export function setAdminViewOverrideEnabled(enabled) {
+  if (typeof window === "undefined") return;
+  if (enabled) {
+    window.sessionStorage.setItem(ADMIN_VIEW_OVERRIDE_STORAGE_KEY, "1");
+  } else {
+    window.sessionStorage.removeItem(ADMIN_VIEW_OVERRIDE_STORAGE_KEY);
+  }
+  window.dispatchEvent(
+    new CustomEvent(ADMIN_VIEW_OVERRIDE_EVENT, { detail: { enabled: Boolean(enabled) } })
+  );
+}
+
+function getDefaultAppTabId({ adminOverride = false } = {}) {
+  const enabled = getEnabledAppTabIds({ adminOverride });
   if (enabled.length > 0) return enabled[0];
   return "leaderboard";
 }
 
-export function getNavItems() {
+export function getNavItems({ adminOverride = false } = {}) {
+  const isEnabled = (value) => (adminOverride ? true : value);
   return [
     {
       group: "Stats",
@@ -27,47 +47,47 @@ export function getNavItems() {
           id: "leaderboard",
           label: "Leaderboard",
           icon: "📊",
-          enabled: config.STATS_LEADERBOARD?.enabled !== false,
+          enabled: isEnabled(config.STATS_LEADERBOARD?.enabled !== false),
         },
-        { id: "insights", label: "Insights", icon: "📈", enabled: config.INSIGHTS?.enabled },
-        { id: "scoring-trends", label: "Trends", icon: "📉", enabled: config.SCORING_TRENDS?.enabled },
+        { id: "insights", label: "Insights", icon: "📈", enabled: isEnabled(config.INSIGHTS?.enabled) },
+        { id: "scoring-trends", label: "Trends", icon: "📉", enabled: isEnabled(config.SCORING_TRENDS?.enabled) },
         {
           id: "scorers-chart",
           label: "Scorers chart",
           icon: "🎯",
-          enabled: config.SCORERS_CHART?.enabled,
+          enabled: isEnabled(config.SCORERS_CHART?.enabled),
         },
-        { id: "fun-stats", label: "Fun Stats", icon: "🎲", enabled: config.FUN_STATS?.enabled },
-        { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: config.ANNUAL_AWARDS?.enabled },
-        { id: "h2h", label: "Head to Head", icon: "⚔️", enabled: config.H2H?.enabled },
-        { id: "mvp-leaderboard", label: "MVP Leaderboard", icon: "🏆", enabled: config.MVP_LEADERBOARD?.enabled },
-        { id: "defenders-corner", label: "Defenders Corner", icon: "🛡️", enabled: config.DEFENDERS_CORNER?.enabled },
-        { id: "hall-of-fame", label: "Hall of Fame", icon: "⭐", enabled: config.HALL_OF_FAME?.enabled },
+        { id: "fun-stats", label: "Fun Stats", icon: "🎲", enabled: isEnabled(config.FUN_STATS?.enabled) },
+        { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: isEnabled(config.ANNUAL_AWARDS?.enabled) },
+        { id: "h2h", label: "Head to Head", icon: "⚔️", enabled: isEnabled(config.H2H?.enabled) },
+        { id: "mvp-leaderboard", label: "MVP Leaderboard", icon: "🏆", enabled: isEnabled(config.MVP_LEADERBOARD?.enabled) },
+        { id: "defenders-corner", label: "Defenders Corner", icon: "🛡️", enabled: isEnabled(config.DEFENDERS_CORNER?.enabled) },
+        { id: "hall-of-fame", label: "Hall of Fame", icon: "⭐", enabled: isEnabled(config.HALL_OF_FAME?.enabled) },
         {
           id: "outstanding-scoring",
           label: "Outstanding scoring",
           icon: "🌟",
-          enabled: config.OUTSTANDING_SCORING?.enabled,
+          enabled: isEnabled(config.OUTSTANDING_SCORING?.enabled),
         },
         {
           id: "og-leaders",
           label: "OG leaders",
           icon: "😅",
-          enabled: config.OG_LEADERS?.enabled,
+          enabled: isEnabled(config.OG_LEADERS?.enabled),
         },
       ],
     },
     {
       group: "Attendance",
       items: [
-        { id: "attendance", label: "Leaderboard", icon: "📅", enabled: config.ATTENDANCE?.enabled },
-        { id: "weekly-tracker", label: "Weekly Tracker", icon: "🗓️", enabled: config.ATTENDANCE?.TRACKER?.enabled },
-        { id: "weekly-teams", label: "Weekly Teams", icon: "👥", enabled: config.WEEKLY_TEAMS?.enabled },
+        { id: "attendance", label: "Leaderboard", icon: "📅", enabled: isEnabled(config.ATTENDANCE?.enabled) },
+        { id: "weekly-tracker", label: "Weekly Tracker", icon: "🗓️", enabled: isEnabled(config.ATTENDANCE?.TRACKER?.enabled) },
+        { id: "weekly-teams", label: "Weekly Teams", icon: "👥", enabled: isEnabled(config.WEEKLY_TEAMS?.enabled) },
         {
           id: "who-plays-where",
           label: "Who plays where ?",
           icon: "🧭",
-          enabled: config.WHO_PLAYS_WHERE?.enabled,
+          enabled: isEnabled(config.WHO_PLAYS_WHERE?.enabled),
         },
       ],
     },
@@ -83,20 +103,20 @@ export function getNavItems() {
     {
       group: "Admin",
       items: [
-        { id: "admins-corner", label: "Admins Corner", icon: "🛠️", enabled: isAdminsCornerEnabled() },
+        { id: "admins-corner", label: "Admins Corner", icon: "🛠️", enabled: isEnabled(isAdminsCornerEnabled()) },
       ],
     },
     {
       group: "Tools",
       items: [
-        { id: "create-lineup", label: "Create Lineup", icon: "⚽", enabled: config.CREATE_LINEUP?.enabled },
+        { id: "create-lineup", label: "Create Lineup", icon: "⚽", enabled: isEnabled(config.CREATE_LINEUP?.enabled) },
       ],
     },
   ];
 }
 
-export function getEnabledAppTabIds() {
-  return getNavItems()
+export function getEnabledAppTabIds({ adminOverride = false } = {}) {
+  return getNavItems({ adminOverride })
     .flatMap((group) => group.items)
     .filter((item) => item.enabled)
     .map((item) => item.id);
@@ -108,27 +128,37 @@ export function normalizeTabId(raw) {
   return TAB_ALIASES[id] || id;
 }
 
-export function resolveAppTabFromLocation(search = window.location.search) {
+export function resolveAppTabFromLocation(
+  search = window.location.search,
+  { adminOverride = isAdminViewOverrideEnabled() } = {}
+) {
   const params = new URLSearchParams(search);
   const requested = normalizeTabId(params.get(TAB_QUERY_PARAM));
-  const fallback = getDefaultAppTabId();
+  const fallback = getDefaultAppTabId({ adminOverride });
   if (!requested) return fallback;
 
-  const enabled = new Set(getEnabledAppTabIds());
+  const enabled = new Set(getEnabledAppTabIds({ adminOverride }));
   if (enabled.has(requested)) return requested;
   return fallback;
 }
 
-export function buildAppTabUrl(tabId, baseUrl = window.location.href) {
+export function buildAppTabUrl(
+  tabId,
+  baseUrl = window.location.href,
+  { adminOverride = isAdminViewOverrideEnabled() } = {}
+) {
   const url = new URL(baseUrl);
-  const normalized = normalizeTabId(tabId) || getDefaultAppTabId();
+  const normalized = normalizeTabId(tabId) || getDefaultAppTabId({ adminOverride });
   url.searchParams.set(TAB_QUERY_PARAM, normalized);
   return url.toString();
 }
 
-export function setAppTabInUrl(tabId, { replace = true } = {}) {
-  const next = buildAppTabUrl(tabId);
-  const normalized = normalizeTabId(tabId) || getDefaultAppTabId();
+export function setAppTabInUrl(
+  tabId,
+  { replace = true, adminOverride = isAdminViewOverrideEnabled() } = {}
+) {
+  const next = buildAppTabUrl(tabId, window.location.href, { adminOverride });
+  const normalized = normalizeTabId(tabId) || getDefaultAppTabId({ adminOverride });
   if (replace) {
     window.history.replaceState({ appTab: normalized }, "", next);
   } else {
@@ -136,12 +166,17 @@ export function setAppTabInUrl(tabId, { replace = true } = {}) {
   }
 }
 
-export function ensureAppTabInUrl(tabId = resolveAppTabFromLocation()) {
+export function ensureAppTabInUrl(
+  tabId = resolveAppTabFromLocation(window.location.search, {
+    adminOverride: isAdminViewOverrideEnabled(),
+  }),
+  { adminOverride = isAdminViewOverrideEnabled() } = {}
+) {
   const params = new URLSearchParams(window.location.search);
   const current = normalizeTabId(params.get(TAB_QUERY_PARAM));
-  const normalized = normalizeTabId(tabId) || getDefaultAppTabId();
+  const normalized = normalizeTabId(tabId) || getDefaultAppTabId({ adminOverride });
   if (current === normalized) return;
-  setAppTabInUrl(normalized, { replace: true });
+  setAppTabInUrl(normalized, { replace: true, adminOverride });
 }
 
 /** Default per-tab bypass map (all tabs listed for admin overrides). */
