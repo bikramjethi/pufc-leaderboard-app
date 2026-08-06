@@ -12,12 +12,23 @@ export const TAB_ALIASES = {
 
 const isAdminsCornerEnabled = () => Boolean(config.MATCH_ENTRY?.enabled);
 
+function getDefaultAppTabId() {
+  const enabled = getEnabledAppTabIds();
+  if (enabled.length > 0) return enabled[0];
+  return "leaderboard";
+}
+
 export function getNavItems() {
   return [
     {
       group: "Stats",
       items: [
-        { id: "leaderboard", label: "Leaderboard", icon: "📊", enabled: true },
+        {
+          id: "leaderboard",
+          label: "Leaderboard",
+          icon: "📊",
+          enabled: config.STATS_LEADERBOARD?.enabled !== false,
+        },
         { id: "insights", label: "Insights", icon: "📈", enabled: config.INSIGHTS?.enabled },
         { id: "scoring-trends", label: "Trends", icon: "📉", enabled: config.SCORING_TRENDS?.enabled },
         {
@@ -100,35 +111,35 @@ export function normalizeTabId(raw) {
 export function resolveAppTabFromLocation(search = window.location.search) {
   const params = new URLSearchParams(search);
   const requested = normalizeTabId(params.get(TAB_QUERY_PARAM));
-  const fallback = "leaderboard";
+  const fallback = getDefaultAppTabId();
   if (!requested) return fallback;
 
   const enabled = new Set(getEnabledAppTabIds());
   if (enabled.has(requested)) return requested;
-  if (requested === fallback) return fallback;
   return fallback;
 }
 
 export function buildAppTabUrl(tabId, baseUrl = window.location.href) {
   const url = new URL(baseUrl);
-  const normalized = normalizeTabId(tabId) || "leaderboard";
+  const normalized = normalizeTabId(tabId) || getDefaultAppTabId();
   url.searchParams.set(TAB_QUERY_PARAM, normalized);
   return url.toString();
 }
 
 export function setAppTabInUrl(tabId, { replace = true } = {}) {
   const next = buildAppTabUrl(tabId);
+  const normalized = normalizeTabId(tabId) || getDefaultAppTabId();
   if (replace) {
-    window.history.replaceState({ appTab: normalizeTabId(tabId) || "leaderboard" }, "", next);
+    window.history.replaceState({ appTab: normalized }, "", next);
   } else {
-    window.history.pushState({ appTab: normalizeTabId(tabId) || "leaderboard" }, "", next);
+    window.history.pushState({ appTab: normalized }, "", next);
   }
 }
 
 export function ensureAppTabInUrl(tabId = resolveAppTabFromLocation()) {
   const params = new URLSearchParams(window.location.search);
   const current = normalizeTabId(params.get(TAB_QUERY_PARAM));
-  const normalized = normalizeTabId(tabId) || "leaderboard";
+  const normalized = normalizeTabId(tabId) || getDefaultAppTabId();
   if (current === normalized) return;
   setAppTabInUrl(normalized, { replace: true });
 }
