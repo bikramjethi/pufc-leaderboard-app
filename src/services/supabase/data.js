@@ -197,17 +197,35 @@ export const fetchPlayerProfiles = async () => {
   return (data || []).map(normalizePlayerProfileRow);
 };
 
-export const upsertPlayerProfile = async (profile) => {
-  ensureClient();
-  const payload = {
+const toPlayerRow = (profile) => {
+  const row = {
     player_name: String(profile?.name || "").trim(),
     group_availability: String(profile?.groupAvailibility || "ALLGAMES").trim().toUpperCase(),
     position: Array.isArray(profile?.position) ? profile.position : ["MID"],
     is_tracked: profile?.isTracked !== false,
     exclude_from_fresh_legs: profile?.excludeFromFreshLegs === true,
   };
-  if (!payload.player_name) throw new Error("Player name is required.");
-  const { error } = await supabase.from("players").upsert(payload, { onConflict: "player_name" });
+  if (!row.player_name) throw new Error("Player name is required.");
+  return row;
+};
+
+export const upsertPlayerProfile = async (profile) => {
+  ensureClient();
+  const { error } = await supabase
+    .from("players")
+    .upsert(toPlayerRow(profile), { onConflict: "player_name" });
+  if (error) throw error;
+};
+
+/**
+ * Upsert many profiles in a single request, so the batch succeeds or fails as a whole.
+ * Callers must pass unique names: Postgres rejects an upsert that hits one row twice.
+ */
+export const upsertPlayerProfiles = async (profiles) => {
+  ensureClient();
+  const rows = (profiles || []).map(toPlayerRow);
+  if (rows.length === 0) return;
+  const { error } = await supabase.from("players").upsert(rows, { onConflict: "player_name" });
   if (error) throw error;
 };
 
