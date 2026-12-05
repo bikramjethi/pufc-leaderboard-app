@@ -1,23 +1,25 @@
-import { useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import { Leaderboard } from "./components/leaderboard";
-import { Attendance } from "./components/attendance";
-import { WeeklyTracker } from "./components/weekly-tracker";
 import { Roster } from "./components/roster";
-import { Insights } from "./components/insights";
-import { ScoringTrends } from "./components/scoring-trends";
-import { ScorersChart } from "./components/scorers-chart";
-import { FunStats } from "./components/fun-stats";
-import { HeadToHead } from "./components/head-to-head";
-import { MVPLeaderboard } from "./components/mvp-leaderboard";
-import { DefendersCorner } from "./components/defenders-corner";
-import { CreateLineup } from "./components/create-lineup";
-import { AdminsCorner } from "./components/admins-corner";
-import { WeeklyTeams } from "./components/weekly-teams";
-import { WhoPlaysWhere } from "./components/who-plays-where/WhoPlaysWhere";
-import { HallOfFame } from "./components/hall-of-fame";
-import { OutstandingScoring } from "./components/outstanding-scoring";
-import { OGLeaders } from "./components/og-leaders/OGLeaders";
-import { AnnualAwards } from "./components/annual-awards";
+import {
+  Attendance,
+  WeeklyTracker,
+  WeeklyTeams,
+  WhoPlaysWhere,
+  Insights,
+  ScoringTrends,
+  ScorersChart,
+  FunStats,
+  HeadToHead,
+  MVPLeaderboard,
+  DefendersCorner,
+  CreateLineup,
+  AdminsCorner,
+  HallOfFame,
+  OutstandingScoring,
+  OGLeaders,
+  AnnualAwards,
+} from "./navigation/lazy-tabs.js";
 import "./App.css";
 import "./components/fun-stats/FunStats.css";
 import { config } from "./leaderboard-config.js";
@@ -392,6 +394,13 @@ function App() {
         )}
 
         <main className="main-content">
+          <Suspense
+            fallback={
+              <div className="tab-loading" role="status">
+                Loading…
+              </div>
+            }
+          >
           {activeTab === "leaderboard" ? (
             <Leaderboard
               players={players}
@@ -443,6 +452,7 @@ function App() {
           ) : activeTab === "create-lineup" ? (
             <CreateLineup />
           ) : null}
+          </Suspense>
         </main>
 
         <footer className="footer">
