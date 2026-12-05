@@ -235,7 +235,7 @@ export const PlayerAdminPanel = () => {
         </label>
         <label
           className="player-admin-tracked"
-          title="Keeps this player off the Insights 'Fresh Legs' debutant list, even on their actual first appearance."
+          title="Keeps this player off the Insights 'Fresh Legs' debutant list. Use it when a rename or name split mid-history could otherwise look like a brand-new debut (e.g. 'Vinit' and 'Vinit P' are the same person; without this flag, 'Vinit P' would wrongly show up as a new debutant)."
         >
           <input
             type="checkbox"
@@ -261,7 +261,7 @@ export const PlayerAdminPanel = () => {
               <th title="Untracked players are left out of stats views (leaderboard, Insights, scorers chart, etc).">
                 Tracked
               </th>
-              <th title="Keeps this player off the Insights 'Fresh Legs' debutant list, even on their actual first appearance.">
+              <th title="Keeps this player off the Insights 'Fresh Legs' debutant list. Use it when a rename or name split mid-history could otherwise look like a brand-new debut (e.g. 'Vinit' and 'Vinit P' are the same person; without this flag, 'Vinit P' would wrongly show up as a new debutant).">
                 Exclude Fresh Legs
               </th>
               <th>Actions</th>
@@ -334,7 +334,7 @@ const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
           type="checkbox"
           checked={row.excludeFromFreshLegs === true}
           aria-label={`Exclude from Fresh Legs: ${originalName}`}
-          title="Keeps this player off the Insights 'Fresh Legs' debutant list, even on their actual first appearance."
+          title="Keeps this player off the Insights 'Fresh Legs' debutant list. Use it when a rename or name split mid-history could otherwise look like a brand-new debut (e.g. 'Vinit' and 'Vinit P' are the same person; without this flag, 'Vinit P' would wrongly show up as a new debutant)."
           onChange={(e) => change({ excludeFromFreshLegs: e.target.checked })}
         />
       </td>
