@@ -176,6 +176,7 @@ export const PlayerAdminPanel = () => {
           className="btn btn-secondary"
           onClick={trackAll}
           disabled={untrackedCount === 0}
+          title="Marks every untracked player below as Tracked. Nothing saves until you click Update all."
         >
           Track all{untrackedCount > 0 ? ` (${untrackedCount})` : ""}
         </button>
@@ -183,6 +184,7 @@ export const PlayerAdminPanel = () => {
           className="btn btn-primary"
           onClick={updateAll}
           disabled={dirtyItems.length === 0 || bulkSaving}
+          title="Saves every row with unsaved changes (highlighted below) in one request."
         >
           {bulkSaving
             ? "Updating..."
@@ -220,7 +222,10 @@ export const PlayerAdminPanel = () => {
             setNewPlayer((prev) => ({ ...prev, positionsText: e.target.value }))
           }
         />
-        <label className="player-admin-tracked">
+        <label
+          className="player-admin-tracked"
+          title="Untracked players are left out of stats views (leaderboard, Insights, scorers chart, etc)."
+        >
           <input
             type="checkbox"
             checked={newPlayer.isTracked}
@@ -228,7 +233,10 @@ export const PlayerAdminPanel = () => {
           />
           Tracked
         </label>
-        <label className="player-admin-tracked">
+        <label
+          className="player-admin-tracked"
+          title="Keeps this player off the Insights 'Fresh Legs' debutant list, even on their actual first appearance."
+        >
           <input
             type="checkbox"
             checked={newPlayer.excludeFromFreshLegs}
@@ -250,8 +258,12 @@ export const PlayerAdminPanel = () => {
               <th>Name</th>
               <th>Availability</th>
               <th>Positions</th>
-              <th>Tracked</th>
-              <th>Exclude Fresh Legs</th>
+              <th title="Untracked players are left out of stats views (leaderboard, Insights, scorers chart, etc).">
+                Tracked
+              </th>
+              <th title="Keeps this player off the Insights 'Fresh Legs' debutant list, even on their actual first appearance.">
+                Exclude Fresh Legs
+              </th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -313,6 +325,7 @@ const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
           type="checkbox"
           checked={row.isTracked}
           aria-label={`Tracked: ${originalName}`}
+          title="Untracked players are left out of stats views (leaderboard, Insights, scorers chart, etc)."
           onChange={(e) => change({ isTracked: e.target.checked })}
         />
       </td>
@@ -321,6 +334,7 @@ const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
           type="checkbox"
           checked={row.excludeFromFreshLegs === true}
           aria-label={`Exclude from Fresh Legs: ${originalName}`}
+          title="Keeps this player off the Insights 'Fresh Legs' debutant list, even on their actual first appearance."
           onChange={(e) => change({ excludeFromFreshLegs: e.target.checked })}
         />
       </td>
