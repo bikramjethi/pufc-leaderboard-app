@@ -8,9 +8,9 @@ import {
   isAdminViewOverrideEnabled,
   setAdminViewOverrideEnabled,
 } from "../../navigation/app-tabs.js";
-import { APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { PlayerAdminPanel } from "./PlayerAdminPanel";
+import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
 import "./AdminsCorner.css";
 
 const isPlainObject = (value) => value && typeof value === "object" && !Array.isArray(value);
@@ -31,120 +31,6 @@ const mergeDeep = (target, source) => {
     target[key] = value;
   });
   return target;
-};
-
-const FIELD_META = {
-  "SUPABASE.enabled": { label: "Use Supabase", description: "Master switch for Supabase integration." },
-  "SUPABASE.writeEnabled": { label: "Allow writes", description: "Allow save/update flows to write to Supabase." },
-  "SUPABASE.requireAuthForMatchEntry": {
-    label: "Require auth for match entry",
-    description: "Only signed-in editors/admins can submit match data.",
-  },
-  "SUPABASE.readModules.weeklyTracker": { label: "Weekly Tracker reads" },
-  "SUPABASE.readModules.attendanceLeaderboard": { label: "Attendance reads" },
-  "SUPABASE.readModules.statsLeaderboard": { label: "Stats leaderboard reads" },
-  ENABLE_COMPARISON: { label: "Enable comparison cards" },
-  ENABLE_SEARCH: { label: "Enable search boxes" },
-  ENABLE_MAX_HIGHLIGHT: { label: "Enable top-stat highlights" },
-  ENABLE_PLAYER_MODAL: { label: "Enable player modal" },
-  ENABLE_TICKER: { label: "Enable news ticker" },
-  "STATS_LEADERBOARD.defaultSeason": { label: "Default stats season" },
-  "ATTENDANCE.LEADERBOARD.defaultSeason": { label: "Default attendance season" },
-  "ATTENDANCE.TRACKER.defaultSeason": { label: "Default tracker season" },
-  "SCORERS_CHART.defaultChartView": {
-    label: "Default scorers chart tab",
-    description: "Opening view for 2025+ line-chart seasons.",
-  },
-  "SCORERS_CHART.chartViews.seasonWeek": {
-    label: "By season week tab",
-    description: "Cumulative goals per calendar week.",
-  },
-  "SCORERS_CHART.chartViews.perMatch": {
-    label: "Per match played tab",
-    description: "Cumulative goals by player appearance number.",
-  },
-  "SCORERS_CHART.chartViews.efficiency": {
-    label: "Efficiency snapshot tab",
-    description: "Scatter of total goals vs matches played for all tracked players with appearances.",
-  },
-  "TRACKING.bypassTrackingConfig": {
-    label: "Bypass tracking (global default)",
-    description:
-      "When enabled, tabs include all profiled players unless a per-tab override is explicitly false.",
-  },
-  "TRACKING.bypassByTab": {
-    label: "Per-tab tracking bypass",
-    description:
-      "Override isTracked filtering per nav tab (?tab= id). When true for a tab, all profiled players appear there.",
-  },
-};
-
-const SECTION_META = {
-  SUPABASE: {
-    label: "Supabase Settings",
-    description: "Connection behavior, auth requirements and read/write capabilities.",
-  },
-  TRACKING: {
-    label: "Player tracking overrides",
-    description: "Control isTracked filtering globally and per shareable nav tab.",
-  },
-  "SUPABASE.readModules": {
-    label: "Supabase Read Modules",
-    description: "Choose which modules fetch their read data from Supabase.",
-  },
-  STATS_LEADERBOARD: {
-    label: "Stats Leaderboard",
-    description: "Main stats table behavior, season defaults and column visibility.",
-  },
-  ATTENDANCE: {
-    label: "Attendance",
-    description: "Attendance leaderboard and weekly tracker controls.",
-  },
-  INSIGHTS: { label: "Insights" },
-  SCORING_TRENDS: { label: "Scoring Trends" },
-  SCORERS_CHART: {
-    label: "Scorers Chart",
-    description: "Season scope, top-N, line-chart sub-views and roster-absence tooltips.",
-  },
-  "SCORERS_CHART.chartViews": {
-    label: "Scorers Chart Views",
-    description: "Enable or disable line-chart tabs (season week, per match, efficiency).",
-  },
-  FUN_STATS: { label: "Fun Stats" },
-  MATCH_ENTRY: { label: "Match Entry" },
-  CREATE_LINEUP: { label: "Create Lineup" },
-};
-
-const ENUM_OPTIONS = {
-  "DEFAULT_SORT_KEY": ["matches", "wins", "draws", "losses", "goals", "cleanSheets", "hatTricks", "name"],
-  "DEFAULT_SORT_DIR": ["asc", "desc"],
-  "STATS_LEADERBOARD.defaultSeason": ["2024", "2025", "2026", "all-time"],
-  "ATTENDANCE.LEADERBOARD.defaultSeason": ["2025", "2026"],
-  "ATTENDANCE.TRACKER.defaultSeason": ["2026"],
-  "INSIGHTS.defaultSeason": ["2024", "2025", "2026"],
-  "SCORING_TRENDS.defaultSeason": ["2024", "2025", "2026"],
-  "SCORERS_CHART.defaultChartView": ["season-week", "per-match", "efficiency"],
-  "FUN_STATS.defaultSeason": ["all", "2024", "2025", "2026"],
-  "MVP_LEADERBOARD.defaultSeason": ["all", "2024", "2025", "2026"],
-  "WEEKLY_TEAMS.defaultSeason": ["2024", "2025", "2026"],
-  "WHO_PLAYS_WHERE.defaultSeason": ["2026"],
-};
-
-const formatKeyLabel = (key) =>
-  String(key)
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/[_-]/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
-
-const getFieldMeta = (path, key) => {
-  const fullPath = [...path, key].join(".");
-  if (path[path.length - 1] === "bypassByTab" && APP_TAB_LABELS[key]) {
-    return {
-      label: APP_TAB_LABELS[key],
-      description: `Bypass isTracked for the "${key}" tab.`,
-    };
-  }
-  return FIELD_META[fullPath] || { label: formatKeyLabel(key), description: "" };
 };
 
 
@@ -443,7 +329,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
         }
         if (typeof current === "boolean") {
           return (
-            <label key={id} className="config-field-row">
+            <label key={id} className="config-field-row" title={fieldMeta.description || undefined}>
               <span>
                 <strong>{fieldMeta.label}</strong>
                 <small className="config-key-hint-inline">{id}</small>
@@ -464,7 +350,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
         }
         if (typeof current === "number") {
           return (
-            <label key={id} className="config-field-row">
+            <label key={id} className="config-field-row" title={fieldMeta.description || undefined}>
               <span>
                 <strong>{fieldMeta.label}</strong>
                 <small className="config-key-hint-inline">{id}</small>
@@ -482,7 +368,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
         const enumOptions = ENUM_OPTIONS[id];
         if (Array.isArray(enumOptions)) {
           return (
-            <label key={id} className="config-field-row">
+            <label key={id} className="config-field-row" title={fieldMeta.description || undefined}>
               <span>
                 <strong>{fieldMeta.label}</strong>
                 <small className="config-key-hint-inline">{id}</small>
@@ -504,7 +390,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
         }
         if (Array.isArray(current)) {
           return (
-            <label key={id} className="config-field-row">
+            <label key={id} className="config-field-row" title={fieldMeta.description || undefined}>
               <span>
                 <strong>{fieldMeta.label}</strong>
                 <small className="config-key-hint-inline">{id}</small>
@@ -529,7 +415,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
           );
         }
         return (
-          <label key={id} className="config-field-row">
+          <label key={id} className="config-field-row" title={fieldMeta.description || undefined}>
             <span>
               <strong>{fieldMeta.label}</strong>
               <small className="config-key-hint-inline">{id}</small>
