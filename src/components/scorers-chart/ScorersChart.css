@@ -131,6 +131,12 @@
   font-size: 0.8rem;
 }
 
+.scorers-chart-bar-tooltip__games {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .scorers-chart__subtitle {
   font-size: 0.9rem;
   color: var(--text-muted);

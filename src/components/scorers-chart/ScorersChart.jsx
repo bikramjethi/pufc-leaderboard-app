@@ -131,6 +131,7 @@ function BarGoalsTooltip({ active, payload, suffixText }) {
   const row = payload[0];
   const name = row?.payload?.playerKey;
   if (name == null) return null;
+  const matches = Number(row?.payload?.matches) || 0;
   return (
     <div className="scorers-chart-tooltip scorers-chart-tooltip--bar">
       <div className="scorers-chart-tooltip__title">
@@ -142,6 +143,12 @@ function BarGoalsTooltip({ active, payload, suffixText }) {
           {" "}
           {suffixText || "career goals · all seasons"}
         </span>
+        {matches > 0 ? (
+          <span className="scorers-chart-bar-tooltip__games">
+            {" "}
+            ({matches} {matches === 1 ? "game" : "games"})
+          </span>
+        ) : null}
       </p>
     </div>
   );

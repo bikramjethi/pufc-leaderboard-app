@@ -85,6 +85,7 @@ export function buildSeasonLeaderboardBarData(seasonKey, topN = 10) {
     barData: ascending.map((p) => ({
       playerKey: p.name,
       goals: Number(p.goals) || 0,
+      matches: Number(p.matches) || 0,
     })),
     topPlayers: ascending.map((p) => p.name),
     maxGoals,
@@ -527,6 +528,7 @@ export function buildAllTimeTopScorersBarData(topN = 10, sourceData = null) {
     barData: ascending.map((p) => ({
       playerKey: p.name,
       goals: Number(p.goals) || 0,
+      matches: Number(p.matches) || 0,
     })),
     topPlayers: ascending.map((p) => p.name),
     maxGoals,
