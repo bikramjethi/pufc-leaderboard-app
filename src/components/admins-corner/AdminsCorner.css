@@ -103,6 +103,18 @@
   margin: 0.5rem 0 1rem;
 }
 
+.player-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.player-admin-toolbar .player-admin-help {
+  margin: 0;
+}
+
 .player-admin-add-row {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1.2fr auto auto;

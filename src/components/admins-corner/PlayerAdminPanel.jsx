@@ -34,6 +34,18 @@ export const PlayerAdminPanel = () => {
   const editRow = (originalName, patch) =>
     setEdits((prev) => ({ ...prev, [originalName]: { ...prev[originalName], ...patch } }));
 
+  const untrackedCount = items.filter((item) => !item.row.isTracked).length;
+
+  // Marks every untracked row as tracked. Nothing is saved until the admin saves.
+  const trackAll = () =>
+    setEdits((prev) => {
+      const next = { ...prev };
+      items.forEach(({ originalName, row }) => {
+        if (!row.isTracked) next[originalName] = { ...next[originalName], isTracked: true };
+      });
+      return next;
+    });
+
   const discardEdit = (originalName) =>
     setEdits((prev) => {
       const next = { ...prev };
@@ -111,6 +123,19 @@ export const PlayerAdminPanel = () => {
         Changes are saved to Supabase.
       </p>
       {playersError ? <div className="error-message">{playersError}</div> : null}
+
+      <div className="player-admin-toolbar">
+        <button
+          className="btn btn-secondary"
+          onClick={trackAll}
+          disabled={untrackedCount === 0}
+        >
+          Track all{untrackedCount > 0 ? ` (${untrackedCount})` : ""}
+        </button>
+        <span className="player-admin-help">
+          Marks every player as tracked. Nothing is saved until you click Update on a row.
+        </span>
+      </div>
 
       <div className="player-admin-add-row">
         <input
