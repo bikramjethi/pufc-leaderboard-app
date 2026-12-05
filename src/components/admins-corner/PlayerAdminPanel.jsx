@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import {
   deletePlayerProfile,
   upsertPlayerProfile,
+  upsertPlayerProfiles,
 } from "../../services/supabase/data";
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import {
   AVAILABILITY_OPTIONS,
   EMPTY_NEW_PLAYER,
+  findRowProblem,
   isRowDirty,
+  staleNamesAfterRename,
   toAdminRow,
   toProfile,
 } from "./player-admin-utils";
@@ -17,6 +20,8 @@ export const PlayerAdminPanel = () => {
   const profiles = usePlayerProfiles();
   const [playersLoading, setPlayersLoading] = useState(false);
   const [playersError, setPlayersError] = useState("");
+  const [playersMessage, setPlayersMessage] = useState("");
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [newPlayer, setNewPlayer] = useState(EMPTY_NEW_PLAYER);
   // Unsaved edits: { [storedName]: { ...onlyTheFieldsTouched } }. Keeping just the
   // touched fields means an edit that matches the server again simply stops counting.
@@ -31,13 +36,18 @@ export const PlayerAdminPanel = () => {
     [profiles, edits]
   );
 
-  const editRow = (originalName, patch) =>
+  const dirtyItems = items.filter((item) => item.dirty);
+
+  const editRow = (originalName, patch) => {
+    setPlayersMessage("");
     setEdits((prev) => ({ ...prev, [originalName]: { ...prev[originalName], ...patch } }));
+  };
 
   const untrackedCount = items.filter((item) => !item.row.isTracked).length;
 
   // Marks every untracked row as tracked. Nothing is saved until the admin saves.
-  const trackAll = () =>
+  const trackAll = () => {
+    setPlayersMessage("");
     setEdits((prev) => {
       const next = { ...prev };
       items.forEach(({ originalName, row }) => {
@@ -45,11 +55,12 @@ export const PlayerAdminPanel = () => {
       });
       return next;
     });
+  };
 
-  const discardEdit = (originalName) =>
+  const discardEdits = (originalNames) =>
     setEdits((prev) => {
       const next = { ...prev };
-      delete next[originalName];
+      originalNames.forEach((name) => delete next[name]);
       return next;
     });
 
@@ -82,11 +93,46 @@ export const PlayerAdminPanel = () => {
       if (prevName && prevName.toLowerCase() !== nextName.toLowerCase()) {
         await deletePlayerProfile(prevName);
       }
-      discardEdit(prevName);
+      discardEdits([prevName]);
       await refreshPlayers();
     } catch (e) {
       setPlayersError(e?.message || "Failed to save player.");
     }
+  };
+
+  // Saves every edited row in one request. Validation runs first because names are the
+  // database key; deletes of renamed rows only happen after the upsert succeeded.
+  const updateAll = async () => {
+    setPlayersMessage("");
+    const problem = findRowProblem(items.map((item) => item.row));
+    if (problem) {
+      setPlayersError(problem);
+      return;
+    }
+    setPlayersError("");
+    setBulkSaving(true);
+
+    let saved = false;
+    let error = "";
+    let message = "";
+    try {
+      await upsertPlayerProfiles(dirtyItems.map((item) => toProfile(item.row)));
+      saved = true;
+      await Promise.all(staleNamesAfterRename(items).map(deletePlayerProfile));
+      const count = dirtyItems.length;
+      message = `Updated ${count} player${count === 1 ? "" : "s"}.`;
+    } catch (e) {
+      const reason = e?.message || "Failed to update players.";
+      error = saved ? `Players were saved, but removing old names failed: ${reason}` : reason;
+    }
+
+    if (saved) {
+      discardEdits(dirtyItems.map((item) => item.originalName));
+      await refreshPlayers();
+    }
+    if (error) setPlayersError(error);
+    setPlayersMessage(message);
+    setBulkSaving(false);
   };
 
   const deleteExistingPlayer = async (name) => {
@@ -123,6 +169,7 @@ export const PlayerAdminPanel = () => {
         Changes are saved to Supabase.
       </p>
       {playersError ? <div className="error-message">{playersError}</div> : null}
+      {playersMessage ? <div className="info-message">{playersMessage}</div> : null}
 
       <div className="player-admin-toolbar">
         <button
@@ -132,8 +179,17 @@ export const PlayerAdminPanel = () => {
         >
           Track all{untrackedCount > 0 ? ` (${untrackedCount})` : ""}
         </button>
+        <button
+          className="btn btn-primary"
+          onClick={updateAll}
+          disabled={dirtyItems.length === 0 || bulkSaving}
+        >
+          {bulkSaving
+            ? "Updating..."
+            : `Update all${dirtyItems.length > 0 ? ` (${dirtyItems.length})` : ""}`}
+        </button>
         <span className="player-admin-help">
-          Marks every player as tracked. Nothing is saved until you click Update on a row.
+          Track all marks everyone as tracked. Update all saves every highlighted row.
         </span>
       </div>
 

@@ -37,3 +37,36 @@ export const toProfile = (row) => ({
 /** True when any editable field differs from what is stored. */
 export const isRowDirty = (serverRow, row) =>
   Object.keys(serverRow).some((key) => serverRow[key] !== row[key]);
+
+/**
+ * Validate the whole table before a bulk save. Returns a message, or null when fine.
+ * Names are the database key, so a duplicate would silently overwrite another player.
+ */
+export const findRowProblem = (rows) => {
+  const seen = new Set();
+  for (const row of rows) {
+    const name = String(row.name || "").trim();
+    if (!name) return "Every player needs a name.";
+    const key = name.toLowerCase();
+    if (seen.has(key)) return `Duplicate player name "${name}". Names must be unique.`;
+    seen.add(key);
+  }
+  return null;
+};
+
+/**
+ * Old names to delete after a bulk upsert: renamed rows whose previous name is not
+ * now used by another row (so swapping two names never deletes live data).
+ * Comparison is exact because player_name is case-sensitive in the database,
+ * so a case-only rename ("joe" -> "Joe") correctly removes the old "joe" row.
+ */
+export const staleNamesAfterRename = (items) => {
+  const trimmedName = (item) => String(item.row.name || "").trim();
+  const usedNames = new Set(items.map(trimmedName));
+  return items
+    .filter(
+      (item) =>
+        item.dirty && trimmedName(item) !== item.originalName && !usedNames.has(item.originalName)
+    )
+    .map((item) => item.originalName);
+};
