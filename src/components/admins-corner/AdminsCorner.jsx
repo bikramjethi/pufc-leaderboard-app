@@ -9,6 +9,7 @@ import {
   upsertPlayerProfile,
 } from "../../services/supabase/data";
 import { config, applyRemoteConfigOverride } from "../../leaderboard-config";
+import { writeCachedConfig } from "../../services/remoteConfig";
 import {
   isAdminViewOverrideEnabled,
   setAdminViewOverrideEnabled,
@@ -641,6 +642,7 @@ const ConfigAdminPanel = () => {
     try {
       await upsertAppConfig({ key: "leaderboard", value: draftConfig });
       applyRemoteConfigOverride(draftConfig);
+      writeCachedConfig(draftConfig);
       setConfigMessage("Saved. Reload the app so all tabs pick up tracking override changes.");
     } catch (e) {
       setConfigMessage(e?.message || "Failed to save config.");

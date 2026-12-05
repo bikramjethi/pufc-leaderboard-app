@@ -1,18 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { applyRemoteConfigOverride } from './leaderboard-config.js'
-import { fetchAppConfig } from './services/supabase/data.js'
+import { bootstrapRemoteConfig } from './services/remoteConfig.js'
 
 const bootstrap = async () => {
-  try {
-    const remoteConfig = await fetchAppConfig("leaderboard");
-    if (remoteConfig && typeof remoteConfig === "object") {
-      applyRemoteConfigOverride(remoteConfig);
-    }
-  } catch {
-    console.log("Failed to fetch remote leaderboard config; using local fallback.");
-    // Keep local config fallback on any read error.
-  }
+  // Config must be applied before App is imported (modules read it at load time),
+  // but a slow Supabase can no longer hold the page hostage: see remoteConfig.js.
+  await bootstrapRemoteConfig();
 
   const { default: App } = await import('./App.jsx');
   createRoot(document.getElementById('root')).render(
