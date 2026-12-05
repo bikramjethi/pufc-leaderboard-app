@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Usage Guide — PUFC Leaderboard</title>
+  <meta name="description" content="How admins and editors manage matches, players and settings in the PUFC Leaderboard." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <main id="main" class="page doc">
+    <p class="breadcrumb"><a href="index.html">← User Guide</a></p>
+
+    <header class="hero">
+      <p class="eyebrow">User Guide</p>
+      <h1>Admin Usage Guide</h1>
+      <p class="lead">For admins and editors who keep match data, players and app settings up to date through the website.</p>
+    </header>
+
+    <section id="access">
+      <h2>Before you start</h2>
+      <ul>
+        <li>You have the website address: <a href="https://pufc-leaderboard-app.vercel.app/">pufc-leaderboard-app.vercel.app</a>.</li>
+        <li>You have the email and password for your admin or editor account.</li>
+        <li>Your account has a role: <strong>admin</strong> (full access) or <strong>editor</strong> (match and data updates).</li>
+      </ul>
+      <p>No role yet? Ask the project owner to set it up for you.</p>
+    </section>
+
+    <section id="sign-in">
+      <h2>Signing in</h2>
+      <ol>
+        <li>Open the <a href="https://pufc-leaderboard-app.vercel.app/?tab=admins-corner">app</a> and go to <strong>Admins Corner</strong> in the Admin group.</li>
+        <li>Enter your email and password and sign in.</li>
+        <li>Once in, you see four sections: Match Entry, Add Player, Config and Backfill.</li>
+      </ol>
+      <p>Use <strong>Sign out</strong> in the top right when you are done. It also switches off Admin view.</p>
+      <div class="note">
+        <p>If you cannot see Admins Corner at all, the tab is switched off in the app config. Ask the project owner to turn it back on.</p>
+      </div>
+    </section>
+
+    <section id="match-entry">
+      <h2>Entering a match</h2>
+      <ol>
+        <li>Open the <strong>Match Entry</strong> section.</li>
+        <li>Fill in the match details: year, match id, teams, score, players and goals.</li>
+        <li>Click <strong>Save Match</strong>.</li>
+      </ol>
+
+      <h3>What updates automatically</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Season</th><th scope="col">What happens on save</th></tr></thead>
+          <tbody>
+            <tr><td>2026 and later</td><td>The weekly tracker updates and the attendance and stats leaderboards are recomputed.</td></tr>
+            <tr><td>2024 and 2025</td><td>Weekly tracker rows are stored. Attendance and stats recomputation is skipped on purpose.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="players">
+      <h2>Managing players</h2>
+      <p>The <strong>Add Player</strong> section lists every player with these editable fields:</p>
+      <ul>
+        <li><strong>Name</strong></li>
+        <li><strong>Availability group</strong> (for example midweek, weekend or all games)</li>
+        <li><strong>Positions</strong>, as a comma separated list</li>
+        <li><strong>Tracked</strong>: untracked players are left out of stats views</li>
+        <li><strong>Exclude from fresh legs</strong></li>
+      </ul>
+      <p>Use <strong>Update</strong> on a row to save your edits, or <strong>Delete</strong> to remove the player. Add new players from the same section.</p>
+    </section>
+
+    <section id="config">
+      <h2>Controlling what everyone sees</h2>
+      <p>The <strong>Config</strong> section edits the live app settings, with no redeploy needed. Settings are grouped by area, such as Stats Leaderboard, Attendance and Scorers Chart.</p>
+      <ol>
+        <li>Open <strong>Config</strong> and find the section you want.</li>
+        <li>Switch features on or off, or change defaults like the opening season.</li>
+        <li>Click <strong>Save Config</strong>.</li>
+        <li>Reload the app so every tab picks up the change.</li>
+      </ol>
+
+      <h3>Admin view (show all tabs)</h3>
+      <p>Tick <strong>Admin view</strong> at the top of Admins Corner to reveal every tab, including ones hidden from guests. It only changes what you see in your own browser session. Nobody else is affected.</p>
+    </section>
+
+    <section id="backfill">
+      <h2>Backfill</h2>
+      <p>Backfill rebuilds the stored JSON files from Supabase for a chosen year.</p>
+      <ul>
+        <li><strong>2024 and 2025:</strong> updates the weekly attendance JSON only.</li>
+        <li><strong>2026 and later:</strong> also updates the attendance leaderboard, stats leaderboard and player profiles JSON.</li>
+      </ul>
+      <p>Backfill needs a local server running on the machine of whoever is doing it. This is a developer task, so ask the project owner if you need one done.</p>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>Troubleshooting</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Problem</th><th scope="col">Try this</th></tr></thead>
+          <tbody>
+            <tr><td>Cannot sign in</td><td>Ask the project owner to confirm your account exists and has a role.</td></tr>
+            <tr><td>Save fails</td><td>Check your connection, retry once, then share the error message with the project owner.</td></tr>
+            <tr><td>Data looks stale</td><td>Refresh the page and confirm you edited the right season.</td></tr>
+            <tr><td>Config change not showing</td><td>Reload the app after saving. Changes apply on the next load.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">PUFC Leaderboard docs &middot; <a href="index.html">Back to the user guide</a></footer>
+  </main>
+</body>
+</html>
