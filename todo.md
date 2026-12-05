@@ -51,3 +51,11 @@
   *Roles are still assigned by SQL only.*
 - [ ] Enforce stronger auth policy (password rules + email verification, optional MFA).
   *Not enforced in app code. This is a Supabase dashboard setting, so it cannot be verified from this repo.*
+
+## Documentation
+
+- [ ] Update User guide docs with app screenshots and flow explanations.
+  *Today the guides are text-only: no screenshots and no step-by-step flows.*
+  - [ ] Guest guide (`docs/user-guide/guest.html`)
+  - [ ] Admin guide (`docs/user-guide/admin.html`)
+    *Should also cover the new Track all / Update all buttons in Admins Corner -> Add Player.*
