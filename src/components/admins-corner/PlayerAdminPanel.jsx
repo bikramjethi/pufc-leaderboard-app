@@ -5,40 +5,41 @@ import {
 } from "../../services/supabase/data";
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
-
-const AVAILABILITY_OPTIONS = ["ALLGAMES", "MIDWEEK", "WEEKEND", "INACTIVE", "ONLOAN"];
-
-const normalizePositions = (value) =>
-  String(value || "")
-    .split(",")
-    .map((pos) => pos.trim().toUpperCase())
-    .filter(Boolean);
-
-const EMPTY_NEW_PLAYER = {
-  name: "",
-  groupAvailibility: "ALLGAMES",
-  positionsText: "MID",
-  isTracked: true,
-  excludeFromFreshLegs: false,
-};
+import {
+  AVAILABILITY_OPTIONS,
+  EMPTY_NEW_PLAYER,
+  isRowDirty,
+  toAdminRow,
+  toProfile,
+} from "./player-admin-utils";
 
 export const PlayerAdminPanel = () => {
   const profiles = usePlayerProfiles();
   const [playersLoading, setPlayersLoading] = useState(false);
   const [playersError, setPlayersError] = useState("");
   const [newPlayer, setNewPlayer] = useState(EMPTY_NEW_PLAYER);
+  // Unsaved edits: { [storedName]: { ...onlyTheFieldsTouched } }. Keeping just the
+  // touched fields means an edit that matches the server again simply stops counting.
+  const [edits, setEdits] = useState({});
 
-  const playerRows = useMemo(
+  const items = useMemo(
     () =>
-      (profiles || []).map((p) => ({
-        name: p.name,
-        groupAvailibility: p.groupAvailibility || "ALLGAMES",
-        positionsText: Array.isArray(p.position) ? p.position.join(", ") : "MID",
-        isTracked: p.isTracked !== false,
-        excludeFromFreshLegs: p.excludeFromFreshLegs === true,
-      })),
-    [profiles]
+      (profiles || []).map(toAdminRow).map((server) => {
+        const row = { ...server, ...edits[server.name] };
+        return { originalName: server.name, row, dirty: isRowDirty(server, row) };
+      }),
+    [profiles, edits]
   );
+
+  const editRow = (originalName, patch) =>
+    setEdits((prev) => ({ ...prev, [originalName]: { ...prev[originalName], ...patch } }));
+
+  const discardEdit = (originalName) =>
+    setEdits((prev) => {
+      const next = { ...prev };
+      delete next[originalName];
+      return next;
+    });
 
   const refreshPlayers = async () => {
     setPlayersLoading(true);
@@ -65,16 +66,11 @@ export const PlayerAdminPanel = () => {
       if (!nextName) {
         throw new Error("Player name is required.");
       }
-      await upsertPlayerProfile({
-        name: nextName,
-        groupAvailibility: row.groupAvailibility,
-        position: normalizePositions(row.positionsText),
-        isTracked: row.isTracked,
-        excludeFromFreshLegs: row.excludeFromFreshLegs,
-      });
+      await upsertPlayerProfile(toProfile(row));
       if (prevName && prevName.toLowerCase() !== nextName.toLowerCase()) {
         await deletePlayerProfile(prevName);
       }
+      discardEdit(prevName);
       await refreshPlayers();
     } catch (e) {
       setPlayersError(e?.message || "Failed to save player.");
@@ -99,13 +95,7 @@ export const PlayerAdminPanel = () => {
     }
     setPlayersError("");
     try {
-      await upsertPlayerProfile({
-        name: newPlayer.name,
-        groupAvailibility: newPlayer.groupAvailibility,
-        position: normalizePositions(newPlayer.positionsText),
-        isTracked: newPlayer.isTracked,
-        excludeFromFreshLegs: newPlayer.excludeFromFreshLegs,
-      });
+      await upsertPlayerProfile(toProfile(newPlayer));
       setNewPlayer(EMPTY_NEW_PLAYER);
       await refreshPlayers();
     } catch (e) {
@@ -185,10 +175,11 @@ export const PlayerAdminPanel = () => {
             </tr>
           </thead>
           <tbody>
-            {playerRows.map((row) => (
+            {items.map((item) => (
               <PlayerAdminRow
-                key={row.name}
-                row={row}
+                key={item.originalName}
+                item={item}
+                onChange={editRow}
                 onSave={saveExistingPlayer}
                 onDelete={deleteExistingPlayer}
               />
@@ -201,28 +192,25 @@ export const PlayerAdminPanel = () => {
   );
 };
 
-const PlayerAdminRow = ({ row, onSave, onDelete }) => {
-  const [draft, setDraft] = useState(row);
-  const [originalName, setOriginalName] = useState(row.name);
-
-  useEffect(() => {
-    setDraft(row);
-    setOriginalName(row.name);
-  }, [row]);
+const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
+  const { originalName, row, dirty } = item;
+  const change = (patch) => onChange(originalName, patch);
 
   return (
-    <tr>
+    <tr className={dirty ? "player-admin-row-dirty" : undefined}>
       <td>
         <input
           type="text"
-          value={draft.name}
-          onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
+          value={row.name}
+          aria-label={`Name for ${originalName}`}
+          onChange={(e) => change({ name: e.target.value })}
         />
       </td>
       <td>
         <select
-          value={draft.groupAvailibility}
-          onChange={(e) => setDraft((prev) => ({ ...prev, groupAvailibility: e.target.value }))}
+          value={row.groupAvailibility}
+          aria-label={`Availability for ${originalName}`}
+          onChange={(e) => change({ groupAvailibility: e.target.value })}
         >
           {AVAILABILITY_OPTIONS.map((value) => (
             <option key={value} value={value}>
@@ -234,31 +222,32 @@ const PlayerAdminRow = ({ row, onSave, onDelete }) => {
       <td>
         <input
           type="text"
-          value={draft.positionsText}
-          onChange={(e) => setDraft((prev) => ({ ...prev, positionsText: e.target.value }))}
+          value={row.positionsText}
+          aria-label={`Positions for ${originalName}`}
+          onChange={(e) => change({ positionsText: e.target.value })}
         />
       </td>
       <td>
         <input
           type="checkbox"
-          checked={draft.isTracked}
-          onChange={(e) => setDraft((prev) => ({ ...prev, isTracked: e.target.checked }))}
+          checked={row.isTracked}
+          aria-label={`Tracked: ${originalName}`}
+          onChange={(e) => change({ isTracked: e.target.checked })}
         />
       </td>
       <td>
         <input
           type="checkbox"
-          checked={draft.excludeFromFreshLegs === true}
-          onChange={(e) =>
-            setDraft((prev) => ({ ...prev, excludeFromFreshLegs: e.target.checked }))
-          }
+          checked={row.excludeFromFreshLegs === true}
+          aria-label={`Exclude from Fresh Legs: ${originalName}`}
+          onChange={(e) => change({ excludeFromFreshLegs: e.target.checked })}
         />
       </td>
       <td className="player-admin-actions">
-        <button className="btn btn-primary" onClick={() => onSave(draft, originalName)}>
+        <button className="btn btn-primary" onClick={() => onSave(row, originalName)}>
           Update
         </button>
-        <button className="btn btn-secondary" onClick={() => onDelete(row.name)}>
+        <button className="btn btn-secondary" onClick={() => onDelete(originalName)}>
           Delete
         </button>
       </td>

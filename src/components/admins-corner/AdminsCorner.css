@@ -146,6 +146,11 @@
   text-align: left;
 }
 
+.player-admin-row-dirty {
+  background: var(--bg-hover);
+  box-shadow: inset 3px 0 0 var(--accent-primary);
+}
+
 .player-admin-actions {
   display: flex;
   gap: 0.5rem;
