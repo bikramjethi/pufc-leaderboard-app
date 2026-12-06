@@ -257,6 +257,14 @@ export const FieldViewModal = ({ match, onClose }) => {
             <span className="legend-badge og">OG</span> Own Goal
           </span>
         </div>
+
+        {/* Match Notes */}
+        {match.matchNotes?.trim() && (
+          <div className="field-modal-notes">
+            <div className="field-modal-notes__heading">Match Notes</div>
+            <p className="field-modal-notes__text">{match.matchNotes.trim()}</p>
+          </div>
+        )}
       </div>
     </div>
   );
