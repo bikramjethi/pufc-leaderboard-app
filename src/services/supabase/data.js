@@ -126,6 +126,35 @@ export const fetchNextUnfilledMatchId = async (seasonYear) => {
   return data?.[0]?.id || "";
 };
 
+/**
+ * Same as fetchNextUnfilledMatchId, scoped to one calendar month of seasonYear.
+ * Still requires match_date <= today, so a future month correctly returns "".
+ * @param {number} seasonYear
+ * @param {number} month 1-12
+ */
+export const fetchFirstUnfilledMatchIdForMonth = async (seasonYear, month) => {
+  ensureClient();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const monthStr = String(month).padStart(2, "0");
+  const startIso = `${seasonYear}-${monthStr}-01`;
+  const nextMonth = Number(month) === 12 ? 1 : Number(month) + 1;
+  const nextMonthYear = Number(month) === 12 ? Number(seasonYear) + 1 : Number(seasonYear);
+  const endIso = `${nextMonthYear}-${String(nextMonth).padStart(2, "0")}-01`;
+  const { data, error } = await supabase
+    .from("weekly_tracker_matches")
+    .select("id")
+    .eq("season_year", Number(seasonYear))
+    .eq("match_played", false)
+    .eq("match_cancelled", false)
+    .gte("match_date", startIso)
+    .lt("match_date", endIso)
+    .lte("match_date", todayIso)
+    .order("match_date", { ascending: true })
+    .limit(1);
+  if (error) throw error;
+  return data?.[0]?.id || "";
+};
+
 export const fetchMatchEntryById = async ({ matchId, seasonYear }) => {
   ensureClient();
   if (!matchId?.trim()) return null;
