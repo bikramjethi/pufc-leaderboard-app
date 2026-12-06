@@ -152,6 +152,9 @@ export const MatchEntry = () => {
   // Others goals (unattributed goals for each team)
   const [team1OthersGoals, setTeam1OthersGoals] = useState(0);
   const [team2OthersGoals, setTeam2OthersGoals] = useState(0);
+
+  // Freeform match-level note (6v6, a last-minute untracked fill-in, who stood out, etc.)
+  const [matchNotes, setMatchNotes] = useState("");
   
   // Output state
   const [generatedJson, setGeneratedJson] = useState("");
@@ -302,6 +305,7 @@ export const MatchEntry = () => {
     setIsTournament(!!matchData.isTournament);
     setTeam1RotatingGoalie(!!matchData.team1RotatingGoalie);
     setTeam2RotatingGoalie(!!matchData.team2RotatingGoalie);
+    setMatchNotes(matchData.matchNotes || "");
 
     // Get team colors from attendance
     const teamColors = Object.keys(matchData.attendance || {});
@@ -638,6 +642,7 @@ export const MatchEntry = () => {
       ...(isBackfill && { isBackfilled: true }),
       ...(team1RotatingGoalie && !isCancelled && { team1RotatingGoalie: true }),
       ...(team2RotatingGoalie && !isCancelled && { team2RotatingGoalie: true }),
+      ...(matchNotes.trim() && { matchNotes: matchNotes.trim() }),
       attendance: isCancelled || (isTournament && !hasAnyNamedPlayers)
         ? {}
         : {
@@ -769,6 +774,7 @@ export const MatchEntry = () => {
     setTeam2RotatingGoalie(false);
     setTeam1Players(MATCH_MODES[DEFAULT_MATCH_MODE].map(pos => createPlayer(pos)));
     setTeam2Players(MATCH_MODES[DEFAULT_MATCH_MODE].map(pos => createPlayer(pos)));
+    setMatchNotes("");
     setTeam1OthersGoals(0);
     setTeam2OthersGoals(0);
     setGeneratedJson("");
@@ -1216,6 +1222,24 @@ export const MatchEntry = () => {
         </div>
 
         {/* Note: Datalists for player autocomplete are now per-player for intelligent filtering */}
+
+        {/* Match Notes */}
+        <div className="match-notes-section">
+          <label htmlFor="match-notes-textarea">
+            Match Notes <span className="match-notes-optional">(optional)</span>
+          </label>
+          <textarea
+            id="match-notes-textarea"
+            className="match-notes-textarea"
+            rows={4}
+            value={matchNotes}
+            onChange={(e) => setMatchNotes(e.target.value)}
+            placeholder="Anything worth remembering — e.g. it was a 6v6, a last-minute fill-in helped out and wasn't charged, who had a blinder..."
+          />
+          <span className="match-notes-hint">
+            Shown on the Weekly Tracker match view and included in the attendance CSV export.
+          </span>
+        </div>
 
         {/* Action Buttons */}
         <div className="action-buttons">
