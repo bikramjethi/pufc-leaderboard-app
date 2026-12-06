@@ -53,6 +53,7 @@ const mapWeeklyMatchRow = (row) => ({
   attendance: row.attendance || {},
   scoreline: row.scoreline || {},
   totalGoals: Number(row.total_goals || 0),
+  matchNotes: row.match_notes || "",
 });
 
 const mapStatsRow = (row) => ({

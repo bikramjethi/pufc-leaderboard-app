@@ -52,12 +52,19 @@ create table if not exists public.weekly_tracker_matches (
   attendance jsonb not null default '{}'::jsonb,
   scoreline jsonb not null default '{}'::jsonb,
   total_goals int not null default 0,
+  match_notes text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create index if not exists weekly_tracker_matches_season_idx
   on public.weekly_tracker_matches(season_year, match_date);
+
+-- Safe to re-run against an existing database: "create table if not exists" above
+-- is a no-op once the table already exists, so new columns need an explicit
+-- idempotent alter statement to actually land on existing installs.
+alter table public.weekly_tracker_matches
+  add column if not exists match_notes text not null default '';
 
 create table if not exists public.attendance_leaderboard_summary (
   season_year int primary key,
@@ -147,7 +154,7 @@ begin
   insert into public.weekly_tracker_matches(
     id, season_year, match_date, date, day, match_played, match_cancelled, is_tournament,
     is_full_house, is_backfilled, team1_rotating_goalie, team2_rotating_goalie, attendance,
-    scoreline, total_goals, updated_at
+    scoreline, total_goals, match_notes, updated_at
   )
   values (
     payload_id,
@@ -165,6 +172,7 @@ begin
     coalesce(in_match_payload->'attendance', '{}'::jsonb),
     coalesce(in_match_payload->'scoreline', '{}'::jsonb),
     coalesce((in_match_payload->>'totalGoals')::int, 0),
+    coalesce(in_match_payload->>'matchNotes', ''),
     now()
   )
   on conflict (id) do update
@@ -182,6 +190,7 @@ begin
         attendance = excluded.attendance,
         scoreline = excluded.scoreline,
         total_goals = excluded.total_goals,
+        match_notes = excluded.match_notes,
         updated_at = now();
 
   return jsonb_build_object('ok', true, 'matchId', payload_id, 'seasonYear', in_season_year);
