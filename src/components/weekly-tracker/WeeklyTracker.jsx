@@ -92,6 +92,12 @@ const isPlayerInAttendance = (attendance, playerName) => {
   });
 };
 
+/** Quotes a CSV field only if it needs it (comma/quote/newline), doubling internal quotes. */
+const csvField = (value) => {
+  const str = String(value ?? "");
+  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+};
+
 /** Most recent played match in the list (same rules as stats) — for initial horizontal scroll */
 const getLatestPlayedMatchId = (matchList) => {
   let bestId = null;
@@ -577,7 +583,7 @@ export const WeeklyTracker = () => {
                 const csvRows = [];
                 
                 // Header row: Player, then all match dates
-                csvRows.push(["Player", ...exportMatches.map((match) => match.date || match.id)].join(","));
+                csvRows.push(["Player", ...exportMatches.map((match) => match.date || match.id)].map(csvField).join(","));
                 
                 // For each player, create a row with 1 if they attended, blank if not
                 sortedPlayersCSV.forEach((player) => {
@@ -586,8 +592,15 @@ export const WeeklyTracker = () => {
                     const attended = match && isPlayerInAttendance(match.attendance, player);
                     row.push(attended ? "1" : "");
                   });
-                  csvRows.push(row.join(","));
+                  csvRows.push(row.map(csvField).join(","));
                 });
+
+                // Final row: per-match notes typed in Match Entry (blank where none were added)
+                csvRows.push(
+                  ["Notes", ...exportMatches.map((match) => match.matchNotes || "")]
+                    .map(csvField)
+                    .join(",")
+                );
 
                 // Create CSV content
                 const csvContent = csvRows.join("\n");
