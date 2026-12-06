@@ -683,8 +683,16 @@ export const WeeklyTracker = () => {
                           {match.matchPlayed && match.scoreline && renderScoreline(match.scoreline)}
                           {/* <span className="match-day">{match.day.slice(0, 3)}</span> */}
                           <span className="match-date">{formatDate(match.date)}</span>
-                          {match.isTournament ? <span className="tournament-badge">🏆</span> : null}
-                          {/* {isFullHouse && <span className="fullhouse-badge">🏠</span>} */}
+                          {match.isTournament ? <span className="tournament-badge">{"\u{1F3C6}"}</span> : null}
+                          {match.matchNotes?.trim() ? (
+                            <span
+                              className="match-notes-badge"
+                              title={match.matchNotes.trim()}
+                            >
+                              note
+                            </span>
+                          ) : null}
+                          {/* {isFullHouse && <span className="fullhouse-badge">{"\u{1F3E0}"}</span>} */}
                         </div>
                       </th>
                     );
