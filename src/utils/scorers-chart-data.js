@@ -370,8 +370,8 @@ export function buildScorersChartData({
 
   /** @type {Map<string, Map<string, number>>} weekKey -> player -> goals in week */
   const goalsByWeek = new Map();
-  /** @type {Map<string, object[]> | null} */
-  const matchesByWeek = trackActiveWeeks ? new Map() : null;
+  /** @type {Map<string, object[]>} weekKey -> matches in that week (used for active-weeks and matches-played) */
+  const matchesByWeek = new Map();
   const weekOrder = [];
   const seenWeek = new Set();
 
@@ -386,10 +386,8 @@ export function buildScorersChartData({
     for (const [name, g] of collectGoalsForMatch(m)) {
       bucket.set(name, (bucket.get(name) || 0) + g);
     }
-    if (matchesByWeek) {
-      if (!matchesByWeek.has(wk)) matchesByWeek.set(wk, []);
-      matchesByWeek.get(wk).push(m);
-    }
+    if (!matchesByWeek.has(wk)) matchesByWeek.set(wk, []);
+    matchesByWeek.get(wk).push(m);
   }
 
   const totalGoals = new Map();
@@ -411,6 +409,8 @@ export function buildScorersChartData({
   const cumulative = Object.fromEntries(topPlayers.map((n) => [n, 0]));
   /** @type {Record<string, number>} */
   const activeWeeks = Object.fromEntries(topPlayers.map((n) => [n, 0]));
+  /** @type {Record<string, number>} */
+  const matchesPlayed = Object.fromEntries(topPlayers.map((n) => [n, 0]));
 
   const chartData = weekOrder.map((wk, idx) => {
     const row = {
@@ -418,10 +418,10 @@ export function buildScorersChartData({
       weekKey: wk,
     };
     const b = goalsByWeek.get(wk);
-    const namesOnSheet =
-      trackActiveWeeks && matchesByWeek
-        ? attendanceNamesOnSheetInWeek(matchesByWeek.get(wk) || [])
-        : null;
+    const weekMatches = matchesByWeek.get(wk) || [];
+    const namesOnSheet = trackActiveWeeks
+      ? attendanceNamesOnSheetInWeek(weekMatches)
+      : null;
     for (const player of topPlayers) {
       const add = b.get(player) || 0;
       cumulative[player] += add;
@@ -431,6 +431,10 @@ export function buildScorersChartData({
         if (namesOnSheet.has(needle)) activeWeeks[player] += 1;
         row[`__activeWeeks_${player}`] = activeWeeks[player];
       }
+      for (const match of weekMatches) {
+        if (playerPlayedInMatch(match, player)) matchesPlayed[player] += 1;
+      }
+      row[`__matchesPlayed_${player}`] = matchesPlayed[player];
     }
     return row;
   });

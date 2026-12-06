@@ -94,6 +94,11 @@ function LineChartTooltip({
             appearanceMode && typeof goalsInMatch === "number"
               ? ` · +${goalsInMatch} this match`
               : null;
+          const matchesPlayedCount = full?.[`__matchesPlayed_${dk}`];
+          const matchesPlayedLabel =
+            !appearanceMode && typeof matchesPlayedCount === "number"
+              ? ` (${matchesPlayedCount} ${matchesPlayedCount === 1 ? "match" : "matches"})`
+              : null;
           return (
             <li key={dk} className="scorers-chart-tooltip__item">
               <span
@@ -107,13 +112,18 @@ function LineChartTooltip({
               <span className="scorers-chart-tooltip__value">
                 {p.value}
                 <span className="scorers-chart-tooltip__suffix"> goals</span>
+                {matchesPlayedLabel ? (
+                  <span className="scorers-chart-tooltip__meta">
+                    {matchesPlayedLabel}
+                  </span>
+                ) : null}
                 {matchGoalsLabel ? (
-                  <span className="scorers-chart-tooltip__active-weeks">
+                  <span className="scorers-chart-tooltip__meta">
                     {matchGoalsLabel}
                   </span>
                 ) : null}
                 {awLabel ? (
-                  <span className="scorers-chart-tooltip__active-weeks">
+                  <span className="scorers-chart-tooltip__meta">
                     {awLabel}
                   </span>
                 ) : null}

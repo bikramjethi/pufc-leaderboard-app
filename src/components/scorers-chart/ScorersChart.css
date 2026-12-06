@@ -416,7 +416,7 @@
   margin-left: 0.15rem;
 }
 
-.scorers-chart-tooltip__active-weeks {
+.scorers-chart-tooltip__meta {
   font-weight: 500;
   font-size: 0.72em;
   color: var(--text-muted);
