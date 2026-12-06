@@ -301,7 +301,7 @@ export const config = {
     rangeGoalMin: 3,
     rangeGoalMax: 9,
     /** Initial slider position (minimum goals; always “N+” upward) */
-    defaultRangeMin: 6,
+    defaultRangeMin: 5,
     featLabel: "Big hauls",
     /**
      * If set (e.g. 2026), matches from seasons with year strictly before this
