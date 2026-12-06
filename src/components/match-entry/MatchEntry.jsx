@@ -8,6 +8,7 @@ import {
 } from "../../services/supabase/auth";
 import {
   fetchAvailableSeasonYears,
+  fetchFirstUnfilledMatchIdForMonth,
   fetchMatchEntryById,
   fetchNextUnfilledMatchId,
   refreshSeasonStats,
@@ -81,12 +82,60 @@ const findNextUnfilledMatchIdFromStatic = () => {
   return unfilled?.id ?? "";
 };
 
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+// Same as findNextUnfilledMatchIdFromStatic, but scoped to one calendar month of a given year
+// (not just the system's current year). Still requires date <= today.
+const findFirstUnfilledMatchIdInMonth = (yearStr, month) => {
+  const yearData = attendanceDataByYear[yearStr];
+  if (!yearData?.matches) return "";
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+  const unfilled = yearData.matches.find(m => {
+    if (m.matchPlayed || m.matchCancelled) return false;
+    const [dd, mm, yyyy] = m.id.split("-").map(Number);
+    if (mm !== month) return false;
+    return new Date(yyyy, mm - 1, dd) <= today;
+  });
+  return unfilled?.id ?? "";
+};
+
+// Month (1-12) parsed from a DD-MM-YYYY match id, or null if it doesn't parse.
+const deriveMonthFromMatchId = (id) => {
+  if (!id) return null;
+  const parts = id.split("-");
+  if (parts.length !== 3) return null;
+  const month = Number(parts[1]);
+  return Number.isFinite(month) && month >= 1 && month <= 12 ? month : null;
+};
+
+// Resolves the first unfilled match id for (year, month), using Supabase for 2026+
+// seasons (falling back to the static JSON on any error) and the static JSON otherwise.
+const resolveDefaultMatchIdForMonth = async (yearStr, month) => {
+  const yearNum = Number(yearStr);
+  if (!Number.isFinite(yearNum)) return "";
+  if (config.SUPABASE?.enabled && yearNum >= 2026) {
+    try {
+      return (await fetchFirstUnfilledMatchIdForMonth(yearNum, month)) || "";
+    } catch {
+      return findFirstUnfilledMatchIdInMonth(yearStr, month);
+    }
+  }
+  return findFirstUnfilledMatchIdInMonth(yearStr, month);
+};
+
 export const MatchEntry = () => {
   const playerProfiles = usePlayerProfiles();
   // Form state
   const [availableYears, setAvailableYears] = useState(STATIC_AVAILABLE_YEARS);
   const [year, setYear] = useState(() => STATIC_AVAILABLE_YEARS[0] || "2026");
   const [matchId, setMatchId] = useState("");
+  // Month (1-12) backing the Month dropdown; null until the first default match id
+  // has been resolved (see the default-fill effect below).
+  const [selectedMonth, setSelectedMonth] = useState(null);
   const [matchMode, setMatchMode] = useState(DEFAULT_MATCH_MODE);
   const [team1Color, setTeam1Color] = useState("RED");
   const [team2Color, setTeam2Color] = useState("BLUE");
@@ -145,24 +194,48 @@ export const MatchEntry = () => {
       });
   }, [year]);
 
+  // Resolves the initial default match id and, from it, the Month dropdown's default.
+  // Only runs before selectedMonth is known: once a month exists (whether derived here
+  // or picked by the admin), Year/Month changes are handled explicitly by
+  // handleYearChange/handleMonthChange instead, so an empty result there isn't
+  // silently overwritten by this "today's default" logic.
   useEffect(() => {
     if (matchId) return;
+    if (selectedMonth != null) return;
     const selectedYearNum = Number(year);
     if (!Number.isFinite(selectedYearNum)) return;
 
+    const applyDefault = (id) => {
+      setMatchId(id || "");
+      setSelectedMonth(deriveMonthFromMatchId(id) ?? new Date().getMonth() + 1);
+    };
+
     if (!(config.SUPABASE?.enabled && selectedYearNum >= 2026)) {
-      setMatchId(findNextUnfilledMatchIdFromStatic());
+      applyDefault(findNextUnfilledMatchIdFromStatic());
       return;
     }
 
     fetchNextUnfilledMatchId(selectedYearNum)
-      .then((id) => {
-        setMatchId(id || "");
-      })
+      .then(applyDefault)
       .catch(() => {
-        setMatchId(findNextUnfilledMatchIdFromStatic());
+        applyDefault(findNextUnfilledMatchIdFromStatic());
       });
-  }, [year, matchId]);
+  }, [year, matchId, selectedMonth]);
+
+  // Explicit handlers for the Year/Month dropdowns: once a month is known, both
+  // controls always re-resolve "first unfilled match" for the current (year, month)
+  // pair together, so they never drift out of sync with each other.
+  const handleMonthChange = (month) => {
+    setSelectedMonth(month);
+    resolveDefaultMatchIdForMonth(year, month).then((id) => setMatchId(id));
+  };
+
+  const handleYearChange = (newYear) => {
+    setYear(newYear);
+    if (selectedMonth != null) {
+      resolveDefaultMatchIdForMonth(newYear, selectedMonth).then((id) => setMatchId(id));
+    }
+  };
 
   // Get players already entered in both teams (for filtering autocomplete)
   const usedPlayerNames = useMemo(() => {
@@ -684,6 +757,7 @@ export const MatchEntry = () => {
     const resetYear = availableYears[0] || "2026";
     setYear(resetYear);
     setMatchId("");
+    setSelectedMonth(null);
     setTeam1Color("RED");
     setTeam2Color("BLUE");
     setTeam1Score(0);
@@ -766,7 +840,7 @@ export const MatchEntry = () => {
         <div className="form-row basic-info">
           <div className="form-group">
             <label>Year</label>
-            <select value={year} onChange={(e) => setYear(e.target.value)}>
+            <select value={year} onChange={(e) => handleYearChange(e.target.value)}>
               {availableYears.map(yr => (
                 <option key={yr} value={yr}>
                   {yr}{parseInt(yr) < 2026 ? " (Backfill)" : ""}
@@ -774,7 +848,20 @@ export const MatchEntry = () => {
               ))}
             </select>
           </div>
-          
+
+          <div className="form-group">
+            <label>Month</label>
+            <select
+              value={selectedMonth ?? ""}
+              onChange={(e) => handleMonthChange(Number(e.target.value))}
+              title="Jumps Match ID to the first unfilled match day in this month."
+            >
+              {MONTH_NAMES.map((label, idx) => (
+                <option key={label} value={idx + 1}>{label}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="form-group">
             <label>Match ID</label>
             <input
