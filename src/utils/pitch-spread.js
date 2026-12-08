@@ -2,7 +2,7 @@
 
 const DEF_SET = new Set(["CB", "LB", "RB", "LWB", "RWB"]);
 const MID_SET = new Set(["CM", "CDM", "CAM", "LM", "RM"]);
-const FWD_SET = new Set(["LW", "RW", "ST", "CF"]);
+const FWD_SET = new Set(["LW", "RW", "ST"]);
 
 /** @param {string} position */
 export function positionToLine(position) {

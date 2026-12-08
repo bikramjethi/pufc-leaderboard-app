@@ -17,7 +17,6 @@ const POSITION_HEX = {
   LW: "#f87171",
   RW: "#fca5a5",
   ST: "#ef4444",
-  CF: "#dc2626",
 };
 
 const FALLBACK_HUES = [280, 200, 25, 145, 320, 190, 40, 330];

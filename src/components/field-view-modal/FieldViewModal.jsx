@@ -24,7 +24,6 @@ const POSITION_COORDS = {
     LW: { x: 44, y: 20 },
     RW: { x: 44, y: 80 },
     ST: { x: 46, y: 50 },
-    CF: { x: 46, y: 50 },
   },
   // Right half (Team 2) - playing right to left (mirrored)
   team2: {
@@ -42,7 +41,6 @@ const POSITION_COORDS = {
     RW: { x: 56, y: 20 },
     LW: { x: 56, y: 80 },
     ST: { x: 54, y: 50 },
-    CF: { x: 54, y: 50 },
   },
 };
 

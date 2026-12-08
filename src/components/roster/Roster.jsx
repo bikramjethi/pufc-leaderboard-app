@@ -10,7 +10,7 @@ const getPositionCategory = (pos) => {
   if (upperPos === 'GK') return 'GK';
   if (['DEF', 'CB', 'LB', 'RB'].includes(upperPos)) return 'DEF';
   if (['MID', 'LM', 'RM', 'CAM', 'CDM'].includes(upperPos)) return 'MID';
-  if (['FWD', 'LW', 'RW', 'CF', 'ST'].includes(upperPos)) return 'FWD';
+  if (['FWD', 'LW', 'RW', 'ST'].includes(upperPos)) return 'FWD';
   if (upperPos === 'ALL') return 'ALL';
   return 'DEF'; // Default fallback
 };
