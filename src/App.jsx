@@ -25,9 +25,12 @@ import "./components/fun-stats/FunStats.css";
 import { config } from "./leaderboard-config.js";
 import { isSmallScreen } from "./utils/isSmallScreen.js";
 import { aggregateAllTimeStats } from "./utils/leaderboard-calculations.js";
-import { getLeaderboardSeasonWithSource, leaderboardData } from "./utils/get-data.js";
+import { leaderboardData, usesSupabaseStatsLeaderboard } from "./utils/get-data.js";
+import { fetchStatsLeaderboardSeason } from "./services/supabase/data.js";
 import { filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
 import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
+import { useRemoteSeasonResource } from "./hooks/useRemoteSeasonResource.js";
+import { LoadingShell } from "./components/loading-shell/LoadingShell.jsx";
 import {
   ADMIN_VIEW_OVERRIDE_EVENT,
   ensureAppTabInUrl,
@@ -55,8 +58,26 @@ function App() {
   const defaultYear = config.STATS_LEADERBOARD?.defaultSeason || 
     (availableYears.includes("2026") ? "2026" : "all-time");
   const [selectedYear, setSelectedYear] = useState(defaultYear);
-  const [seasonDataMap, setSeasonDataMap] = useState(() => ({ ...leaderboardData }));
-  const [seasonSourceMap, setSeasonSourceMap] = useState({});
+  const { dataBySeason: remoteLeaderboardBySeason, isLoading: isLeaderboardLoading } =
+    useRemoteSeasonResource({
+      seasons: availableYears,
+      isSeasonRemote: usesSupabaseStatsLeaderboard,
+      fetcher: fetchStatsLeaderboardSeason,
+    });
+  const seasonDataMap = useMemo(() => {
+    const merged = { ...leaderboardData };
+    availableYears.forEach((season) => {
+      if (remoteLeaderboardBySeason[season]) merged[season] = remoteLeaderboardBySeason[season];
+    });
+    return merged;
+  }, [remoteLeaderboardBySeason]);
+  const seasonSourceMap = useMemo(() => {
+    const map = {};
+    availableYears.forEach((season) => {
+      map[season] = remoteLeaderboardBySeason[season] ? "supabase" : "json-fallback";
+    });
+    return map;
+  }, [remoteLeaderboardBySeason]);
   const [players, setPlayers] = useState(() => {
     const season = filterPlayersForStatsLeaderboard(
       leaderboardData[defaultYear] || [],
@@ -141,31 +162,6 @@ function App() {
   useEffect(() => {
     localStorage.setItem("pufc-sidebar-collapsed", sidebarCollapsed);
   }, [sidebarCollapsed]);
-
-  useEffect(() => {
-    if (!(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard)) return;
-    const seasons = config.STATS_LEADERBOARD?.seasons || Object.keys(leaderboardData);
-    Promise.all(seasons.map((season) => getLeaderboardSeasonWithSource(String(season))))
-      .then((rowsWithSource) => {
-        const fromDb = {};
-        const sourceMap = {};
-        seasons.forEach((season, idx) => {
-          const seasonKey = String(season);
-          fromDb[seasonKey] = rowsWithSource[idx]?.data || [];
-          sourceMap[seasonKey] = rowsWithSource[idx]?.source || "json-fallback";
-        });
-        setSeasonDataMap(fromDb);
-        setSeasonSourceMap(sourceMap);
-      })
-      .catch(() => {
-        setSeasonDataMap({ ...leaderboardData });
-        const fallbackMap = {};
-        seasons.forEach((season) => {
-          fallbackMap[String(season)] = "json-fallback";
-        });
-        setSeasonSourceMap(fallbackMap);
-      });
-  }, [playerProfiles]);
 
   useEffect(() => {
     if (selectedYear === "all-time") {
@@ -402,13 +398,17 @@ function App() {
             }
           >
           {activeTab === "leaderboard" ? (
-            <Leaderboard
-              players={players}
-              allSeasonData={leaderboardSeasonDataMap}
-              isAllTime={selectedYear === "all-time"}
-              selectedYear={selectedYear}
-              seasonSourceMap={seasonSourceMap}
-            />
+            isLeaderboardLoading ? (
+              <LoadingShell label="Loading leaderboard..." minHeight={420} rows={6} />
+            ) : (
+              <Leaderboard
+                players={players}
+                allSeasonData={leaderboardSeasonDataMap}
+                isAllTime={selectedYear === "all-time"}
+                selectedYear={selectedYear}
+                seasonSourceMap={seasonSourceMap}
+              />
+            )
           ) : activeTab === "attendance" ? (
             <Attendance />
           ) : activeTab === "weekly-tracker" ? (
