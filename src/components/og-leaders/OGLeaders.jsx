@@ -12,7 +12,9 @@ import {
 } from "recharts";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
 import {
   buildCumulativeOgLeadersData,
@@ -54,45 +56,22 @@ function OgBarTooltip({ active, payload }) {
   );
 }
 
+const isOgSeasonRemote = (season) =>
+  Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker) &&
+  Number(season) >= 2026;
+
+const fetchOgSeasonEnvelope = (season) =>
+  fetchSeasonMatches(season).then((matches) => ({ season, matches }));
+
 export function OGLeaders() {
   const chartCfg = config.OG_LEADERS || {};
   const topN = typeof chartCfg.topN === "number" ? chartCfg.topN : 15;
-  const [remoteSeasonData, setRemoteSeasonData] = useState({});
-
-  useEffect(() => {
-    const supabaseEnabled =
-      config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker;
-    if (!supabaseEnabled) {
-      setRemoteSeasonData({});
-      return;
-    }
-
-    const seasons = getOgLeaderSeasonKeys().filter((year) => Number(year) >= 2026);
-    if (!seasons.length) {
-      setRemoteSeasonData({});
-      return;
-    }
-
-    let isActive = true;
-    Promise.all(
-      seasons.map((year) =>
-        fetchSeasonMatches(year)
-          .then((matches) => [year, matches])
-          .catch(() => [year, null])
-      )
-    ).then((entries) => {
-      if (!isActive) return;
-      const next = {};
-      entries.forEach(([year, matches]) => {
-        if (Array.isArray(matches)) next[year] = { season: year, matches };
-      });
-      setRemoteSeasonData(next);
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
+  const ogSeasons = useMemo(() => getOgLeaderSeasonKeys(), []);
+  const { dataBySeason: remoteSeasonData, isLoading: isOgDataLoading } = useRemoteSeasonResource({
+    seasons: ogSeasons,
+    isSeasonRemote: isOgSeasonRemote,
+    fetcher: fetchOgSeasonEnvelope,
+  });
 
   const built = useMemo(
     () => buildCumulativeOgLeadersData({ topN, seasonDataByYear: remoteSeasonData }),
@@ -117,6 +96,14 @@ export function OGLeaders() {
   }, []);
 
   const selectedRow = selectedPlayer ? built.byPlayer.get(selectedPlayer) : null;
+
+  if (isOgDataLoading) {
+    return (
+      <div className="scorers-chart og-leaders">
+        <LoadingShell label="Loading OG leaders..." minHeight={360} />
+      </div>
+    );
+  }
 
   if (!built.barData.length) {
     return (
