@@ -36,7 +36,7 @@ const PLAYER_STROKES = [
   "#a3e635",
 ];
 
-function OgBarTooltip({ active, payload }) {
+function OgBarTooltip({ active, payload, scopeLabel }) {
   if (!active || !payload?.length) return null;
   const row = payload[0];
   const name = row?.payload?.playerKey;
@@ -48,7 +48,7 @@ function OgBarTooltip({ active, payload }) {
         <span className="scorers-chart-bar-tooltip__value">{row.value}</span>
         <span className="scorers-chart-bar-tooltip__suffix">
           {" "}
-          cumulative own goal{row.value === 1 ? "" : "s"} · all seasons
+          own goal{row.value === 1 ? "" : "s"} · {scopeLabel}
         </span>
       </p>
       <p className="ogl-tooltip-hint">Click the bar or name below for match list</p>
@@ -67,15 +67,35 @@ export function OGLeaders() {
   const chartCfg = config.OG_LEADERS || {};
   const topN = typeof chartCfg.topN === "number" ? chartCfg.topN : 15;
   const ogSeasons = useMemo(() => getOgLeaderSeasonKeys(), []);
+  const defaultSeason = useMemo(() => {
+    const configured = chartCfg.defaultSeason;
+    if (configured === "all" || ogSeasons.includes(configured)) return configured;
+    if (ogSeasons.includes("2026")) return "2026";
+    return ogSeasons[ogSeasons.length - 1] || "all";
+  }, [chartCfg.defaultSeason, ogSeasons]);
+  const [selectedSeason, setSelectedSeason] = useState(defaultSeason);
   const { dataBySeason: remoteSeasonData, isLoading: isOgDataLoading } = useRemoteSeasonResource({
     seasons: ogSeasons,
     isSeasonRemote: isOgSeasonRemote,
     fetcher: fetchOgSeasonEnvelope,
   });
 
+  const seasonsForBuild = useMemo(
+    () => (selectedSeason === "all" ? ogSeasons : [selectedSeason]),
+    [selectedSeason, ogSeasons]
+  );
+
   const built = useMemo(
-    () => buildCumulativeOgLeadersData({ topN, seasonDataByYear: remoteSeasonData }),
-    [topN, remoteSeasonData]
+    () => buildCumulativeOgLeadersData({ topN, seasonDataByYear: remoteSeasonData, seasons: seasonsForBuild }),
+    [topN, remoteSeasonData, seasonsForBuild]
+  );
+
+  const seasonSelectOptions = useMemo(
+    () => [
+      { value: "all", label: "All seasons (cumulative)" },
+      ...ogSeasons.map((y) => ({ value: y, label: `${y} season` })),
+    ],
+    [ogSeasons]
   );
 
   const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -96,6 +116,27 @@ export function OGLeaders() {
   }, []);
 
   const selectedRow = selectedPlayer ? built.byPlayer.get(selectedPlayer) : null;
+  const isAllSeasons = selectedSeason === "all";
+
+  const seasonSelector = (
+    <div className="scorers-chart__season-bar scoring-trends-year-selector">
+      <label htmlFor="og-leaders-season-select">Season</label>
+      <div className="select-wrapper">
+        <select
+          id="og-leaders-season-select"
+          value={selectedSeason}
+          onChange={(e) => setSelectedSeason(e.target.value)}
+        >
+          {seasonSelectOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <span className="select-arrow">▼</span>
+      </div>
+    </div>
+  );
 
   if (isOgDataLoading) {
     return (
@@ -108,7 +149,10 @@ export function OGLeaders() {
   if (!built.barData.length) {
     return (
       <div className="scorers-chart og-leaders scorers-chart--empty">
-        <p>No own goals found in attendance data.</p>
+        {seasonSelector}
+        <p>
+          No own goals found {isAllSeasons ? "in attendance data" : `for ${selectedSeason}`}.
+        </p>
         <p className="ogl-empty-note">
           Counts every played, non-cancelled, non-tournament match in{" "}
           <code>attendance-data/20*.json</code> where a player row has{" "}
@@ -133,15 +177,21 @@ export function OGLeaders() {
             OG leaders
           </h2>
           <p className="scorers-chart__subtitle">
-            Cumulative own goals across every season in attendance data · Top{" "}
-            {built.topPlayers.length} in this view (low → high left to right)
+            {isAllSeasons
+              ? "Cumulative own goals across every season in attendance data"
+              : `Own goals for the ${selectedSeason} season`}{" "}
+            · Top {built.topPlayers.length} in this view (low → high left to right)
           </p>
         </div>
         <div className="scorers-chart__badge" aria-hidden>
           <span className="scorers-chart__badge-glow" />
-          <span className="scorers-chart__badge-inner">All seasons</span>
+          <span className="scorers-chart__badge-inner">
+            {isAllSeasons ? "All seasons" : selectedSeason}
+          </span>
         </div>
       </header>
+
+      {seasonSelector}
 
       <p className="ogl-meta">
         <strong>{built.matchCount}</strong> matches scanned · Seasons{" "}
@@ -231,7 +281,7 @@ export function OGLeaders() {
               }}
             />
             <Tooltip
-              content={<OgBarTooltip />}
+              content={<OgBarTooltip scopeLabel={isAllSeasons ? "cumulative, all seasons" : `${selectedSeason} season`} />}
               cursor={{
                 fill: "var(--scorers-chart-bar-cursor)",
                 radius: 8,

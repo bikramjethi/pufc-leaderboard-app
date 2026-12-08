@@ -67,13 +67,15 @@ function getOgEligibleMatchesForYear(year, seasonDataByYear = null) {
 /**
  * @param {object} options
  * @param {number} [options.topN=15]
+ * @param {string[]} [options.seasons] - Restrict to these seasons; defaults to every
+ *   season found via getOgLeaderSeasonKeys() (the original "cumulative" behavior).
  */
-export function buildCumulativeOgLeadersData({ topN = 15, seasonDataByYear } = {}) {
-  const seasons = getOgLeaderSeasonKeys();
+export function buildCumulativeOgLeadersData({ topN = 15, seasonDataByYear, seasons } = {}) {
+  const seasonsToUse = seasons?.length ? seasons : getOgLeaderSeasonKeys();
   /** @type {Map<string, { totalOgs: number, games: object[] }>} */
   const byPlayer = new Map();
 
-  for (const year of seasons) {
+  for (const year of seasonsToUse) {
     const matches = getOgEligibleMatchesForYear(year, seasonDataByYear);
     for (const m of matches) {
       const att = m.attendance;
@@ -133,8 +135,8 @@ export function buildCumulativeOgLeadersData({ topN = 15, seasonDataByYear } = {
     topPlayers: ascending.map(([name]) => name),
     maxOgs,
     byPlayer,
-    seasonKeys: seasons,
-    matchCount: seasons.reduce(
+    seasonKeys: seasonsToUse,
+    matchCount: seasonsToUse.reduce(
       (n, y) => n + getOgEligibleMatchesForYear(y, seasonDataByYear).length,
       0
     ),

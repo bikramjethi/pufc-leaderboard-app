@@ -169,10 +169,11 @@ export const config = {
     defaultChartView: "season-week",
   },
 
-  // OG Leaders (cumulative own goals from all attendance season files via glob — no per-year picker)
+  // OG Leaders (own goals from all attendance season files via glob)
   OG_LEADERS: {
     enabled: true,
     topN: 10,
+    defaultSeason: "2026",
   },
 
   // Head to Head Settings (Standalone Tab)

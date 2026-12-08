@@ -494,7 +494,11 @@ export const SECTION_META = {
   },
   OG_LEADERS: {
     label: "OG Leaders",
-    description: "Cumulative own-goals leaderboard across every season's attendance data.",
+    description: "Own-goals leaderboard across every season's attendance data.",
+  },
+  "OG_LEADERS.defaultSeason": {
+    label: "Default season",
+    description: "Season shown by default (\"all\" for cumulative, or a specific year).",
   },
   H2H: { label: "Head to Head", description: "Head-to-head comparison between any two players." },
   FUN_STATS: {
@@ -562,6 +566,7 @@ export const ENUM_OPTIONS = {
   "MVP_LEADERBOARD.defaultSeason": ["all", "2024", "2025", "2026"],
   "WEEKLY_TEAMS.defaultSeason": ["2024", "2025", "2026"],
   "WHO_PLAYS_WHERE.defaultSeason": ["2026"],
+  "OG_LEADERS.defaultSeason": ["all", "2024", "2025", "2026"],
 };
 
 export const formatKeyLabel = (key) =>
