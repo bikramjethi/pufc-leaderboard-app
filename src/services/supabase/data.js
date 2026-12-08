@@ -100,6 +100,25 @@ export const fetchAvailableSeasonYears = async () => {
   return (data || []).map((row) => String(row.season_year));
 };
 
+/**
+ * Every distinct player name that has ever appeared in a Supabase-backed season's
+ * matches, read straight off weekly_tracker_seasons.all_players (kept current by
+ * refresh_season_stats()) rather than re-deriving it from match attendance here.
+ */
+export const fetchAllKnownMatchPlayerNames = async () => {
+  ensureClient();
+  const { data, error } = await supabase.from("weekly_tracker_seasons").select("all_players");
+  if (error) throw error;
+  const names = new Set();
+  (data || []).forEach((row) => {
+    (Array.isArray(row.all_players) ? row.all_players : []).forEach((name) => {
+      const trimmed = String(name || "").trim();
+      if (trimmed) names.add(trimmed);
+    });
+  });
+  return Array.from(names);
+};
+
 export const fetchSeasonMatches = async (seasonYear) => {
   ensureClient();
   const { data, error } = await supabase

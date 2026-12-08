@@ -70,3 +70,27 @@ export const staleNamesAfterRename = (items) => {
     )
     .map((item) => item.originalName);
 };
+
+/**
+ * Names found in match history that don't have a players-table profile yet.
+ * Comparison is case-insensitive against existing profile names (not exact, like
+ * staleNamesAfterRename) because the goal here is "don't create a duplicate", and
+ * duplicate names only differing by case are exactly the kind of near-miss a sync
+ * button should catch rather than create.
+ */
+export const findUnsyncedPlayerNames = (candidateNames, existingProfileNames) => {
+  const existingLower = new Set(
+    existingProfileNames.map((name) => String(name || "").trim().toLowerCase())
+  );
+  const seen = new Set();
+  const missing = [];
+  for (const raw of candidateNames) {
+    const name = String(raw || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (existingLower.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    missing.push(name);
+  }
+  return missing.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+};

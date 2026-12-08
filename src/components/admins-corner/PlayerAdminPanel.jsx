@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   deletePlayerProfile,
+  fetchAllKnownMatchPlayerNames,
+  fetchPlayerProfiles,
   upsertPlayerProfile,
   upsertPlayerProfiles,
 } from "../../services/supabase/data";
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
+import { getLocalMatchPlayerNames, isRealPlayerName } from "../../utils/all-known-players.js";
 import {
   AVAILABILITY_OPTIONS,
   EMPTY_NEW_PLAYER,
   findRowProblem,
+  findUnsyncedPlayerNames,
   isRowDirty,
   staleNamesAfterRename,
   toAdminRow,
@@ -22,6 +26,7 @@ export const PlayerAdminPanel = () => {
   const [playersError, setPlayersError] = useState("");
   const [playersMessage, setPlayersMessage] = useState("");
   const [bulkSaving, setBulkSaving] = useState(false);
+  const [syncingPlayers, setSyncingPlayers] = useState(false);
   const [newPlayer, setNewPlayer] = useState(EMPTY_NEW_PLAYER);
   // Unsaved edits: { [storedName]: { ...onlyTheFieldsTouched } }. Keeping just the
   // touched fields means an edit that matches the server again simply stops counting.
@@ -135,6 +140,50 @@ export const PlayerAdminPanel = () => {
     setBulkSaving(false);
   };
 
+  const syncAllPlayers = async () => {
+    setPlayersError("");
+    setPlayersMessage("");
+    setSyncingPlayers(true);
+
+    try {
+      // Include the latest profiles so the sync doesn't rely on a possibly stale hook snapshot.
+      const latestProfiles = await fetchPlayerProfiles();
+      const remoteNames = await fetchAllKnownMatchPlayerNames();
+      const candidateNames = [
+        ...getLocalMatchPlayerNames(),
+        ...remoteNames.filter(isRealPlayerName),
+      ];
+      const missingNames = findUnsyncedPlayerNames(
+        candidateNames,
+        latestProfiles.map((profile) => profile.name)
+      );
+
+      if (missingNames.length === 0) {
+        setPlayersMessage("All players found in match history already have profiles.");
+        return;
+      }
+
+      const preview = missingNames.slice(0, 15).join(", ");
+      const remaining = missingNames.length - 15;
+      const details = remaining > 0 ? `${preview}, and ${remaining} more` : preview;
+      const confirmed = window.confirm(
+        `Add ${missingNames.length} player profile${missingNames.length === 1 ? "" : "s"} found in match history?\n\n${details}\n\nNew profiles will use the defaults shown in the Add Player form.`
+      );
+      if (!confirmed) return;
+
+      await upsertPlayerProfiles(missingNames.map((name) => ({
+        ...EMPTY_NEW_PLAYER,
+        name,
+      })).map(toProfile));
+      await refreshPlayers();
+      setPlayersMessage(`Synced ${missingNames.length} player profile${missingNames.length === 1 ? "" : "s"} from match history.`);
+    } catch (e) {
+      setPlayersError(e?.message || "Failed to sync players from match history.");
+    } finally {
+      setSyncingPlayers(false);
+    }
+  };
+
   const deleteExistingPlayer = async (name) => {
     if (!window.confirm(`Delete ${name}?`)) return;
     setPlayersError("");
@@ -174,6 +223,14 @@ export const PlayerAdminPanel = () => {
       <div className="player-admin-toolbar">
         <button
           className="btn btn-secondary"
+          onClick={syncAllPlayers}
+          disabled={syncingPlayers || playersLoading || bulkSaving}
+          title="Find player names in match history that don't have profiles yet, then add them with default settings."
+        >
+          {syncingPlayers ? "Syncing..." : "Sync all"}
+        </button>
+        <button
+          className="btn btn-secondary"
           onClick={trackAll}
           disabled={untrackedCount === 0}
           title="Marks every untracked player below as Tracked. Nothing saves until you click Update all."
@@ -191,7 +248,8 @@ export const PlayerAdminPanel = () => {
             : `Update all${dirtyItems.length > 0 ? ` (${dirtyItems.length})` : ""}`}
         </button>
         <span className="player-admin-help">
-          Track all marks everyone as tracked. Update all saves every highlighted row.
+          Sync all adds missing profiles from match history. Track all marks everyone as tracked.
+          Update all saves highlighted edits.
         </span>
       </div>
 
