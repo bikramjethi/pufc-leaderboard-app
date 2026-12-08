@@ -4,6 +4,9 @@ import "./FieldViewModal.css";
 
 // Position coordinates on a football field (percentage-based)
 // Field is divided into two halves - team1 on left, team2 on right
+// Kept in sync with WeeklyTeams.jsx's POSITION_COORDS -- a position missing
+// here isn't just unstyled, getPlayerPosition() returns null for it and the
+// player is silently dropped from the field view entirely.
 const POSITION_COORDS = {
   // Left half (Team 1) - playing left to right
   team1: {
@@ -11,10 +14,17 @@ const POSITION_COORDS = {
     LB: { x: 22, y: 20 },
     CB: { x: 22, y: 50 },
     RB: { x: 22, y: 80 },
+    LWB: { x: 22, y: 15 },
+    RWB: { x: 22, y: 85 },
     LM: { x: 36, y: 20 },
     CM: { x: 36, y: 50 },
     RM: { x: 36, y: 80 },
+    CDM: { x: 30, y: 50 },
+    CAM: { x: 42, y: 50 },
+    LW: { x: 44, y: 20 },
+    RW: { x: 44, y: 80 },
     ST: { x: 46, y: 50 },
+    CF: { x: 46, y: 50 },
   },
   // Right half (Team 2) - playing right to left (mirrored)
   team2: {
@@ -22,17 +32,24 @@ const POSITION_COORDS = {
     RB: { x: 78, y: 20 },  // Swapped - RB is on left from their perspective
     CB: { x: 78, y: 50 },
     LB: { x: 78, y: 80 },  // Swapped - LB is on right from their perspective
+    RWB: { x: 78, y: 15 },
+    LWB: { x: 78, y: 85 },
     RM: { x: 64, y: 20 },  // Swapped
     CM: { x: 64, y: 50 },
     LM: { x: 64, y: 80 },  // Swapped
+    CDM: { x: 70, y: 50 },
+    CAM: { x: 58, y: 50 },
+    RW: { x: 56, y: 20 },
+    LW: { x: 56, y: 80 },
     ST: { x: 54, y: 50 },
+    CF: { x: 54, y: 50 },
   },
 };
 
 // Offsets (in percentage) for duplicate positions so players don't overlap
 const DUPLICATE_POSITION_OFFSET_Y = 8;
 const DUPLICATE_POSITION_OFFSET_X = 4;
-const STRIKER_DUPLICATE_OFFSET_Y = 10;
+const STRIKER_DUPLICATE_OFFSET_Y = 14;
 const GK_CONFLICT_OFFSET_Y = 14;
 
 // Get team color class
@@ -88,7 +105,10 @@ export const FieldViewModal = ({ match, onClose }) => {
     if (duplicateCount <= 1) return { x: 0, y: 0 };
     const spread = duplicateIndex - (duplicateCount - 1) / 2;
     if (positionCode === "ST") {
-      return { x: 0, y: spread * STRIKER_DUPLICATE_OFFSET_Y };
+      // Strikers sit close together near the box, so a Y-only offset left two
+      // markers stacked on the same X -- the lower one's circle landed right
+      // under the upper one's name tag, hiding it. Spread diagonally instead.
+      return { x: spread * DUPLICATE_POSITION_OFFSET_X, y: spread * STRIKER_DUPLICATE_OFFSET_Y };
     }
     return {
       x: spread * DUPLICATE_POSITION_OFFSET_X,
