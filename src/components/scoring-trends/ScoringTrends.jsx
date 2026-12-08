@@ -2,7 +2,9 @@ import { useState, useMemo, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
 import { DiffsTrendChart, GoalsTrendChart } from "./ScoringTrendsRecharts.jsx";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import matchData2026 from "../../data/attendance-data/2026.json";
 import matchData2025 from "../../data/attendance-data/2025.json";
 import matchData2024 from "../../data/attendance-data/2024.json";
@@ -13,6 +15,9 @@ const matchDataByYear = {
   2024: matchData2024,
 };
 
+
+const isSeasonRemote = (season) =>
+  Boolean(config.SUPABASE?.enabled) && Number.isFinite(Number(season)) && Number(season) >= 2026;
 
 const availableSeasons = config.SCORING_TRENDS?.seasons || ["2026"];
 
@@ -74,18 +79,13 @@ export const ScoringTrends = () => {
   };
   
   const [activeSubTab, setActiveSubTab] = useState(getDefaultSubTab());
-  const [remoteMatches, setRemoteMatches] = useState(null);
-
-  useEffect(() => {
-    const seasonNum = Number(selectedSeason);
-    if (!config.SUPABASE?.enabled || !Number.isFinite(seasonNum) || seasonNum < 2026) {
-      setRemoteMatches(null);
-      return;
-    }
-    fetchSeasonMatches(selectedSeason)
-      .then((rows) => setRemoteMatches(rows))
-      .catch(() => setRemoteMatches(null));
-  }, [selectedSeason]);
+  const scoringTrendsSeasons = useMemo(() => [selectedSeason], [selectedSeason]);
+  const { dataBySeason: remoteMatchesBySeason, isLoading: isMatchesLoading } = useRemoteSeasonResource({
+    seasons: scoringTrendsSeasons,
+    isSeasonRemote,
+    fetcher: fetchSeasonMatches,
+  });
+  const remoteMatches = remoteMatchesBySeason[selectedSeason] || null;
 
   const seasonData = useMemo(() => {
     const staticData = matchDataByYear[selectedSeason];
@@ -537,6 +537,14 @@ export const ScoringTrends = () => {
           : "0",
     };
   }, [weeklyDiffs]);
+
+  if (isMatchesLoading) {
+    return (
+      <div className="scoring-trends">
+        <LoadingShell label="Loading scoring trends..." minHeight={360} />
+      </div>
+    );
+  }
 
   return (
     <div className="scoring-trends">
