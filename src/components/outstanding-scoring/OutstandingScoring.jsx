@@ -1,7 +1,9 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
 import {
   collectOutstandingScoringPerformances,
@@ -12,6 +14,13 @@ import "./OutstandingScoring.css";
 
 const DEFAULT_SEASONS = ["2024", "2025", "2026"];
 
+const isSeasonRemote = (season) =>
+  Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker) &&
+  Number(season) >= 2026;
+
+const fetchSeasonAsMatchesEnvelope = (season) =>
+  fetchSeasonMatches(season).then((matches) => ({ matches }));
+
 export const OutstandingScoring = () => {
   const cfg = config.OUTSTANDING_SCORING;
   const seasons = cfg?.seasons?.length ? cfg.seasons : DEFAULT_SEASONS;
@@ -19,42 +28,11 @@ export const OutstandingScoring = () => {
   const gMin = typeof cfg?.rangeGoalMin === "number" ? cfg.rangeGoalMin : 3;
   const gMax = typeof cfg?.rangeGoalMax === "number" ? cfg.rangeGoalMax : 9;
   const backfillYear = cfg?.onlyBackfilledBeforeYear;
-  const [remoteMatchesBySeason, setRemoteMatchesBySeason] = useState({});
-
-  useEffect(() => {
-    const supabaseEnabled =
-      config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker;
-    if (!supabaseEnabled) {
-      setRemoteMatchesBySeason({});
-      return;
-    }
-
-    const supabaseSeasons = seasons.filter((season) => Number(season) >= 2026);
-    if (!supabaseSeasons.length) {
-      setRemoteMatchesBySeason({});
-      return;
-    }
-
-    let isActive = true;
-    Promise.all(
-      supabaseSeasons.map((season) =>
-        fetchSeasonMatches(season)
-          .then((matches) => [season, matches])
-          .catch(() => [season, null])
-      )
-    ).then((entries) => {
-      if (!isActive) return;
-      const next = {};
-      entries.forEach(([season, matches]) => {
-        if (Array.isArray(matches)) next[season] = { season, matches };
-      });
-      setRemoteMatchesBySeason(next);
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, [seasons]);
+  const { dataBySeason: remoteMatchesBySeason, isLoading } = useRemoteSeasonResource({
+    seasons,
+    isSeasonRemote,
+    fetcher: fetchSeasonAsMatchesEnvelope,
+  });
 
   const [rangeMin, setRangeMin] = useState(
     () =>
@@ -106,6 +84,14 @@ export const OutstandingScoring = () => {
   }, [closeModal]);
 
   if (!cfg?.enabled) return null;
+
+  if (isLoading) {
+    return (
+      <div className="outstanding-scoring">
+        <LoadingShell label="Loading outstanding scoring performances..." minHeight={360} />
+      </div>
+    );
+  }
 
   const rangeDescription = formatGoalRangeLabel(rangeMin, rangeMax);
   const featLabel = cfg?.featLabel || "Big hauls";
