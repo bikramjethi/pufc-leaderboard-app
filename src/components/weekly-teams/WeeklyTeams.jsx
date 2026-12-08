@@ -195,7 +195,7 @@ export const WeeklyTeams = () => {
   // Offsets (in %) for duplicate positions so players don't overlap
   const DUPLICATE_POSITION_OFFSET_Y = 8;
   const DUPLICATE_POSITION_OFFSET_X = 4;
-const STRIKER_DUPLICATE_OFFSET_Y = 10;
+const STRIKER_DUPLICATE_OFFSET_Y = 14;
 const GK_CONFLICT_OFFSET_Y = 14;
 
   // Get base position for a player (no duplicate offset)
@@ -212,7 +212,10 @@ const GK_CONFLICT_OFFSET_Y = 14;
     if (duplicateCount <= 1) return { x: 0, y: 0 };
     const spread = duplicateIndex - (duplicateCount - 1) / 2;
     if (positionCode === "ST") {
-      return { x: 0, y: spread * STRIKER_DUPLICATE_OFFSET_Y };
+      // Strikers sit close together near the box, so a Y-only offset left two
+      // markers stacked on the same X -- the lower one's circle landed right
+      // under the upper one's name tag, hiding it. Spread diagonally instead.
+      return { x: spread * DUPLICATE_POSITION_OFFSET_X, y: spread * STRIKER_DUPLICATE_OFFSET_Y };
     }
     return {
       x: spread * DUPLICATE_POSITION_OFFSET_X,
