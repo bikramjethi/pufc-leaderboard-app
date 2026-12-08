@@ -1,7 +1,9 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import "./WeeklyTeams.css";
 
 // Import attendance data dynamically
@@ -83,7 +85,6 @@ export const WeeklyTeams = () => {
   
   const [selectedSeason, setSelectedSeason] = useState(defaultSeason);
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
-  const [remoteMatches, setRemoteMatches] = useState(null);
   const carouselRef = useRef(null);
   const matchRefs = useRef({});
   
@@ -97,15 +98,13 @@ export const WeeklyTeams = () => {
     return null;
   }, [selectedSeason]);
 
-  useEffect(() => {
-    if (!config.SUPABASE?.enabled) {
-      setRemoteMatches(null);
-      return;
-    }
-    fetchSeasonMatches(selectedSeason)
-      .then((rows) => setRemoteMatches(rows))
-      .catch(() => setRemoteMatches(null));
-  }, [selectedSeason]);
+  const weeklyTeamsSeasons = useMemo(() => [selectedSeason], [selectedSeason]);
+  const { dataBySeason: remoteMatchesBySeason, isLoading: isMatchesLoading } = useRemoteSeasonResource({
+    seasons: weeklyTeamsSeasons,
+    isSeasonRemote: (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026,
+    fetcher: fetchSeasonMatches,
+  });
+  const remoteMatches = remoteMatchesBySeason[selectedSeason] || null;
 
   // Get played matches (including cancelled) sorted by date ascending (oldest first, newest last)
   const matches = useMemo(() => {
@@ -246,6 +245,14 @@ const STRIKER_DUPLICATE_OFFSET_Y = 10;
   const isBackfilled = currentMatch?.isBackfilled === true;
   const needsBackfill = isPriorSeason && isPlayed && !isCancelled && !isTournament && !isBackfilled;
   const weeklyTeamsSource = Array.isArray(remoteMatches) ? "supabase" : "json-fallback";
+
+  if (isMatchesLoading) {
+    return (
+      <div className="weekly-teams">
+        <LoadingShell label="Loading weekly teams..." minHeight={360} />
+      </div>
+    );
+  }
 
   return (
     <div className="weekly-teams">
