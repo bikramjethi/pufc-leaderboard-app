@@ -2,8 +2,16 @@ import { useState, useMemo, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
 import { fetchStatsLeaderboardSeason } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import "./FunStats.css";
+
+const isSeasonRemoteForFunStats = (season) =>
+  Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+const isSeasonRemoteForFunStatsLeaderboard = (season) =>
+  Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard) &&
+  Number(season) >= 2026;
 
 // Dynamically import all available match data files
 // This pattern allows automatic pickup of new season files (2027, 2028, etc.)
@@ -125,8 +133,17 @@ const DUOS_MIN_MATCHES_OTHERS = 3;
 
 export const FunStats = () => {
   const selectableSeasons = useMemo(() => getSelectableSeasons(), []);
-  const [remoteMatchesBySeason, setRemoteMatchesBySeason] = useState({});
-  const [remoteLeaderboardBySeason, setRemoteLeaderboardBySeason] = useState({});
+  const { dataBySeason: remoteMatchesBySeason, isLoading: isMatchesLoading } = useRemoteSeasonResource({
+    seasons: selectableSeasons,
+    isSeasonRemote: isSeasonRemoteForFunStats,
+    fetcher: fetchSeasonMatches,
+  });
+  const { dataBySeason: remoteLeaderboardBySeason, isLoading: isLeaderboardLoading } = useRemoteSeasonResource({
+    seasons: selectableSeasons,
+    isSeasonRemote: isSeasonRemoteForFunStatsLeaderboard,
+    fetcher: fetchStatsLeaderboardSeason,
+  });
+  const isFunStatsDataLoading = isMatchesLoading || isLeaderboardLoading;
   const outcomeTabCfg = useMemo(
     () => config.FUN_STATS?.outcomeGoalsTabs || {},
     []
@@ -205,42 +222,6 @@ export const FunStats = () => {
   }, [clutchTab, outcomeTabs]);
 
   const [activeSubTab, setActiveSubTab] = useState(getDefaultTab);
-
-  useEffect(() => {
-    if (!config.SUPABASE?.enabled) return;
-    Promise.all(
-      selectableSeasons.map((year) =>
-        (Number(year) >= 2026
-          ? fetchSeasonMatches(year).then((matches) => [year, matches])
-          : Promise.resolve([year, null]))
-          .catch(() => [year, null])
-      )
-    ).then((entries) => {
-      const next = {};
-      entries.forEach(([year, matches]) => {
-        if (Array.isArray(matches)) next[year] = matches;
-      });
-      setRemoteMatchesBySeason(next);
-    });
-  }, [selectableSeasons]);
-
-  useEffect(() => {
-    if (!(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard)) return;
-    Promise.all(
-      selectableSeasons.map((year) =>
-        (Number(year) >= 2026
-          ? fetchStatsLeaderboardSeason(year).then((rows) => [year, rows])
-          : Promise.resolve([year, null]))
-          .catch(() => [year, null])
-      )
-    ).then((entries) => {
-      const next = {};
-      entries.forEach(([year, rows]) => {
-        if (Array.isArray(rows)) next[year] = rows;
-      });
-      setRemoteLeaderboardBySeason(next);
-    });
-  }, [selectableSeasons]);
 
   const getSeasonMatches = useMemo(() => {
     return (year, requiresBackfill = true) => {
@@ -597,6 +578,14 @@ export const FunStats = () => {
 
   if (!config.FUN_STATS?.enabled) {
     return null;
+  }
+
+  if (isFunStatsDataLoading) {
+    return (
+      <div className="fun-stats">
+        <LoadingShell label="Loading fun stats..." minHeight={360} />
+      </div>
+    );
   }
 
   // Build tabs list based on enabled features
