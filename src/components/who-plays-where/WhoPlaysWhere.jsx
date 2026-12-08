@@ -1,7 +1,9 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
 import {
@@ -51,6 +53,10 @@ function buildConicGradient(posCounts) {
   return `conic-gradient(${parts.join(", ")})`;
 }
 
+const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+const fetchSeasonAsMatchesEnvelope = (season) =>
+  fetchSeasonMatches(season).then((rows) => ({ matches: rows }));
+
 export const WhoPlaysWhere = () => {
   const playerProfiles = usePlayerProfiles();
   const cfg = config.WHO_PLAYS_WHERE;
@@ -63,31 +69,18 @@ export const WhoPlaysWhere = () => {
       ? cfg.defaultSeason
       : availableSeasons[0];
   const [selectedSeason, setSelectedSeason] = useState(defaultSeason);
-  const [remoteBySeason, setRemoteBySeason] = useState({});
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState("all");
+  const { dataBySeason: remoteBySeason, isLoading: isSeasonDataLoading } = useRemoteSeasonResource({
+    seasons: availableSeasons,
+    isSeasonRemote,
+    fetcher: fetchSeasonAsMatchesEnvelope,
+  });
   const hasRemoteForSeason =
     selectedSeason === "all"
       ? availableSeasons.some((s) => Boolean(remoteBySeason[s]))
       : Boolean(remoteBySeason[selectedSeason]);
   const whoPlaysWhereSource = hasRemoteForSeason ? "supabase" : "json-fallback";
-
-  useEffect(() => {
-    if (!config.SUPABASE?.enabled) return;
-    Promise.all(
-      availableSeasons.map((season) =>
-        fetchSeasonMatches(season)
-          .then((rows) => [season, rows])
-          .catch(() => [season, null])
-      )
-    ).then((entries) => {
-      const next = {};
-      entries.forEach(([season, rows]) => {
-        if (Array.isArray(rows)) next[season] = { matches: rows };
-      });
-      setRemoteBySeason(next);
-    });
-  }, [availableSeasons]);
 
   const eligibleByLower = useMemo(
     () => buildEligibleProfileMap(playerProfiles, "who-plays-where"),
@@ -154,6 +147,14 @@ export const WhoPlaysWhere = () => {
   }, [playerRowsAll, search, tagFilter]);
 
   if (!cfg?.enabled) return null;
+
+  if (isSeasonDataLoading) {
+    return (
+      <div className="who-plays-where">
+        <LoadingShell label="Loading who-plays-where..." minHeight={360} />
+      </div>
+    );
+  }
 
   return (
     <div className="who-plays-where">
