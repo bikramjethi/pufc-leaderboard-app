@@ -2,7 +2,9 @@ import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
 import { getPlayerImage } from "../../utils/playerImages.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import "./HeadToHead.css";
 
 // Dynamically import all available match data files
@@ -16,6 +18,8 @@ Object.entries(matchDataModules).forEach(([path, module]) => {
     matchDataByYear[yearMatch[1]] = module.default;
   }
 });
+
+const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 
 // Get available seasons for the selector
 const getSelectableSeasons = () => {
@@ -277,26 +281,13 @@ export const HeadToHead = () => {
   const [selectedSeason, setSelectedSeason] = useState(defaultSeason);
   const [player1, setPlayer1] = useState("");
   const [player2, setPlayer2] = useState("");
-  const [remoteMatchesBySeason, setRemoteMatchesBySeason] = useState({});
+  const { dataBySeason: remoteMatchesBySeason, isLoading: isMatchesLoading } = useRemoteSeasonResource({
+    seasons: selectableSeasons,
+    isSeasonRemote,
+    fetcher: fetchSeasonMatches,
+  });
 
   const requiresBackfill = config.H2H?.requiresBackfill ?? true;
-
-  useEffect(() => {
-    if (!config.SUPABASE?.enabled) return;
-    Promise.all(
-      selectableSeasons.map((year) =>
-        fetchSeasonMatches(year)
-          .then((matches) => [year, matches])
-          .catch(() => [year, null])
-      )
-    ).then((entries) => {
-      const next = {};
-      entries.forEach(([year, matches]) => {
-        if (Array.isArray(matches)) next[year] = matches;
-      });
-      setRemoteMatchesBySeason(next);
-    });
-  }, [selectableSeasons]);
 
   const h2hMatches = useMemo(() => {
     const getMatches = (year) => {
@@ -401,6 +392,14 @@ export const HeadToHead = () => {
 
     return stats;
   }, [player1, player2, h2hMatches]);
+
+  if (isMatchesLoading) {
+    return (
+      <div className="head-to-head">
+        <LoadingShell label="Loading head-to-head data..." minHeight={360} />
+      </div>
+    );
+  }
 
   return (
     <div className="head-to-head">
