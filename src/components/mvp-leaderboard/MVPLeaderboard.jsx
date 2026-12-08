@@ -1,7 +1,9 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchStatsLeaderboardSeason } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import { 
   calculateMultiSeasonMVP, 
   MVP_WEIGHTS,
@@ -29,49 +31,22 @@ const getMVPSeasons = () => {
   return Object.keys(leaderboardDataByYear).sort((a, b) => b - a);
 };
 
+const isMvpSeasonRemote = (season) =>
+  Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard) &&
+  Number(season) >= 2026;
+
 export const MVPLeaderboard = () => {
-  const mvpSeasons = getMVPSeasons();
-  const [remoteLeaderboardBySeason, setRemoteLeaderboardBySeason] = useState({});
+  const mvpSeasons = useMemo(() => getMVPSeasons(), []);
+  const { dataBySeason: remoteLeaderboardBySeason, isLoading: isMvpDataLoading } = useRemoteSeasonResource({
+    seasons: mvpSeasons,
+    isSeasonRemote: isMvpSeasonRemote,
+    fetcher: fetchStatsLeaderboardSeason,
+  });
   
   // Season selector for MVP (uses config default)
   const [mvpSelectedSeason, setMvpSelectedSeason] = useState(
     config.MVP_LEADERBOARD?.defaultSeason || "all"
   );
-
-  useEffect(() => {
-    const supabaseEnabled =
-      config.SUPABASE?.enabled && config.SUPABASE?.readModules?.statsLeaderboard;
-    if (!supabaseEnabled) {
-      setRemoteLeaderboardBySeason({});
-      return;
-    }
-
-    const supabaseSeasons = mvpSeasons.filter((s) => Number(s) >= 2026);
-    if (!supabaseSeasons.length) {
-      setRemoteLeaderboardBySeason({});
-      return;
-    }
-
-    let isActive = true;
-    Promise.all(
-      supabaseSeasons.map((season) =>
-        fetchStatsLeaderboardSeason(season)
-          .then((rows) => [season, rows])
-          .catch(() => [season, null])
-      )
-    ).then((entries) => {
-      if (!isActive) return;
-      const next = {};
-      entries.forEach(([season, rows]) => {
-        if (Array.isArray(rows)) next[season] = rows;
-      });
-      setRemoteLeaderboardBySeason(next);
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, [mvpSeasons]);
 
   // ================== MVP INDEX (using leaderboard data with intelligent position weighting) ==================
   const mvpIndex = useMemo(() => {
@@ -205,6 +180,14 @@ export const MVPLeaderboard = () => {
 
   if (!config.MVP_LEADERBOARD?.enabled) {
     return null;
+  }
+
+  if (isMvpDataLoading) {
+    return (
+      <div className="fun-stats">
+        <LoadingShell label="Loading MVP leaderboard..." minHeight={360} />
+      </div>
+    );
   }
 
   if (!mvpIndex) {
