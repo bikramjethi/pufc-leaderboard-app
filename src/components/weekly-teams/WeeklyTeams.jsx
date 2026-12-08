@@ -4,6 +4,7 @@ import { fetchSeasonMatches } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
+import { hasRotatingGkPositionConflict } from "../../utils/rotatingGoalkeeper.js";
 import "./WeeklyTeams.css";
 
 // Import attendance data dynamically
@@ -189,10 +190,13 @@ export const WeeklyTeams = () => {
     }));
   }, [currentMatch]);
 
+  const hasGkConflict = hasRotatingGkPositionConflict(currentMatch);
+
   // Offsets (in %) for duplicate positions so players don't overlap
   const DUPLICATE_POSITION_OFFSET_Y = 8;
   const DUPLICATE_POSITION_OFFSET_X = 4;
 const STRIKER_DUPLICATE_OFFSET_Y = 10;
+const GK_CONFLICT_OFFSET_Y = 14;
 
   // Get base position for a player (no duplicate offset)
   const getPlayerPosition = (player, side) => {
@@ -422,7 +426,8 @@ const STRIKER_DUPLICATE_OFFSET_Y = 10;
                   });
                   const posIndex = {};
                   return (team.players || []).map((player, playerIdx) => {
-                    if (team.rotatingGoalie && (player.position || "").toUpperCase() === "GK") return null;
+                    const isGkConflict =
+                      team.rotatingGoalie && (player.position || "").toUpperCase() === "GK";
                     const basePosition = getPlayerPosition(player, team.side);
                     if (!basePosition) return null;
                     const pos = (player.position || "").toUpperCase();
@@ -430,7 +435,13 @@ const STRIKER_DUPLICATE_OFFSET_Y = 10;
                     posIndex[pos] = idx + 1;
                     const total = posCount[pos] || 1;
                     const { x: offsetX, y: offsetY } = getPositionOffset(pos, idx, total);
-                    const position = { ...basePosition, x: basePosition.x + offsetX, y: basePosition.y + offsetY };
+                    const position = {
+                      ...basePosition,
+                      x: basePosition.x + offsetX,
+                      // Nudge away from the rotating-GK placeholder, which sits at the
+                      // exact same coords, so a conflicted player isn't hidden under it.
+                      y: basePosition.y + offsetY + (isGkConflict ? GK_CONFLICT_OFFSET_Y : 0),
+                    };
                     const isOnLoan = player.groupStatus === "ONLOAN";
                     const isRotatedGoalie = !!player.rotatedGoalie;
                     const hasGoals = player.goals > 0;
@@ -440,17 +451,22 @@ const STRIKER_DUPLICATE_OFFSET_Y = 10;
                     return (
                       <div
                         key={`${team.color}-${player.name}-${playerIdx}`}
-                        className={`wt-player-marker ${getTeamColorClass(team.color)} ${isOnLoan ? "onloan" : ""} ${isRotatedGoalie ? "rotated-goalie" : ""}`}
+                        className={`wt-player-marker ${getTeamColorClass(team.color)} ${isOnLoan ? "onloan" : ""} ${isRotatedGoalie ? "rotated-goalie" : ""} ${isGkConflict ? "gk-conflict" : ""}`}
                         style={{
                           left: `${position.x}%`,
                           top: `${position.y}%`,
                         }}
-                        title={`${player.name} (${player.position || "?"})${isRotatedGoalie ? " – rotated in goal" : ""}`}
+                        title={`${player.name} (${player.position || "?"})${isRotatedGoalie ? " - rotated in goal" : ""}${isGkConflict ? " - marked GK while team uses a rotating keeper" : ""}`}
                       >
                         <div className="wt-player-circle">
                           <span className="wt-player-position">{player.position || "?"}</span>
                         </div>
                         <div className="wt-player-name-tag">{player.name}</div>
+                        {isGkConflict && (
+                          <span className="wt-stat-badge gk-conflict-badge" title="Marked GK while team uses a rotating keeper">
+                            GK?
+                          </span>
+                        )}
                         {isRotatedGoalie && (
                           <span className="wt-stat-badge rotated-gk-badge" title="Rotated as goalkeeper">
                             RG
@@ -487,6 +503,11 @@ const STRIKER_DUPLICATE_OFFSET_Y = 10;
                 <span className="legend-item">
                   <span className="legend-marker rotated-goalie-marker"></span> Rotated GK
                 </span>
+                {hasGkConflict && (
+                  <span className="legend-item">
+                    <span className="legend-badge gk-conflict">GK?</span> Marked GK on a rotating-keeper team
+                  </span>
+                )}
                 <span className="legend-item">
                   <span className="legend-icon">⚽</span> Goals
                 </span>
