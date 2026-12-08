@@ -318,6 +318,19 @@
   font-size: 0.55rem;
 }
 
+/* GK position conflict: team uses a rotating keeper but this player is
+   still saved with position GK -- a data-entry mistake, not a valid state. */
+.player-marker.gk-conflict .player-circle {
+  border: 2px dashed #f97316;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.stat-badge.gk-conflict-badge {
+  background: linear-gradient(135deg, #f97316 0%, #c2410c 100%);
+  color: #fff;
+  font-size: 0.55rem;
+}
+
 /* Team colors for player markers */
 .player-marker.team-red .player-circle {
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
@@ -440,6 +453,11 @@
 
 .legend-badge.og {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #fff;
+}
+
+.legend-badge.gk-conflict {
+  background: linear-gradient(135deg, #f97316 0%, #c2410c 100%);
   color: #fff;
 }
 

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { hasRotatingGkPositionConflict } from "../../utils/rotatingGoalkeeper.js";
 import "./FieldViewModal.css";
 
 // Position coordinates on a football field (percentage-based)
@@ -32,6 +33,7 @@ const POSITION_COORDS = {
 const DUPLICATE_POSITION_OFFSET_Y = 8;
 const DUPLICATE_POSITION_OFFSET_X = 4;
 const STRIKER_DUPLICATE_OFFSET_Y = 10;
+const GK_CONFLICT_OFFSET_Y = 14;
 
 // Get team color class
 const getTeamColorClass = (teamColor) => {
@@ -69,6 +71,8 @@ export const FieldViewModal = ({ match, onClose }) => {
       rotatingGoalie: index === 0 ? team1Rotating : team2Rotating,
     }));
   }, [match]);
+
+  const hasGkConflict = hasRotatingGkPositionConflict(match);
 
   // Get base position for a player (no duplicate offset)
   const getPlayerPosition = (player, side) => {
@@ -178,7 +182,8 @@ export const FieldViewModal = ({ match, onClose }) => {
             });
             const posIndex = {};
             return (team.players || []).map((player, playerIdx) => {
-              if (team.rotatingGoalie && (player.position || "").toUpperCase() === "GK") return null;
+              const isGkConflict =
+                team.rotatingGoalie && (player.position || "").toUpperCase() === "GK";
               const basePosition = getPlayerPosition(player, team.side);
               if (!basePosition) return null;
               const pos = (player.position || "").toUpperCase();
@@ -186,7 +191,13 @@ export const FieldViewModal = ({ match, onClose }) => {
               posIndex[pos] = idx + 1;
               const total = posCount[pos] || 1;
               const { x: offsetX, y: offsetY } = getPositionOffset(pos, idx, total);
-              const position = { ...basePosition, x: basePosition.x + offsetX, y: basePosition.y + offsetY };
+              const position = {
+                ...basePosition,
+                x: basePosition.x + offsetX,
+                // Nudge away from the rotating-GK placeholder, which sits at the
+                // exact same coords, so a conflicted player isn't hidden under it.
+                y: basePosition.y + offsetY + (isGkConflict ? GK_CONFLICT_OFFSET_Y : 0),
+              };
               const isOnLoan = player.groupStatus === "ONLOAN";
               const isRotatedGoalie = !!player.rotatedGoalie;
               const hasGoals = player.goals > 0;
@@ -196,12 +207,12 @@ export const FieldViewModal = ({ match, onClose }) => {
               return (
                 <div
                   key={`${team.color}-${player.name}-${playerIdx}`}
-                  className={`player-marker ${getTeamColorClass(team.color)} ${isOnLoan ? "onloan" : ""} ${isRotatedGoalie ? "rotated-goalie" : ""}`}
+                  className={`player-marker ${getTeamColorClass(team.color)} ${isOnLoan ? "onloan" : ""} ${isRotatedGoalie ? "rotated-goalie" : ""} ${isGkConflict ? "gk-conflict" : ""}`}
                   style={{
                     left: `${position.x}%`,
                     top: `${position.y}%`,
                   }}
-                  title={`${player.name} (${player.position || "?"})${isRotatedGoalie ? " – rotated in goal" : ""}`}
+                  title={`${player.name} (${player.position || "?"})${isRotatedGoalie ? " - rotated in goal" : ""}${isGkConflict ? " - marked GK while team uses a rotating keeper" : ""}`}
                 >
                   {/* Player circle */}
                   <div className="player-circle">
@@ -209,6 +220,12 @@ export const FieldViewModal = ({ match, onClose }) => {
                   </div>
                   {/* Player name */}
                   <div className="player-name-tag">{player.name}</div>
+                  {/* GK position conflict badge (rotating GK team, but player kept as GK) */}
+                  {isGkConflict && (
+                    <span className="stat-badge gk-conflict-badge" title="Marked GK while team uses a rotating keeper">
+                      GK?
+                    </span>
+                  )}
                   {/* Rotated GK badge */}
                   {isRotatedGoalie && (
                     <span className="stat-badge rotated-gk-badge" title="Rotated as goalkeeper">
@@ -247,6 +264,11 @@ export const FieldViewModal = ({ match, onClose }) => {
           <span className="legend-item">
             <span className="legend-marker rotated-goalie-legend"></span> Rotated GK
           </span>
+          {hasGkConflict && (
+            <span className="legend-item">
+              <span className="legend-badge gk-conflict">GK?</span> Marked GK on a rotating-keeper team
+            </span>
+          )}
           <span className="legend-item">
             <span className="legend-icon">⚽</span> Goals
           </span>
