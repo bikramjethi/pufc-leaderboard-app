@@ -1,8 +1,10 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { config } from "../../leaderboard-config.js";
 import { getPlayerImage } from "../../utils/playerImages.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import "./DefendersCorner.css";
 
 // Dynamically import all available match data files
@@ -80,30 +82,19 @@ const isTrackablePlayer = (name) => {
   return true;
 };
 
+const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+
 export const DefendersCorner = () => {
   const trackerSeasons = useMemo(() => getTrackerSeasons(), []);
   const minMatches = config.DEFENDERS_CORNER?.minMatches || 5;
   
   const [selectedSeason, setSelectedSeason] = useState(config.DEFENDERS_CORNER?.defaultSeason || "all");
   const [activeTab, setActiveTab] = useState("least-conceded");
-  const [remoteMatchesBySeason, setRemoteMatchesBySeason] = useState({});
-
-  useEffect(() => {
-    if (!config.SUPABASE?.enabled) return;
-    Promise.all(
-      trackerSeasons.map((year) =>
-        fetchSeasonMatches(year)
-          .then((matches) => [year, matches])
-          .catch(() => [year, null])
-      )
-    ).then((entries) => {
-      const next = {};
-      entries.forEach(([year, matches]) => {
-        if (Array.isArray(matches)) next[year] = matches;
-      });
-      setRemoteMatchesBySeason(next);
-    });
-  }, [trackerSeasons]);
+  const { dataBySeason: remoteMatchesBySeason, isLoading: isMatchesLoading } = useRemoteSeasonResource({
+    seasons: trackerSeasons,
+    isSeasonRemote,
+    fetcher: fetchSeasonMatches,
+  });
 
   // ==================== ALL STATS FROM TRACKER DATA ====================
   // Now using per-match positions from attendance data for all calculations
@@ -335,6 +326,14 @@ export const DefendersCorner = () => {
       ? trackerSeasons.some((y) => Array.isArray(remoteMatchesBySeason[y]))
       : Array.isArray(remoteMatchesBySeason[selectedSeason]);
   const defendersSource = hasRemoteForDefenderSeason ? "supabase" : "json-fallback";
+
+  if (isMatchesLoading) {
+    return (
+      <div className="defenders-corner">
+        <LoadingShell label="Loading defenders corner..." minHeight={360} />
+      </div>
+    );
+  }
 
   return (
     <div className="defenders-corner">
