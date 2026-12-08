@@ -17,7 +17,9 @@ import {
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
 import { fetchAllTimeLeaderboardSource, leaderboardData } from "../../utils/get-data.js";
+import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import {
   buildAllTimeTopScorersBarData,
   buildScorersChartData,
@@ -248,6 +250,10 @@ function PlayerLegend({ topPlayers, hiddenPlayers, onToggle, onShowAll }) {
   );
 }
 
+const isScorersSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+const fetchScorersSeasonEnvelope = (season) =>
+  fetchSeasonMatches(season).then((rows) => ({ matches: rows }));
+
 export function ScorersChart() {
   const chartCfg = config.SCORERS_CHART || {};
   const topN = chartCfg.topN ?? 10;
@@ -273,11 +279,15 @@ export function ScorersChart() {
     [chartCfg.chartViews, chartCfg.defaultChartView]
   );
   const [lineView, setLineView] = useState(defaultChartView);
-  const [remoteSeasonMatchData, setRemoteSeasonMatchData] = useState({});
   const allTimeSeasons = useMemo(
     () => (config.STATS_LEADERBOARD?.seasons || ["2024", "2025", "2026"]).map(String),
     []
   );
+  const { dataBySeason: remoteSeasonMatchData, isLoading: isScopedMatchesLoading } = useRemoteSeasonResource({
+    seasons: configuredSeasons,
+    isSeasonRemote: isScorersSeasonRemote,
+    fetcher: fetchScorersSeasonEnvelope,
+  });
   const [allTimeLeaderboardBySeason, setAllTimeLeaderboardBySeason] = useState(null);
   const [allTimeSourceMap, setAllTimeSourceMap] = useState({});
 
@@ -299,24 +309,6 @@ export function ScorersChart() {
       setScope(latest);
     }
   }, [scope, configuredSeasons]);
-
-  useEffect(() => {
-    if (!config.SUPABASE?.enabled) return;
-    Promise.all(
-      configuredSeasons.map((season) =>
-        (Number(season) >= 2026
-          ? fetchSeasonMatches(season).then((rows) => [season, { matches: rows }])
-          : Promise.resolve([season, null]))
-          .catch(() => [season, null])
-      )
-    ).then((entries) => {
-      const next = {};
-      entries.forEach(([season, payload]) => {
-        if (payload) next[season] = payload;
-      });
-      setRemoteSeasonMatchData(next);
-    });
-  }, [configuredSeasons]);
 
   useEffect(() => {
     fetchAllTimeLeaderboardSource(allTimeSeasons)
@@ -437,6 +429,20 @@ export function ScorersChart() {
     });
     return opts;
   }, [configuredSeasons]);
+
+  const isCurrentScopeLoading = isAllTime
+    ? allTimeLeaderboardBySeason === null
+    : usesLeaderboardBar
+      ? false
+      : isScopedMatchesLoading;
+
+  if (isCurrentScopeLoading) {
+    return (
+      <div className="scorers-chart">
+        <LoadingShell label="Loading scorers chart..." minHeight={360} />
+      </div>
+    );
+  }
 
   if (isBarChartView) {
     if (!seasonBarView?.barData?.length) {
