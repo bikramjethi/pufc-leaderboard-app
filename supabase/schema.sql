@@ -553,3 +553,79 @@ begin
 end;
 $$;
 
+-- Fold two player-name spellings for the same real person into one canonical name
+-- (e.g. a nickname someone typed into Match Entry once: "Aditya(Swastik Bro)" -> "Aditya").
+--
+-- Renames the name on every match appearance (inside weekly_tracker_matches.attendance),
+-- folds the duplicate row in public.players into the canonical one (keeping the
+-- canonical row's metadata if both already exist, or just renaming it if only
+-- old_name had a profile), then recomputes every leaderboard derived from matches
+-- for each season actually touched. Safe to call with an old_name that doesn't
+-- appear anywhere -- it's just a no-op (0 matches updated).
+--
+-- Usage: select public.merge_player_name('Aditya(Swastik Bro)', 'Aditya');
+create or replace function public.merge_player_name(old_name text, new_name text)
+returns jsonb
+language plpgsql
+security definer
+as $$
+declare
+  affected_season int;
+  affected_seasons int[] := '{}';
+begin
+  if old_name is null or trim(old_name) = '' or new_name is null or trim(new_name) = '' then
+    raise exception 'Both old_name and new_name are required';
+  end if;
+  if old_name = new_name then
+    raise exception 'old_name and new_name must differ';
+  end if;
+
+  with touched as (
+    update public.weekly_tracker_matches
+    set attendance = (
+          select jsonb_object_agg(
+            team_color,
+            (
+              select jsonb_agg(
+                case
+                  when player->>'name' = old_name
+                    then jsonb_set(player, '{name}', to_jsonb(new_name))
+                  else player
+                end
+              )
+              from jsonb_array_elements(team_players) as player
+            )
+          )
+          from jsonb_each(attendance) as t(team_color, team_players)
+        ),
+        updated_at = now()
+    where exists (
+      select 1
+      from jsonb_each(attendance) as t(team_color, team_players)
+      cross join lateral jsonb_array_elements(t.team_players) as player
+      where player->>'name' = old_name
+    )
+    returning season_year
+  )
+  select coalesce(array_agg(distinct season_year), '{}') into affected_seasons from touched;
+
+  if exists (select 1 from public.players where player_name = new_name) then
+    delete from public.players where player_name = old_name;
+  else
+    update public.players set player_name = new_name, updated_at = now()
+    where player_name = old_name;
+  end if;
+
+  foreach affected_season in array affected_seasons loop
+    perform public.refresh_season_stats(affected_season);
+  end loop;
+
+  return jsonb_build_object(
+    'ok', true,
+    'oldName', old_name,
+    'newName', new_name,
+    'seasonsTouched', affected_seasons
+  );
+end;
+$$;
+
