@@ -4,6 +4,7 @@ import { config } from "../../leaderboard-config.js";
 import { FieldViewModal } from "../field-view-modal";
 import { fetchWeeklyTrackerSeason } from "../../services/supabase/data";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 
 const matchDataByYear = {
   2026: matchData2026,
@@ -200,6 +201,9 @@ export const WeeklyTracker = () => {
   const [showFieldViewModal, setShowFieldViewModal] = useState(false);
   const [remoteMatchData, setRemoteMatchData] = useState(null);
   const [remoteError, setRemoteError] = useState("");
+  const [isTrackerDataLoading, setIsTrackerDataLoading] = useState(() =>
+    Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker)
+  );
   const [snapshotPlayer, setSnapshotPlayer] = useState(null);
   const [snapshotTab, setSnapshotTab] = useState("overall");
   const [snapshotPerfMode, setSnapshotPerfMode] = useState(false);
@@ -232,16 +236,20 @@ export const WeeklyTracker = () => {
     if (!(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker)) {
       setRemoteMatchData(null);
       setRemoteError("");
+      setIsTrackerDataLoading(false);
       return;
     }
+    setIsTrackerDataLoading(true);
     fetchWeeklyTrackerSeason(trackerYear)
       .then((data) => {
         setRemoteMatchData(data);
         setRemoteError("");
+        setIsTrackerDataLoading(false);
       })
       .catch((e) => {
         setRemoteMatchData(null);
         setRemoteError(e?.message || "Failed to load tracker data from Supabase.");
+        setIsTrackerDataLoading(false);
       });
   }, [trackerYear]);
 
@@ -514,6 +522,14 @@ export const WeeklyTracker = () => {
 
   if (!config.ATTENDANCE?.TRACKER?.enabled) {
     return null;
+  }
+
+  if (isTrackerDataLoading) {
+    return (
+      <div className="attendance">
+        <LoadingShell label="Loading weekly tracker..." minHeight={420} rows={6} />
+      </div>
+    );
   }
 
   return (
