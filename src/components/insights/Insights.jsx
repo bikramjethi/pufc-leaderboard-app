@@ -18,6 +18,7 @@ import {
   fetchWeeklyTrackerSeason,
 } from "../../services/supabase/data";
 import { getPlayerProfiles } from "../../services/playerProfilesStore";
+import { LoadingShell } from "../loading-shell/LoadingShell";
 import { mergeStatsLeaderboardColumnConfig } from "../../utils/stats-leaderboard-columns.js";
 
 const triviaByYear = {
@@ -679,6 +680,10 @@ export const Insights = () => {
     attendance: null,
     tracker: null,
   });
+  const [isSeasonDataLoading, setIsSeasonDataLoading] = useState(() => {
+    const seasonNum = Number(defaultSeason);
+    return Boolean(config.SUPABASE?.enabled) && Number.isFinite(seasonNum) && seasonNum >= 2026;
+  });
 
   useEffect(() => {
     let isActive = true;
@@ -687,11 +692,13 @@ export const Insights = () => {
 
     if (!isSupabaseSeason || !config.SUPABASE?.enabled) {
       setRemoteSeasonData({ leaderboard: null, attendance: null, tracker: null });
+      setIsSeasonDataLoading(false);
       return () => {
         isActive = false;
       };
     }
 
+    setIsSeasonDataLoading(true);
     const load = async () => {
       const [
         leaderboardFromDb,
@@ -716,6 +723,7 @@ export const Insights = () => {
         attendance: attendanceFromDb,
         tracker: trackerFromDb,
       });
+      setIsSeasonDataLoading(false);
     };
 
     load();
@@ -910,6 +918,14 @@ export const Insights = () => {
   const triviaData = useMemo(() => {
     return triviaByYear[selectedSeason] || [];
   }, [selectedSeason]);
+
+  if (isSeasonDataLoading) {
+    return (
+      <div className="insights">
+        <LoadingShell label="Loading insights..." minHeight={360} />
+      </div>
+    );
+  }
 
   if (!overallInsights) {
     return (
