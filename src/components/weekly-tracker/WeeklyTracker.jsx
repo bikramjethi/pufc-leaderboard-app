@@ -5,6 +5,7 @@ import { FieldViewModal } from "../field-view-modal";
 import { fetchWeeklyTrackerSeason } from "../../services/supabase/data";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
+import { hasRotatingGkPositionConflict } from "../../utils/rotatingGoalkeeper.js";
 
 const matchDataByYear = {
   2026: matchData2026,
@@ -422,6 +423,9 @@ export const WeeklyTracker = () => {
     if (parseInt(trackerYear) >= 2026 && match.isFullHouse) {
       classes += " match-fullhouse";
     }
+    if (hasRotatingGkPositionConflict(match)) {
+      classes += " match-gk-conflict";
+    }
     return classes;
   };
 
@@ -706,6 +710,14 @@ export const WeeklyTracker = () => {
                               title={match.matchNotes.trim()}
                             >
                               note
+                            </span>
+                          ) : null}
+                          {hasRotatingGkPositionConflict(match) ? (
+                            <span
+                              className="match-gk-conflict-badge"
+                              title="A player is still marked GK for a team using a rotating keeper -- check Match Entry."
+                            >
+                              GK?
                             </span>
                           ) : null}
                           {/* {isFullHouse && <span className="fullhouse-badge">{"\u{1F3E0}"}</span>} */}

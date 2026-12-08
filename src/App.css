@@ -2421,6 +2421,24 @@ th.match-col.match-tournament {
   cursor: help;
 }
 
+/* Rotating-GK position conflict: a player is still saved with position GK
+   on a team whose rotatingGoalie flag is set -- a Match Entry mistake, not
+   a valid lineup. Flag the whole match header so it's easy to spot and fix. */
+.match-gk-conflict-badge {
+  font-size: 0.55rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fdba74;
+  background: rgba(249, 115, 22, 0.18);
+  border: 1px solid rgba(249, 115, 22, 0.5);
+  border-radius: 999px;
+  padding: 0.05rem 0.4rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: help;
+}
+
 /* Full House Match Styling (Celebratory) - Only for 2026+ */
 /* Header cells need OPAQUE background to prevent content showing through on scroll */
 th.match-col.match-fullhouse {
@@ -2440,6 +2458,16 @@ th.match-col.match-fullhouse {
 /* Cell styling - subtle green left border (doesn't conflict with yellow On Loan border) */
 td.match-cell.fullhouse-match {
   box-shadow: inset 3px 0 0 #22c55e;
+}
+
+/* GK position conflict wins the header background over fullhouse/tournament
+   decorative states -- it's a data-entry mistake worth flagging above all. */
+th.match-col.match-gk-conflict {
+  background: #4a2a12 !important;
+}
+
+.match-col.match-gk-conflict .match-header {
+  border-bottom: 2px solid #f97316;
 }
 
 /* Combined On Loan + Full House - show both indicators */
