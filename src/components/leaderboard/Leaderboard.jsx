@@ -396,9 +396,13 @@ export const Leaderboard = ({
     return new Set(columns.map((c) => c.key));
   }, [columns]);
 
-  // Calculate top 3 values per column (capped at 3 highlights max)
+  // Calculate top 3 values per column (capped at 3 highlights max).
+  // While the low matches-played separator is active only players above it compete, so a
+  // 2-match player with a 100% win rate or zero losses cannot take a gold/silver/bronze.
   const topValues = useMemo(() => {
-    const playersForTopValues = playersWithPct;
+    const playersForTopValues = lowMatchesSeparator
+      ? playersWithPct.filter((p) => !isLowMatchesPlayer(p, lowMatchesSeparator.maxMatchesPlayed))
+      : playersWithPct;
 
     // Higher is better for these stats
     const higherIsBetter = ["matches", "wins", "draws", "winPct", "cleanSheets", "goals", "hatTricks", "ownGoals"].filter(
@@ -482,7 +486,7 @@ export const Leaderboard = ({
     });
     
     return tops;
-  }, [playersWithPct, visibleStatKeys]);
+  }, [playersWithPct, visibleStatKeys, lowMatchesSeparator]);
 
   const getSortIndicator = (key) => {
     if (sortKey !== key) return <span className="sort-indicator">⇅</span>;
@@ -496,14 +500,16 @@ export const Leaderboard = ({
   // Rank, optional compare checkbox, then the visible stat columns.
   const tableColumnCount = columns.length + 1 + (config.ENABLE_COMPARISON ? 1 : 0);
 
-  const renderPlayerRow = (player, index) => (
+  // Rows below the separator get no highlights: a value that merely equals a top value
+  // above the separator is not a top value for them.
+  const renderPlayerRow = (player, index, isLowMatchesRow = false) => (
     <Row
       key={player.id}
       player={player}
       rank={index + 1}
       columns={columns}
       positionRoleByPlayer={positionRoleByPlayer}
-      topValues={topValues}
+      topValues={isLowMatchesRow ? null : topValues}
       showHighlight={config.ENABLE_MAX_HIGHLIGHT}
       showCheckbox={config.ENABLE_COMPARISON}
       showPlayerModal={config.ENABLE_PLAYER_MODAL}
@@ -693,7 +699,7 @@ export const Leaderboard = ({
                 </th>
               </tr>
               {lowMatchesPlayers.map((player, index) =>
-                renderPlayerRow(player, qualifiedPlayers.length + index)
+                renderPlayerRow(player, qualifiedPlayers.length + index, true)
               )}
             </tbody>
           )}
