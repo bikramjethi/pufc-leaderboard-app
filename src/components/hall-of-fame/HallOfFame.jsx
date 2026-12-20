@@ -1,8 +1,15 @@
 import { useMemo } from "react";
 import { config } from "../../leaderboard-config.js";
 import { getPlayerImage } from "../../utils/playerImages.js";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 import hallOfFameData from "./hall-of-fame.json";
 import "./HallOfFame.css";
+
+const HofCardShell = ({ name, children }) => {
+  const isMe = useIsMember(name);
+  return <div className={`hof-card${isMe ? " member-row-highlight" : ""}`}>{children}</div>;
+};
 
 export const HallOfFame = () => {
   if (!config.HALL_OF_FAME?.enabled) {
@@ -35,7 +42,7 @@ export const HallOfFame = () => {
       ) : (
         <div className="hof-grid">
           {sortedPlayers.map((player, index) => (
-            <div key={`${player.name}-${player.inductionYear}`} className="hof-card">
+            <HofCardShell key={`${player.name}-${player.inductionYear}`} name={player.name}>
               {/* Card Header with Image */}
               <div className="hof-card-header">
                 <div className="hof-card-image-container">
@@ -54,7 +61,9 @@ export const HallOfFame = () => {
 
               {/* Card Content */}
               <div className="hof-card-content">
-                <h3 className="hof-card-name">{player.name}</h3>
+                <h3 className="hof-card-name">
+                  <MemberName name={player.name}>{player.name}</MemberName>
+                </h3>
                 
                 {player.position && (
                   <div className="hof-card-position">
@@ -83,7 +92,7 @@ export const HallOfFame = () => {
                   </div>
                 )}
               </div>
-            </div>
+            </HofCardShell>
           ))}
         </div>
       )}
