@@ -4,7 +4,8 @@ import { fetchSeasonMatches } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
-import { getDisplayName } from "../../utils/playerDisplayName.js";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 import {
   collectOutstandingScoringPerformances,
   formatScorelineShort,
@@ -13,6 +14,26 @@ import {
 import "./OutstandingScoring.css";
 
 const DEFAULT_SEASONS = ["2024", "2025", "2026"];
+
+const OspCard = ({ name, count, onOpen }) => {
+  const isMe = useIsMember(name);
+  return (
+    <button
+      type="button"
+      className={`osp-card${isMe ? " member-row-highlight" : ""}`}
+      onClick={onOpen}
+    >
+      <span className="osp-card-name">
+        <MemberName name={name} />
+      </span>
+      <span className="osp-card-count">
+        <span className="osp-card-count-num">{count}</span>
+        <span className="osp-card-count-lbl">{count === 1 ? "game" : "games"}</span>
+      </span>
+      <span className="osp-card-hint">View matches →</span>
+    </button>
+  );
+};
 
 const isSeasonRemote = (season) =>
   Boolean(config.SUPABASE?.enabled && config.SUPABASE?.readModules?.weeklyTracker) &&
@@ -176,20 +197,11 @@ export const OutstandingScoring = () => {
         <ul className="osp-grid">
           {rows.map(({ name, count, performances }) => (
             <li key={name}>
-              <button
-                type="button"
-                className="osp-card"
-                onClick={() => setModalPlayer({ name, performances })}
-              >
-                <span className="osp-card-name">{getDisplayName(name)}</span>
-                <span className="osp-card-count">
-                  <span className="osp-card-count-num">{count}</span>
-                  <span className="osp-card-count-lbl">
-                    {count === 1 ? "game" : "games"}
-                  </span>
-                </span>
-                <span className="osp-card-hint">View matches →</span>
-              </button>
+              <OspCard
+                name={name}
+                count={count}
+                onOpen={() => setModalPlayer({ name, performances })}
+              />
             </li>
           ))}
         </ul>
@@ -210,7 +222,7 @@ export const OutstandingScoring = () => {
             <div className="osp-modal-head">
               <div>
                 <h2 id="osp-modal-title" className="osp-modal-title">
-                  {getDisplayName(modalPlayer.name)}
+                  <MemberName name={modalPlayer.name} />
                 </h2>
                 <p className="osp-modal-sub">
                   {modalPlayer.performances.length}{" "}
