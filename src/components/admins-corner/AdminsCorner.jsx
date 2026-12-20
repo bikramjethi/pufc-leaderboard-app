@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { MatchEntry } from "../match-entry";
-import { getCurrentSession, signInWithPassword, signOut } from "../../services/supabase/auth";
+import { signInWithPassword, signOut } from "../../services/supabase/auth";
+import { useAuthRole } from "../../hooks/useAuthRole";
+import { isStaffRole } from "../../utils/auth-roles.js";
 import { fetchAppConfig, upsertAppConfig } from "../../services/supabase/data";
 import { config, applyRemoteConfigOverride } from "../../leaderboard-config";
 import { writeCachedConfig } from "../../services/remoteConfig";
@@ -35,7 +37,8 @@ const mergeDeep = (target, source) => {
 
 
 export const AdminsCorner = () => {
-  const [session, setSession] = useState(null);
+  const { session, role, status } = useAuthRole();
+  const hasStaffAccess = status === "ready" && isStaffRole(role);
   const [activeTab, setActiveTab] = useState("match-entry");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -48,18 +51,22 @@ export const AdminsCorner = () => {
     isAdminViewOverrideEnabled()
   );
 
+  // A signed-in user without staff access must not keep "show all tabs" switched on.
   useEffect(() => {
-    getCurrentSession()
-      .then((s) => setSession(s))
-      .catch(() => setSession(null));
-  }, []);
+    if (status === "ready" || status === "error") {
+      if (!hasStaffAccess) {
+        setAdminViewOverride(false);
+        setAdminViewOverrideEnabled(false);
+      }
+    }
+  }, [status, hasStaffAccess]);
 
   const handleSignIn = async () => {
     setAuthLoading(true);
     setAuthError("");
     try {
-      const data = await signInWithPassword({ email: authEmail.trim(), password: authPassword });
-      setSession(data.session || null);
+      // The session and role are picked up by useAuthRole through the auth state change.
+      await signInWithPassword({ email: authEmail.trim(), password: authPassword });
       setAuthPassword("");
     } catch (e) {
       setAuthError(e?.message || "Failed to sign in");
@@ -73,7 +80,6 @@ export const AdminsCorner = () => {
       setAdminViewOverride(false);
       setAdminViewOverrideEnabled(false);
       await signOut();
-      setSession(null);
       setAuthError("");
     } catch (e) {
       setAuthError(e?.message || "Failed to sign out");
@@ -110,6 +116,19 @@ export const AdminsCorner = () => {
       setBackfillRunning(false);
     }
   };
+
+  if (status === "loading") {
+    return (
+      <div className="attendance admins-corner">
+        <div className="attendance-no-data admin-auth-shell">
+          <div className="admin-auth-card">
+            <h3>Admins Corner</h3>
+            <p>Checking access...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!session) {
     const canSubmit = !authLoading && authEmail.trim() && authPassword;
@@ -154,6 +173,28 @@ export const AdminsCorner = () => {
           </div>
           <div className="admin-auth-help">
             Use your Supabase admin account credentials.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Fail closed: a missing role, or a role lookup that failed, never reaches the admin tools.
+  if (!hasStaffAccess) {
+    return (
+      <div className="attendance admins-corner">
+        <div className="attendance-no-data admin-auth-shell">
+          <div className="admin-auth-card">
+            <h3>Admins Corner</h3>
+            {status === "error" ? (
+              <p>Could not verify your access. Try again later.</p>
+            ) : (
+              <p>Your account does not have access to the admin tools.</p>
+            )}
+            {authError ? <div className="error-message">{authError}</div> : null}
+            <button className="btn btn-secondary admin-auth-submit" onClick={handleSignOut}>
+              Sign out
+            </button>
           </div>
         </div>
       </div>
