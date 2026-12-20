@@ -5430,3 +5430,18 @@ button.header-auth-greeting--link:focus-visible {
   font-size: 0.9rem;
   color: var(--text-muted);
 }
+
+/* The logged-in member's own name / row, wherever players are listed */
+.member-name-highlight {
+  padding: 0.05em 0.4em;
+  font-weight: 800;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border-radius: 0.4em;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 25%, transparent);
+}
+
+.member-row-highlight {
+  background: linear-gradient(90deg, var(--accent-glow) 0%, transparent 100%);
+  box-shadow: inset 3px 0 0 var(--gold);
+}

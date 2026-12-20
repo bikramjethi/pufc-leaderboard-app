@@ -36,6 +36,7 @@ import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
 import { LoginModal, WelcomeToast } from "./components/login";
+import { MemberContext } from "./context/member-context.js";
 import { MemberCard } from "./components/member-card";
 import { findMemberPlayer } from "./utils/member-match.js";
 import { isSupabaseConfigured } from "./lib/supabaseClient";
@@ -322,6 +323,7 @@ function App() {
   };
 
   return (
+    <MemberContext.Provider value={memberName}>
     <div className={`app ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       {/* Sidebar Navigation - Desktop */}
       <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
@@ -610,6 +612,7 @@ function App() {
       )}
       {welcomeName && <WelcomeToast name={welcomeName} onDone={clearWelcome} />}
     </div>
+    </MemberContext.Provider>
   );
 }
 
