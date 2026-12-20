@@ -1,4 +1,5 @@
 import { getPlayerImage } from "../../utils/playerImages";
+import { getPlayerPhotoUrl } from "../../services/supabase/data";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PROFILE_FIELDS, profileFilledCount } from "../../utils/member-profile.js";
 import { MemberName } from "../member-highlight";
@@ -29,12 +30,14 @@ const DetailList = ({ fields, profile }) => (
 /**
  * One player's card: photo, name, the optional profile details when filled in, and (when given)
  * the season stats. `profile` uses the form shape (rowToProfile); `stats` is { goals, matches }.
+ * `photo` ({ path, version }) is an uploaded profile photo; without one the default picture shows.
  * `badges` come from buildPlayerBadges and show even when the profile is empty.
  * `expanded` opens the "More about ..." section by default.
  */
 export const PlayerProfileCard = ({
   name,
   profile,
+  photo = null,
   stats = null,
   isMe = false,
   expanded = false,
@@ -47,7 +50,7 @@ export const PlayerProfileCard = ({
   return (
     <article className={`profile-card${isMe ? " is-me" : ""}`}>
       <div className="profile-card__photo">
-        <img src={getPlayerImage(name)} alt={name} loading="lazy" />
+        <img src={getPlayerPhotoUrl(photo) || getPlayerImage(name)} alt={name} loading="lazy" />
         {profile?.shirtNumber ? <span className="profile-card__number">#{profile.shirtNumber}</span> : null}
         {isMe ? <span className="profile-card__you">YOU</span> : null}
       </div>

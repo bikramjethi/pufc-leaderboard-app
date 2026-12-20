@@ -89,6 +89,7 @@ export const PlayerCards = ({
               key={card.name}
               name={card.name}
               profile={card.profile}
+              photo={card.photo}
               stats={card.stats}
               isMe={card.isMe}
               badges={badgesFor(badgesByPlayer, card.name)}

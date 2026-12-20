@@ -4,6 +4,7 @@ import { fetchMemberProfiles, fetchMyMemberProfile, saveMemberProfile } from "..
 import {
   EMPTY_PROFILE,
   PROFILE_FIELDS,
+  photoFromRow,
   PROFILE_SECTIONS,
   profileFilledCount,
   profileToRow,
@@ -15,6 +16,8 @@ import { usePlayerBadges } from "../../hooks/usePlayerBadges.js";
 import { badgesFor } from "../../utils/player-badges.js";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PlayerProfileCard } from "../player-cards/PlayerProfileCard.jsx";
+import { PhotoUpload } from "./PhotoUpload.jsx";
+import { PrivateDetails } from "./PrivateDetails.jsx";
 import "./MyProfile.css";
 
 /**
@@ -29,6 +32,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [photo, setPhoto] = useState(null); // { path, version } of the uploaded photo, if any
   // Everyone's saved profiles, only to work out the badges that depend on them.
   const [allProfileRows, setAllProfileRows] = useState(null);
   const badgesByPlayer = usePlayerBadges({ seasonDataMap, profileRows: allProfileRows });
@@ -60,6 +64,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
         const loaded = rowToProfile(row);
         setProfile(loaded);
         setSaved(loaded);
+        setPhoto(photoFromRow(row));
         setIdentity(me);
       } catch (e) {
         if (!cancelled) setLoadError(e?.message || "Could not load your profile.");
@@ -130,6 +135,13 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
       </header>
 
       <div className="my-profile__layout">
+        <div className="my-profile__main">
+        <PhotoUpload
+          playerId={identity.playerId}
+          playerName={identity.playerName ?? ""}
+          photo={photo}
+          onChange={setPhoto}
+        />
         <form className="my-profile__form" onSubmit={handleSave}>
           {PROFILE_SECTIONS.map((section) => (
             <Fragment key={section.id}>
@@ -195,10 +207,15 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
             <span className="my-profile__hint">{profileFilledCount(profile)} of {PROFILE_FIELDS.length} filled</span>
           </div>
         </form>
+        <PrivateDetails playerId={identity.playerId} />
+        </div>
 
         <div className="my-profile__preview">
           <h3 className="modal-section-title">Your card</h3>
-          <PlayerProfileCard name={identity.playerName ?? ""} profile={profile}
+          <PlayerProfileCard
+            name={identity.playerName ?? ""}
+            profile={profile}
+            photo={photo}
             isMe
             expanded
             badges={badgesFor(badgesByPlayer, identity.playerName)}

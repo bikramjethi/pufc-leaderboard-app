@@ -21,6 +21,49 @@
   margin-top: 1.25rem;
 }
 
+.my-profile__main {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.my-profile__photo,
+.my-profile__private {
+  display: flex;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+}
+
+.my-profile__private {
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.my-profile__private h3,
+.my-profile__photo h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.my-profile__photo-img {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+}
+
+.my-profile__photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
 .my-profile__form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
