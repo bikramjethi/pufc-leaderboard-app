@@ -22,3 +22,20 @@ export const signOut = async () => {
   if (error) throw error;
 };
 
+/** The signed-in user's own role ("admin", "editor", ...), or null when they have none. */
+export const getMyRole = async () => {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const { data, error } = await supabase.rpc("get_my_role");
+  if (error) throw error;
+  return data ?? null;
+};
+
+/** Calls back with the current session on sign-in, sign-out and token refresh. Returns an unsubscribe. */
+export const onAuthSessionChange = (callback) => {
+  if (!isSupabaseConfigured || !supabase) return () => {};
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session ?? null);
+  });
+  return () => data.subscription.unsubscribe();
+};
+
