@@ -1,4 +1,4 @@
-/* global process */
+/* global process, Buffer */
 import { randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { MEMBER_ID_MAX, MEMBER_ID_MIN } from "../../src/utils/member-login.js";
@@ -7,6 +7,22 @@ import { MEMBER_ID_MAX, MEMBER_ID_MIN } from "../../src/utils/member-login.js";
 const PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 export const PASSWORD_LENGTH = 14;
 
+/**
+ * Best-effort check that a key is the privileged one. A public (anon/publishable) key in the
+ * service-role slot does not fail loudly: reads return empty and writes die on row-level security.
+ * Returns the key's kind ("service_role", "anon", "sb_secret", ...) or null if it can't be told.
+ */
+export const describeKeyRole = (key) => {
+  if (key.startsWith("sb_")) return key.split("_").slice(0, 2).join("_");
+  try {
+    return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")).role ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const PRIVILEGED_KEY_ROLES = new Set(["service_role", "sb_secret"]);
+
 /** Service-role client. Only for local scripts: the key must never reach the browser. */
 export const createAdminClient = () => {
   const url = process.env.SUPABASE_URL;
@@ -14,6 +30,12 @@ export const createAdminClient = () => {
   if (!url || !key) {
     throw new Error(
       "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required. Put them in .env (it is gitignored) and run through npm so --env-file=.env is applied."
+    );
+  }
+  const role = describeKeyRole(key);
+  if (role && !PRIVILEGED_KEY_ROLES.has(role)) {
+    throw new Error(
+      `SUPABASE_SERVICE_ROLE_KEY is a "${role}" key, not the service_role / secret key. In the Supabase dashboard open Project Settings > API and copy the service_role (or secret) key.`
     );
   }
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
