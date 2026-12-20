@@ -5412,3 +5412,21 @@ button.header-auth-greeting--link:focus-visible {
 .chase-lines strong {
   color: var(--text-primary);
 }
+
+/* My Card: since your last visit */
+.since-visit-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.since-visit-empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}

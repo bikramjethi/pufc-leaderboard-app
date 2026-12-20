@@ -32,6 +32,7 @@ import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
 import { useAuthRole } from "./hooks/useAuthRole.js";
 import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
+import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
 import { LoginModal, WelcomeToast } from "./components/login";
 import { MemberCard } from "./components/member-card";
 import { findMemberPlayer } from "./utils/member-match.js";
@@ -136,6 +137,12 @@ function App() {
     }
   }, [welcomePending, memberName]);
   const [myCardOpen, setMyCardOpen] = useState(false);
+  const sinceVisit = useSinceLastVisit({
+    userId: authSession?.user?.id ?? null,
+    memberName,
+    players,
+    season: selectedYear === defaultYear ? selectedYear : null,
+  });
   const clearWelcome = useCallback(() => setWelcomeName(null), []);
   const handleSignedIn = () => {
     loginPrompt.close();
@@ -574,6 +581,7 @@ function App() {
           allSeasonData={leaderboardSeasonDataMap}
           isAllTime={selectedYear === "all-time"}
           selectedYear={selectedYear}
+          sinceVisit={sinceVisit}
           onClose={() => setMyCardOpen(false)}
         />
       )}
