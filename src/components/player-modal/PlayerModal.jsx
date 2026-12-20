@@ -8,6 +8,7 @@ export const PlayerModal = ({
   isAllTime = false,
   columnVisibility = DEFAULT_STATS_LEADERBOARD_COLUMNS,
   hasOwnGoalsData = false,
+  extraSections = null,
   onClose,
 }) => {
   // Close on Escape key
@@ -138,6 +139,8 @@ export const PlayerModal = ({
             </div>
           )}
         </div>
+
+        {extraSections}
 
         {/* Detailed Stats */}
         <div className="modal-section">
