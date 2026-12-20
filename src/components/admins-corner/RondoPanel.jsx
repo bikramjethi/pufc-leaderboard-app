@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  addRondoSuggestion,
+  deleteRondoSuggestion,
+  fetchRondoSuggestions,
+  updateRondoSuggestion,
+} from "../../services/supabase/data";
+import { APP_TAB_IDS, APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
+import { RONDO_MESSAGE_MAX, toCanonicalLink, validateSuggestion } from "../../utils/rondo.js";
+
+const TAB_LIST_ID = "rondo-tab-links";
+
+const TabLinkOptions = () => (
+  <datalist id={TAB_LIST_ID}>
+    {APP_TAB_IDS.map((id) => (
+      <option key={id} value={`?tab=${id}`}>
+        {APP_TAB_LABELS[id]}
+      </option>
+    ))}
+  </datalist>
+);
+
+const EMPTY_DRAFT = { message: "", url: "" };
+
+/** One saved tip: edit the two fields, save when changed, or delete it. */
+const TipRow = ({ tip, onSaved, onDeleted, onError }) => {
+  const [draft, setDraft] = useState({ message: tip.message, url: tip.url });
+  const [busy, setBusy] = useState(false);
+  const dirty = draft.message !== tip.message || draft.url !== tip.url;
+
+  const save = async () => {
+    const problem = validateSuggestion(draft);
+    if (problem) return onError(problem);
+    setBusy(true);
+    onError("");
+    const next = { message: draft.message.trim(), url: toCanonicalLink(draft.url) };
+    try {
+      await updateRondoSuggestion(tip.id, next);
+      onSaved({ ...tip, ...next });
+      setDraft(next);
+    } catch (e) {
+      onError(e?.message || "Could not save this tip.");
+    } finally {
+      setBusy(false);
+    }
+    return undefined;
+  };
+
+  const remove = async () => {
+    if (!window.confirm("Delete this tip? Rondo will stop saying it.")) return;
+    setBusy(true);
+    onError("");
+    try {
+      await deleteRondoSuggestion(tip.id);
+      onDeleted(tip.id);
+    } catch (e) {
+      onError(e?.message || "Could not delete this tip.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <tr className={dirty ? "player-admin-row-dirty" : ""}>
+      <td>
+        <input
+          type="text"
+          value={draft.message}
+          maxLength={RONDO_MESSAGE_MAX}
+          onChange={(e) => setDraft((d) => ({ ...d, message: e.target.value }))}
+          aria-label="What Rondo says"
+        />
+      </td>
+      <td>
+        <input
+          type="text"
+          list={TAB_LIST_ID}
+          value={draft.url}
+          onChange={(e) => setDraft((d) => ({ ...d, url: e.target.value }))}
+          aria-label="Page it opens"
+        />
+      </td>
+      <td>
+        <button className="btn btn-primary" onClick={save} disabled={busy || !dirty}>
+          Save
+        </button>{" "}
+        <button className="btn btn-secondary" onClick={remove} disabled={busy} aria-label="Delete tip">
+          🗑️
+        </button>
+      </td>
+    </tr>
+  );
+};
+
+/**
+ * Staff tool: the tips Rondo pops up with. Each tip is what Rondo says and the page it opens;
+ * the ➕ button adds one, and nothing needs a code change.
+ */
+export const RondoPanel = () => {
+  const [tips, setTips] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const rows = await fetchRondoSuggestions();
+      if (rows === null) throw new Error("rondo_suggestions is not in the database yet. Run supabase/schema.sql and rls.sql.");
+      setTips(rows);
+    } catch (e) {
+      setError(e?.message || "Could not load Rondo's tips.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleAdd = async (event) => {
+    event.preventDefault();
+    const problem = validateSuggestion(draft);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const created = await addRondoSuggestion({ message: draft.message.trim(), url: toCanonicalLink(draft.url) });
+      setTips((prev) => [...prev, created]);
+      setDraft(EMPTY_DRAFT);
+      setAdding(false);
+    } catch (e) {
+      setError(e?.message || "Could not add the tip.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="player-admin-panel">
+      <h3>🤖 Rondo's tips</h3>
+      <p className="player-admin-help">
+        Rondo is the football buddy that pops up on the app with a suggestion. Each tip is what Rondo
+        says and the page it opens (pick one from the list or type <code>?tab=weekly-tracker</code>).
+        Use <code>{"{name}"}</code> to say the member's first name. Changes show on the next page load.
+      </p>
+      <TabLinkOptions />
+      <div className="player-admin-toolbar">
+        <button className="btn btn-primary" onClick={() => setAdding((open) => !open)} aria-label="Add a tip" title="Add a tip">
+          ➕ {adding ? "Close" : "Add a tip"}
+        </button>
+        <button className="btn btn-secondary" onClick={load} disabled={loading}>
+          {loading ? "Loading..." : "Refresh"}
+        </button>
+        {!loading && !error ? <span className="player-admin-help">{tips.length} tip{tips.length === 1 ? "" : "s"}</span> : null}
+      </div>
+
+      {adding ? (
+        <form className="player-admin-add-row" onSubmit={handleAdd}>
+          <input
+            type="text"
+            placeholder="What should Rondo say?"
+            value={draft.message}
+            maxLength={RONDO_MESSAGE_MAX}
+            onChange={(e) => setDraft((d) => ({ ...d, message: e.target.value }))}
+            aria-label="What Rondo says"
+            autoFocus
+          />
+          <input
+            type="text"
+            list={TAB_LIST_ID}
+            placeholder="Page to open, e.g. ?tab=weekly-tracker"
+            value={draft.url}
+            onChange={(e) => setDraft((d) => ({ ...d, url: e.target.value }))}
+            aria-label="Page it opens"
+          />
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? "Adding..." : "Add"}
+          </button>
+        </form>
+      ) : null}
+
+      {error ? <div className="error-message">{error}</div> : null}
+      {!loading && !error && tips.length === 0 ? (
+        <p className="player-admin-help">No tips yet, so Rondo will only say hello. Add one with the ➕ button.</p>
+      ) : null}
+
+      {tips.length > 0 ? (
+        <div className="player-admin-table-wrap">
+          <table className="player-admin-table">
+            <thead>
+              <tr>
+                <th>What Rondo says</th>
+                <th>Page it opens</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {tips.map((tip) => (
+                <TipRow
+                  key={tip.id}
+                  tip={tip}
+                  onSaved={(next) => setTips((prev) => prev.map((t) => (t.id === next.id ? next : t)))}
+                  onDeleted={(id) => setTips((prev) => prev.filter((t) => t.id !== id))}
+                  onError={setError}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
+};

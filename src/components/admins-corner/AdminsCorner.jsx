@@ -13,6 +13,7 @@ import {
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { PlayerAdminPanel } from "./PlayerAdminPanel";
 import { MemberLoginsPanel } from "./MemberLoginsPanel";
+import { RondoPanel } from "./RondoPanel";
 import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
 import "./AdminsCorner.css";
 
@@ -158,6 +159,12 @@ export const AdminsCorner = () => {
           >
             🔁 Backfill
           </button>
+          <button
+            className={`stats-view-tab ${activeTab === "rondo" ? "active" : ""}`}
+            onClick={() => setActiveTab("rondo")}
+          >
+            🤖 Rondo
+          </button>
           {role === "admin" && (
             <button
               className={`stats-view-tab ${activeTab === "member-logins" ? "active" : ""}`}
@@ -190,6 +197,8 @@ export const AdminsCorner = () => {
         <PlayerAdminPanel />
       ) : activeTab === "app-config" ? (
         <ConfigAdminPanel />
+      ) : activeTab === "rondo" ? (
+        <RondoPanel />
       ) : activeTab === "member-logins" && role === "admin" ? (
         <MemberLoginsPanel />
       ) : (
