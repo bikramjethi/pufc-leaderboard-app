@@ -16,6 +16,7 @@ export const PlayerCards = ({
   seasonLabel,
   memberName = null,
   badgesByPlayer = null,
+  extraNames = [],
   onEditProfile = null,
 }) => {
   const [profileRows, setProfileRows] = useState([]);
@@ -40,8 +41,8 @@ export const PlayerCards = ({
   }, []);
 
   const cards = useMemo(
-    () => buildCardList({ players, profileRows, memberName }),
-    [players, profileRows, memberName]
+    () => buildCardList({ players, profileRows, memberName, extraNames }),
+    [players, profileRows, memberName, extraNames]
   );
   const visible = useMemo(
     () => filterAndSortCards(cards, { search, filledOnly, sortKey }),

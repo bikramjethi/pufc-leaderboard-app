@@ -54,9 +54,12 @@ import {
   setAppTabInUrl,
 } from "./navigation/app-tabs.js";
 import annualAwardsData from "./data/annual-awards-data.json";
+import hallOfFameData from "./components/hall-of-fame/hall-of-fame.json";
 import { buildPlayerBadges } from "./utils/player-badges.js";
 
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
+// Hall of Fame members get a player card (with their badge) even without season stats.
+const HALL_OF_FAME_NAMES = hallOfFameData.map((member) => member.name);
 
 // Get available years from config, falling back to data keys
 const availableYears = config.STATS_LEADERBOARD?.seasons || Object.keys(leaderboardData).sort((a, b) => b - a);
@@ -94,6 +97,7 @@ function App() {
       buildPlayerBadges({
         seasonDataMap,
         awards: annualAwardsData,
+        hallOfFame: hallOfFameData,
         liveSeason: config.STATS_LEADERBOARD?.defaultSeason ?? null,
       }),
     [seasonDataMap]
@@ -593,6 +597,7 @@ function App() {
               seasonLabel={selectedYear === "all-time" ? "all-time" : `${selectedYear} season`}
               memberName={memberName}
               badgesByPlayer={badgesByPlayer}
+              extraNames={HALL_OF_FAME_NAMES}
               onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
             />
           ) : activeTab === "my-profile" ? (

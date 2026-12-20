@@ -3,9 +3,10 @@ import { profileFilledCount, rowToProfile } from "./member-profile.js";
 
 /**
  * One card per player: everyone in the season's stats, plus anyone who has a saved profile but no
- * stats in this season. `profileRows` are member_profiles rows with `player_name`.
+ * stats in this season, plus `extraNames` (e.g. Hall of Fame members who never appear in the
+ * stats). `profileRows` are member_profiles rows with `player_name`.
  */
-export const buildCardList = ({ players, profileRows, memberName }) => {
+export const buildCardList = ({ players, profileRows, memberName, extraNames = [] }) => {
   const profileByName = new Map(
     (profileRows ?? []).map((row) => [normalizeName(row.player_name), rowToProfile(row)])
   );
@@ -31,6 +32,17 @@ export const buildCardList = ({ players, profileRows, memberName }) => {
       profile: profileByName.get(key),
       stats: null,
       isMe: isMemberPlayer({ name: row.player_name }, memberName),
+    });
+  });
+
+  extraNames.forEach((name) => {
+    const key = normalizeName(name);
+    if (!key || cards.has(key)) return;
+    cards.set(key, {
+      name,
+      profile: emptyProfile,
+      stats: null,
+      isMe: isMemberPlayer({ name }, memberName),
     });
   });
 
