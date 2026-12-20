@@ -30,6 +30,7 @@ import {
   resolveDefaultScorersChartView,
 } from "../../utils/scorers-chart-data.js";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
+import { normalizeName } from "../../utils/member-match.js";
 import "./ScorersChart.css";
 
 /** Distinct strokes that read well on dark and light shells */
@@ -46,8 +47,10 @@ const PLAYER_STROKES = [
   "#a3e635",
 ];
 
-/** The logged-in member's own line and legend chip. */
+/** The logged-in member's own line, dot and legend chip. */
 const HIGHLIGHT_STROKE = "var(--gold)";
+
+const isSamePlayer = (a, b) => Boolean(b) && normalizeName(a) === normalizeName(b);
 
 const SCOPE_ALL_TIME = "all-time";
 const LINE_VIEW_SEASON = "season-week";
@@ -173,7 +176,7 @@ function BarGoalsTooltip({ active, payload, suffixText }) {
   );
 }
 
-function EfficiencyScatterTooltip({ active, payload }) {
+function EfficiencyScatterTooltip({ active, payload, highlightPlayer = null }) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
   if (!row?.playerKey) return null;
@@ -185,6 +188,7 @@ function EfficiencyScatterTooltip({ active, payload }) {
     <div className="scorers-chart-tooltip scorers-chart-tooltip--scatter">
       <div className="scorers-chart-tooltip__title">
         {getDisplayName(row.playerKey)}
+        {isSamePlayer(row.playerKey, highlightPlayer) ? " (you)" : ""}
       </div>
       <ul className="scorers-chart-tooltip__list scorers-chart-tooltip__list--scatter">
         <li className="scorers-chart-tooltip__stat-row">
@@ -214,7 +218,7 @@ function PlayerLegend({ topPlayers, hiddenPlayers, onToggle, onShowAll, highligh
       <ul className="scorers-chart__legend-list" role="list">
         {topPlayers.map((player, i) => {
           const hidden = hiddenPlayers.has(player);
-          const isYou = player === highlightPlayer;
+          const isYou = isSamePlayer(player, highlightPlayer);
           const color = isYou ? HIGHLIGHT_STROKE : PLAYER_STROKES[i % PLAYER_STROKES.length];
           return (
             <li key={player}>
@@ -681,6 +685,12 @@ export function ScorersChart({ memberName = null }) {
   const visibleScatterData = efficiencyScatterData.filter(
     (row) => !hiddenPlayers.has(row.playerKey)
   );
+  // The member's dot is drawn last so it sits on top of any dot it overlaps.
+  const scatterRows = [...visibleScatterData].sort(
+    (a, b) =>
+      Number(isSamePlayer(a.playerKey, highlightPlayer)) -
+      Number(isSamePlayer(b.playerKey, highlightPlayer))
+  );
   const maxScatterGoals = Math.max(
     1,
     ...visibleScatterData.map((row) => row.goals || 0)
@@ -857,11 +867,11 @@ export function ScorersChart({ memberName = null }) {
                   }}
                 />
                 <Tooltip
-                  content={<EfficiencyScatterTooltip />}
+                  content={<EfficiencyScatterTooltip highlightPlayer={highlightPlayer} />}
                   cursor={{ strokeDasharray: "4 4" }}
                 />
                 <Scatter
-                  data={visibleScatterData}
+                  data={scatterRows}
                   isAnimationActive
                   animationDuration={900}
                   animationEasing="ease-out"
@@ -873,12 +883,54 @@ export function ScorersChart({ memberName = null }) {
                       PLAYER_STROKES[
                         (playerIndex >= 0 ? playerIndex : 0) % PLAYER_STROKES.length
                       ];
+                    if (isSamePlayer(payload.playerKey, highlightPlayer)) {
+                      const xRatio = payload.matchesPlayed / scatterXUpper;
+                      const anchor = xRatio > 0.75 ? "end" : xRatio < 0.15 ? "start" : "middle";
+                      const labelX = anchor === "end" ? cx + 12 : anchor === "start" ? cx - 12 : cx;
+                      const labelAbove = payload.goals <= scatterYUpper * 0.88;
+                      return (
+                        <g>
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={16}
+                            fill="none"
+                            stroke={HIGHLIGHT_STROKE}
+                            strokeWidth={3.5}
+                            style={{ filter: "url(#scorers-scatter-glow)" }}
+                          />
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={9}
+                            fill={color}
+                            stroke="var(--bg-card)"
+                            strokeWidth={2}
+                          />
+                          <text
+                            x={labelX}
+                            y={labelAbove ? cy - 24 : cy + 33}
+                            textAnchor={anchor}
+                            fill={HIGHLIGHT_STROKE}
+                            stroke="var(--bg-card)"
+                            strokeWidth={4}
+                            paintOrder="stroke"
+                            fontSize={12}
+                            fontWeight={800}
+                          >
+                            {getDisplayName(payload.playerKey)} ·{" "}
+                            {(payload.goalsPerMatch ?? 0).toFixed(2)} goals/match
+                          </text>
+                        </g>
+                      );
+                    }
                     return (
                       <circle
                         cx={cx}
                         cy={cy}
                         r={9}
                         fill={color}
+                        fillOpacity={highlightPlayer ? 0.7 : 1}
                         stroke="var(--bg-card)"
                         strokeWidth={2}
                         style={{ filter: "url(#scorers-scatter-glow)" }}
