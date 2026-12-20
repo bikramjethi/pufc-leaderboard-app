@@ -100,10 +100,15 @@ function App() {
   });
 
   // Signed-in accounts without a staff role (members) never see the Admins Corner entry.
-  // Signed-out visitors keep it so staff can still reach the sign-in form.
+  // It is also hidden while the session and role are still loading, so a member never sees it
+  // flash up first; the exception is when the admin tab is already open (a deep link), which
+  // must not be bounced before the role is known. Signed-out visitors keep the entry so staff
+  // can still reach the sign-in form.
   const { role: authRole, status: authStatus } = useAuthRole();
   const hideAdminTools =
-    authStatus === "error" || (authStatus === "ready" && !isStaffRole(authRole));
+    authStatus === "error" ||
+    (authStatus === "ready" && !isStaffRole(authRole)) ||
+    (authStatus === "loading" && activeTab !== "admins-corner");
 
   // Get nav items
   const navItems = getNavItems({ adminOverride: adminViewOverride })
