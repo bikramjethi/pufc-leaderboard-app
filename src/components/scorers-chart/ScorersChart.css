@@ -451,3 +451,14 @@
     max-height: none !important;
   }
 }
+
+/* The logged-in member's own line */
+.scorers-chart__legend-chip.is-you {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.scorers-chart-tooltip__name.is-you {
+  font-weight: 800;
+  color: var(--gold);
+}

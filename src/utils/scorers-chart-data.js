@@ -431,7 +431,8 @@ export function buildScorersChartData({
   const highlightKey = highlightPlayer
     ? findPlayerNameOnSheets(matches, highlightPlayer)
     : null;
-  if (highlightKey && !topPlayers.includes(highlightKey)) topPlayers.push(highlightKey);
+  const highlightAddedExtra = Boolean(highlightKey) && !topPlayers.includes(highlightKey);
+  if (highlightAddedExtra) topPlayers.push(highlightKey);
 
   /** @type {Record<string, number>} */
   const cumulative = Object.fromEntries(topPlayers.map((n) => [n, 0]));
@@ -484,6 +485,7 @@ export function buildScorersChartData({
     maxAppearances,
     topPlayers,
     highlightPlayer: highlightKey,
+    highlightAddedExtra,
     weekLabels: chartData.map((r) => r.weekLabel),
     seasonLabel: formatSeasonLabel(loadedSeasons),
     dataSeasons: loadedSeasons,

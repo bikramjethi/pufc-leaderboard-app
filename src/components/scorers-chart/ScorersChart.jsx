@@ -46,6 +46,9 @@ const PLAYER_STROKES = [
   "#a3e635",
 ];
 
+/** The logged-in member's own line and legend chip. */
+const HIGHLIGHT_STROKE = "var(--gold)";
+
 const SCOPE_ALL_TIME = "all-time";
 const LINE_VIEW_SEASON = "season-week";
 const LINE_VIEW_APPEARANCE = "per-match";
@@ -63,6 +66,7 @@ function LineChartTooltip({
   hiddenPlayers,
   showActiveWeeks,
   appearanceMode = false,
+  highlightPlayer = null,
 }) {
   if (!active || !payload?.length) return null;
   const hidden = hiddenPlayers ?? new Set();
@@ -108,8 +112,11 @@ function LineChartTooltip({
                 style={{ background: p.color }}
                 aria-hidden
               />
-              <span className="scorers-chart-tooltip__name">
+              <span
+                className={`scorers-chart-tooltip__name${dk === highlightPlayer ? " is-you" : ""}`}
+              >
                 {getDisplayName(p.dataKey)}
+                {dk === highlightPlayer ? " (you)" : ""}
               </span>
               <span className="scorers-chart-tooltip__value">
                 {p.value}
@@ -197,7 +204,7 @@ function EfficiencyScatterTooltip({ active, payload }) {
   );
 }
 
-function PlayerLegend({ topPlayers, hiddenPlayers, onToggle, onShowAll }) {
+function PlayerLegend({ topPlayers, hiddenPlayers, onToggle, onShowAll, highlightPlayer = null }) {
   const hiddenCount = hiddenPlayers.size;
   return (
     <div className="scorers-chart__legend">
@@ -207,12 +214,13 @@ function PlayerLegend({ topPlayers, hiddenPlayers, onToggle, onShowAll }) {
       <ul className="scorers-chart__legend-list" role="list">
         {topPlayers.map((player, i) => {
           const hidden = hiddenPlayers.has(player);
-          const color = PLAYER_STROKES[i % PLAYER_STROKES.length];
+          const isYou = player === highlightPlayer;
+          const color = isYou ? HIGHLIGHT_STROKE : PLAYER_STROKES[i % PLAYER_STROKES.length];
           return (
             <li key={player}>
               <button
                 type="button"
-                className={`scorers-chart__legend-chip${hidden ? " is-hidden" : ""}`}
+                className={`scorers-chart__legend-chip${hidden ? " is-hidden" : ""}${isYou ? " is-you" : ""}`}
                 onClick={() => onToggle(player)}
                 aria-pressed={!hidden}
                 aria-label={
@@ -231,6 +239,7 @@ function PlayerLegend({ topPlayers, hiddenPlayers, onToggle, onShowAll }) {
                 />
                 <span className="scorers-chart__legend-chip-label">
                   {getDisplayName(player)}
+                  {isYou ? " (you)" : ""}
                 </span>
               </button>
             </li>
@@ -254,7 +263,7 @@ const isScorersSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && N
 const fetchScorersSeasonEnvelope = (season) =>
   fetchSeasonMatches(season).then((rows) => ({ matches: rows }));
 
-export function ScorersChart() {
+export function ScorersChart({ memberName = null }) {
   const chartCfg = config.SCORERS_CHART || {};
   const topN = chartCfg.topN ?? 10;
 
@@ -353,8 +362,9 @@ export function ScorersChart() {
       topN,
       trackActiveWeeks,
       seasonMatchData: remoteSeasonMatchData,
+      highlightPlayer: memberName,
     });
-  }, [isAllTime, usesLeaderboardBar, dataSeasonForBuild, topN, trackActiveWeeks, remoteSeasonMatchData]);
+  }, [isAllTime, usesLeaderboardBar, dataSeasonForBuild, topN, trackActiveWeeks, remoteSeasonMatchData, memberName]);
 
   const barBuilt = useMemo(() => {
     if (!isAllTime) return null;
@@ -655,6 +665,8 @@ export function ScorersChart() {
     efficiencyPlayers,
     clubMatchesPlayed,
     topPlayers,
+    highlightPlayer,
+    highlightAddedExtra,
     seasonLabel,
     dataSeasons,
   } = built;
@@ -706,7 +718,8 @@ export function ScorersChart() {
             ) : (
               <>
                 {" "}
-                · Top {topPlayers.length} by total goals ·{" "}
+                · Top {topPlayers.length - (highlightAddedExtra ? 1 : 0)} by total goals
+                {highlightPlayer ? " plus you" : ""} ·{" "}
                 {isAppearanceView
                   ? "Cumulative goals by match appearance · Steeper line = more goals per game played"
                   : "Cumulative goals per week (Monday–Sunday)"}
@@ -766,6 +779,7 @@ export function ScorersChart() {
         hiddenPlayers={hiddenPlayers}
         onToggle={togglePlayer}
         onShowAll={showAllPlayers}
+        highlightPlayer={highlightPlayer}
       />
 
       <div
@@ -939,6 +953,7 @@ export function ScorersChart() {
                     hiddenPlayers={hiddenPlayers}
                     showActiveWeeks={trackActiveWeeks && !isAppearanceView}
                     appearanceMode={isAppearanceView}
+                    highlightPlayer={highlightPlayer}
                   />
                 )}
                 cursor={{
@@ -947,16 +962,24 @@ export function ScorersChart() {
                   strokeDasharray: "4 4",
                 }}
               />
-              {topPlayers.map((player, i) => {
+              {[...topPlayers.keys()]
+                .sort((a, b) =>
+                  // The highlighted line is drawn last so it sits on top of the others.
+                  Number(topPlayers[a] === highlightPlayer) - Number(topPlayers[b] === highlightPlayer)
+                )
+                .map((i) => {
+                const player = topPlayers[i];
                 if (hiddenPlayers.has(player)) return null;
+                const isYou = player === highlightPlayer;
                 return (
                   <Line
                     key={player}
                     type="monotone"
                     dataKey={player}
                     name={player}
-                    stroke={PLAYER_STROKES[i % PLAYER_STROKES.length]}
-                    strokeWidth={2.75}
+                    stroke={isYou ? HIGHLIGHT_STROKE : PLAYER_STROKES[i % PLAYER_STROKES.length]}
+                    strokeWidth={isYou ? 5 : 2.75}
+                    strokeOpacity={highlightPlayer && !isYou ? 0.55 : 1}
                     dot={false}
                     activeDot={{
                       r: 6,

@@ -533,7 +533,7 @@ function App() {
         ) : activeTab === "scoring-trends" ? (
           <ScoringTrends />
         ) : activeTab === "scorers-chart" ? (
-          <ScorersChart />
+          <ScorersChart memberName={memberName} />
         ) : activeTab === "fun-stats" ? (
           <FunStats />
         ) : activeTab === "annual-awards" ? (
