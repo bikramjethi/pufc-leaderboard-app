@@ -30,6 +30,22 @@ export const getMyRole = async () => {
   return data ?? null;
 };
 
+/**
+ * The player name of the signed-in member, read from their own player_accounts row (allowed by
+ * the "members read own account" policy). Looked up live so a renamed player is greeted by the
+ * new name. Returns null for accounts with no member row, such as staff.
+ */
+export const getMyPlayerName = async (userId) => {
+  if (!isSupabaseConfigured || !supabase || !userId) return null;
+  const { data, error } = await supabase
+    .from("player_accounts")
+    .select("players(player_name)")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.players?.player_name ?? null;
+};
+
 /** Calls back with the current session on sign-in, sign-out and token refresh. Returns an unsubscribe. */
 export const onAuthSessionChange = (callback) => {
   if (!isSupabaseConfigured || !supabase) return () => {};
