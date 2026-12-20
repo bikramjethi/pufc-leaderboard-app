@@ -645,3 +645,19 @@ begin
 end;
 $$;
 
+
+-- Optional, fun profile details a member can fill in about themselves (shown on the Player Cards
+-- tab). One row per player, created the first time the member saves. Every field is optional;
+-- the limits live here so they hold no matter which client writes.
+create table if not exists public.member_profiles (
+  player_id bigint primary key references public.players(id) on delete cascade,
+  nickname text check (char_length(nickname) <= 30),
+  shirt_number smallint check (shirt_number between 1 and 99),
+  best_position text check (best_position in ('GK', 'CB', 'LB', 'RB', 'CM', 'LM', 'RM', 'ST')),
+  favourite_club text check (char_length(favourite_club) <= 40),
+  football_hero text check (char_length(football_hero) <= 40),
+  celebration text check (char_length(celebration) <= 40),
+  superpower text check (char_length(superpower) <= 60),
+  bio text check (char_length(bio) <= 140),
+  updated_at timestamptz not null default now()
+);

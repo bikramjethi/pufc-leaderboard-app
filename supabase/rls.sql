@@ -193,3 +193,42 @@ $$;
 
 revoke all on function public.get_member_logins() from public;
 grant execute on function public.get_member_logins() to authenticated;
+
+-- Member profiles: readable by everyone (the Player Cards tab is public); a member can create
+-- and edit only the row of the player their own active login belongs to; admins can edit any.
+-- The subquery reads player_accounts under the "members read own account" policy.
+alter table public.member_profiles enable row level security;
+
+drop policy if exists "public read member profiles" on public.member_profiles;
+create policy "public read member profiles"
+  on public.member_profiles for select
+  to authenticated, anon
+  using (true);
+
+drop policy if exists "members write own profile" on public.member_profiles;
+create policy "members write own profile"
+  on public.member_profiles for all
+  to authenticated
+  using (
+    exists (
+      select 1 from public.player_accounts a
+      where a.player_id = member_profiles.player_id
+        and a.user_id = auth.uid()
+        and a.is_active
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.player_accounts a
+      where a.player_id = member_profiles.player_id
+        and a.user_id = auth.uid()
+        and a.is_active
+    )
+  );
+
+drop policy if exists "admins manage member profiles" on public.member_profiles;
+create policy "admins manage member profiles"
+  on public.member_profiles for all
+  to authenticated
+  using (public.get_my_role() = 'admin')
+  with check (public.get_my_role() = 'admin');
