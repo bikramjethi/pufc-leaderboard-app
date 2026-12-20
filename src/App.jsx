@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect, useMemo, useCallback } from "react";
 import { Leaderboard } from "./components/leaderboard";
 import { Roster } from "./components/roster";
 import {
@@ -31,7 +31,8 @@ import { filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
 import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
 import { useAuthRole } from "./hooks/useAuthRole.js";
 import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
-import { LoginModal } from "./components/login";
+import { useMemberName } from "./hooks/useMemberName.js";
+import { LoginModal, WelcomeToast } from "./components/login";
 import { isSupabaseConfigured } from "./lib/supabaseClient";
 import { signOut } from "./services/supabase/auth.js";
 import { isStaffRole } from "./utils/auth-roles.js";
@@ -116,6 +117,26 @@ function App() {
   });
   const handleSignOut = () => {
     signOut().catch(() => {});
+  };
+
+  // "Hi <name>" in the header for a signed-in member, plus a one-off thank-you toast right after
+  // they log in (not when an existing session is restored on page load).
+  const memberName = useMemberName(authSession);
+  const [welcomePending, setWelcomePending] = useState(false);
+  const [welcomeName, setWelcomeName] = useState(null);
+  useEffect(() => {
+    if (!authSession) setWelcomePending(false);
+  }, [authSession]);
+  useEffect(() => {
+    if (welcomePending && memberName) {
+      setWelcomeName(memberName);
+      setWelcomePending(false);
+    }
+  }, [welcomePending, memberName]);
+  const clearWelcome = useCallback(() => setWelcomeName(null), []);
+  const handleSignedIn = () => {
+    loginPrompt.close();
+    setWelcomePending(true);
   };
 
   // Get nav items
@@ -404,10 +425,13 @@ function App() {
             {isSupabaseConfigured && (authStatus === "signed-out" || authSession) && (
               <div className="header-auth">
                 {authSession ? (
-                  <button type="button" className="header-auth-btn" onClick={handleSignOut} aria-label="Sign out">
-                    <span aria-hidden="true">👤</span>
-                    <span className="header-auth-label">Sign out</span>
-                  </button>
+                  <>
+                    {memberName && <span className="header-auth-greeting">Hi, {memberName} 👋</span>}
+                    <button type="button" className="header-auth-btn" onClick={handleSignOut} aria-label="Sign out">
+                      <span aria-hidden="true">👤</span>
+                      <span className="header-auth-label">Sign out</span>
+                    </button>
+                  </>
                 ) : (
                   <button type="button" className="header-auth-btn" onClick={loginPrompt.open} aria-label="Log in">
                     <span aria-hidden="true">👤</span>
@@ -520,8 +544,9 @@ function App() {
       </div>
 
       {loginPrompt.isOpen && authStatus === "signed-out" && (
-        <LoginModal onDismiss={loginPrompt.dismiss} onSignedIn={loginPrompt.close} />
+        <LoginModal onDismiss={loginPrompt.dismiss} onSignedIn={handleSignedIn} />
       )}
+      {welcomeName && <WelcomeToast name={welcomeName} onDone={clearWelcome} />}
     </div>
   );
 }

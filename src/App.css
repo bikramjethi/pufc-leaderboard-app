@@ -473,6 +473,21 @@ body::before {
   margin-left: 0;
 }
 
+.header-auth {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-auth-greeting {
+  max-width: 14rem;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .header-auth-btn {
   display: inline-flex;
   align-items: center;
@@ -496,6 +511,15 @@ body::before {
 }
 
 @media (max-width: 480px) {
+  .header-auth {
+    gap: 0.4rem;
+  }
+
+  .header-auth-greeting {
+    max-width: 5.5rem;
+    font-size: 0.8rem;
+  }
+
   .header-auth-btn {
     padding: 0.5rem 0.6rem;
   }
