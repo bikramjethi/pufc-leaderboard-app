@@ -12,10 +12,6 @@ const HofCardShell = ({ name, children }) => {
 };
 
 export const HallOfFame = () => {
-  if (!config.HALL_OF_FAME?.enabled) {
-    return null;
-  }
-
   // Sort by induction year (newest first), then by name
   const sortedPlayers = useMemo(() => {
     return [...hallOfFameData].sort((a, b) => {
@@ -25,6 +21,11 @@ export const HallOfFame = () => {
       return a.name.localeCompare(b.name);
     });
   }, []);
+
+  // Hooks above must run on every render, so the disabled check comes after them.
+  if (!config.HALL_OF_FAME?.enabled) {
+    return null;
+  }
 
   return (
     <div className="hall-of-fame">
@@ -41,7 +42,7 @@ export const HallOfFame = () => {
         </div>
       ) : (
         <div className="hof-grid">
-          {sortedPlayers.map((player, index) => (
+          {sortedPlayers.map((player) => (
             <HofCardShell key={`${player.name}-${player.inductionYear}`} name={player.name}>
               {/* Card Header with Image */}
               <div className="hof-card-header">
