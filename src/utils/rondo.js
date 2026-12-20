@@ -78,3 +78,40 @@ export const pickSuggestion = (suggestions, { lastId = null, currentTab = null, 
 
 export const nextGapMs = (random = Math.random) =>
   RONDO_TIMING.minGap + Math.floor(random() * (RONDO_TIMING.maxGap - RONDO_TIMING.minGap));
+
+// ---- Where Rondo sits on screen (drag and drop, remembered between visits) ----
+
+/** Keeps the ball fully on screen: `ball` is its size in px, `edge` the margin to keep. */
+export const clampSpot = ({ x, y }, { width, height, ball, edge }) => ({
+  x: Math.round(Math.min(Math.max(x, edge), Math.max(width - ball - edge, edge))),
+  y: Math.round(Math.min(Math.max(y, edge), Math.max(height - ball - edge, edge))),
+});
+
+/**
+ * A spot as fractions of the free space, so a saved position lands in the same relative place on a
+ * bigger or smaller window or a phone: { rx: 0..1, ry: 0..1 }.
+ */
+export const spotToRatio = ({ x, y }, { width, height, ball, edge }) => ({
+  rx: (x - edge) / Math.max(width - ball - edge * 2, 1),
+  ry: (y - edge) / Math.max(height - ball - edge * 2, 1),
+});
+
+export const ratioToSpot = ({ rx, ry }, view) =>
+  clampSpot(
+    {
+      x: view.edge + rx * Math.max(view.width - view.ball - view.edge * 2, 1),
+      y: view.edge + ry * Math.max(view.height - view.ball - view.edge * 2, 1),
+    },
+    view
+  );
+
+/** A stored position, or null when it is missing or not two numbers in 0..1. */
+export const parseSavedRatio = (json) => {
+  try {
+    const { rx, ry } = JSON.parse(json ?? "null") ?? {};
+    const ok = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
+    return ok(rx) && ok(ry) ? { rx, ry } : null;
+  } catch {
+    return null;
+  }
+};
