@@ -24,6 +24,18 @@ alter table public.players
 alter table public.players
   add column if not exists needs_login boolean not null default false;
 
+-- Links a player to a member login. member_id is the 7-digit number a member signs in with
+-- (their Supabase Auth email is derived from it); user_id is filled in once that auth user
+-- exists. player_id is restricted on delete so a rename-by-replace or a name merge can never
+-- silently drop a login: the delete fails until the account is re-linked on purpose.
+create table if not exists public.player_accounts (
+  player_id bigint primary key references public.players(id) on delete restrict,
+  member_id int not null unique check (member_id between 1000000 and 9999999),
+  user_id uuid unique references auth.users(id) on delete set null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.app_config (
   key text primary key,
   value jsonb not null default '{}'::jsonb,
