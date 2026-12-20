@@ -189,14 +189,16 @@ export const Leaderboard = ({
 
   // Transform players based on selected statsView (overall, weekday, weekend).
   // Each tab only lists players with at least one match in that scope.
+  // The "Others" aggregate row is not a real player, so it never appears on the dashboard.
   const transformedPlayers = useMemo(() => {
     const atLeastOneMatch = (p) => (Number(p.matches) || 0) >= 1;
+    const roster = players.filter((p) => p.name !== "Others");
 
     if (statsView === "overall" || !hasDetailedStats) {
-      return players.filter(atLeastOneMatch);
+      return roster.filter(atLeastOneMatch);
     }
 
-    return players
+    return roster
       .map((player) => {
         const periodStats =
           statsView === "weekday" ? player.weekdayStats : player.weekendStats;
@@ -339,11 +341,6 @@ export const Leaderboard = ({
 
   const sortedPlayers = useMemo(() => {
     return [...filteredPlayers].sort((a, b) => {
-      // Always put "Others" at the bottom
-      if (a.name === "Others" && b.name !== "Others") return 1;
-      if (b.name === "Others" && a.name !== "Others") return -1;
-      if (a.name === "Others" && b.name === "Others") return 0;
-
       const aVal = a[sortKey];
       const bVal = b[sortKey];
 
@@ -363,11 +360,9 @@ export const Leaderboard = ({
   }, [columns]);
 
   // Calculate top 3 values per column (capped at 3 highlights max)
-  // Exclude "Others" from top 3 calculations
   const topValues = useMemo(() => {
-    // Filter out "Others" player from calculations
-    const playersForTopValues = playersWithPct.filter((p) => p.name !== "Others");
-    
+    const playersForTopValues = playersWithPct;
+
     // Higher is better for these stats
     const higherIsBetter = ["matches", "wins", "draws", "winPct", "cleanSheets", "goals", "hatTricks", "ownGoals"].filter(
       (k) => visibleStatKeys.has(k)
