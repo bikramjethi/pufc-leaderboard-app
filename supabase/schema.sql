@@ -20,6 +20,10 @@ create table if not exists public.players (
 alter table public.players
   add column if not exists exclude_from_fresh_legs boolean not null default false;
 
+-- Marks players an admin has decided should get a member login. Defaults to false for everyone.
+alter table public.players
+  add column if not exists needs_login boolean not null default false;
+
 create table if not exists public.app_config (
   key text primary key,
   value jsonb not null default '{}'::jsonb,
