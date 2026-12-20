@@ -4,16 +4,23 @@ import {
   deleteRondoSuggestion,
   fetchRondoGreeting,
   fetchRondoSuggestions,
+  fetchRondoTipGap,
   saveRondoGreeting,
+  saveRondoTipGap,
   updateRondoSuggestion,
 } from "../../services/supabase/data";
 import { APP_TAB_IDS, APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
 import {
   DEFAULT_RONDO_GREETING,
+  DEFAULT_TIP_GAP_SECONDS,
   RONDO_GREETING_MAX,
   RONDO_MESSAGE_MAX,
+  TIP_GAP_SECONDS_MAX,
+  TIP_GAP_SECONDS_MIN,
+  parseTipGapSeconds,
   toCanonicalLink,
   validateGreeting,
+  validateTipGapSeconds,
   validateSuggestion,
 } from "../../utils/rondo.js";
 
@@ -173,6 +180,88 @@ const GreetingEditor = () => {
   );
 };
 
+/** How long Rondo waits between tips. Reset goes back to the built-in gap. */
+const TipGapEditor = () => {
+  const [saved, setSaved] = useState(DEFAULT_TIP_GAP_SECONDS);
+  const [value, setValue] = useState(String(DEFAULT_TIP_GAP_SECONDS));
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState({ kind: "", text: "" });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchRondoTipGap()
+      .then((seconds) => {
+        if (cancelled) return;
+        const current = seconds ?? DEFAULT_TIP_GAP_SECONDS;
+        setSaved(current);
+        setValue(String(current));
+        setLoaded(true);
+      })
+      .catch((e) => {
+        if (!cancelled) setMessage({ kind: "error", text: e?.message || "Could not load the gap." });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const save = async (raw) => {
+    const problem = validateTipGapSeconds(raw);
+    if (problem) return setMessage({ kind: "error", text: problem });
+    const seconds = parseTipGapSeconds(raw);
+    setBusy(true);
+    setMessage({ kind: "", text: "" });
+    try {
+      await saveRondoTipGap(seconds === DEFAULT_TIP_GAP_SECONDS ? null : seconds);
+      setSaved(seconds);
+      setValue(String(seconds));
+      setMessage({ kind: "info", text: `Saved. Rondo waits ${seconds} seconds between tips.` });
+    } catch (e) {
+      setMessage({ kind: "error", text: e?.message || "Could not save the gap." });
+    } finally {
+      setBusy(false);
+    }
+    return undefined;
+  };
+
+  return (
+    <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
+      <strong>⏱️ Time between tips</strong>
+      <p className="player-admin-help">
+        Seconds Rondo waits after a bubble closes before showing the next tip ({TIP_GAP_SECONDS_MIN} to{" "}
+        {TIP_GAP_SECONDS_MAX}, built-in {DEFAULT_TIP_GAP_SECONDS}). Bubbles stay on screen for about 14 seconds, so
+        the real time between tips is a bit longer.
+      </p>
+      <div className="player-admin-toolbar">
+        <input
+          type="number"
+          min={TIP_GAP_SECONDS_MIN}
+          max={TIP_GAP_SECONDS_MAX}
+          step={1}
+          value={value}
+          disabled={!loaded}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label="Seconds between Rondo's tips"
+          style={{ width: "7rem" }}
+        />
+        <span className="player-admin-help">seconds</span>
+        <button className="btn btn-primary" onClick={() => save(value)} disabled={busy || !loaded || value === String(saved)}>
+          {busy ? "Saving..." : "Save gap"}
+        </button>
+        <button
+          className="btn btn-secondary"
+          onClick={() => save(String(DEFAULT_TIP_GAP_SECONDS))}
+          disabled={busy || !loaded || saved === DEFAULT_TIP_GAP_SECONDS}
+        >
+          Reset to {DEFAULT_TIP_GAP_SECONDS}
+        </button>
+      </div>
+      {message.text ? <div className={message.kind === "error" ? "error-message" : "info-message"}>{message.text}</div> : null}
+    </div>
+  );
+};
+
 /**
  * Staff tool: Rondo's first hello and the tips it pops up with. Each tip is what Rondo says and the page it opens;
  * the ➕ button adds one, and nothing needs a code change.
@@ -234,6 +323,7 @@ export const RondoPanel = () => {
       </p>
       <TabLinkOptions />
       <GreetingEditor />
+      <TipGapEditor />
       <h4>Tips</h4>
       <div className="player-admin-toolbar">
         <button className="btn btn-primary" onClick={() => setAdding((open) => !open)} aria-label="Add a tip" title="Add a tip">
