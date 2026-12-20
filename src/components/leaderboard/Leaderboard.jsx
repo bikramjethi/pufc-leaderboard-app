@@ -12,6 +12,11 @@ import {
   mergeStatsLeaderboardColumnConfig,
   resolveVisibleSortKey,
 } from "../../utils/stats-leaderboard-columns.js";
+import {
+  getLowMatchesSeparator,
+  isLowMatchesPlayer,
+  splitByMatchesPlayed,
+} from "../../utils/stats-leaderboard-low-matches.js";
 
 const attendanceDataModules = import.meta.glob("../../data/attendance-data/20*.json", {
   eager: true,
@@ -355,6 +360,38 @@ export const Leaderboard = ({
     });
   }, [filteredPlayers, sortKey, sortDirection]);
 
+  // Low matches-played separator. Whether it applies is decided from the season's full player
+  // list, so searching never makes it appear or disappear.
+  const lowMatchesSeparator = useMemo(
+    () => getLowMatchesSeparator(config.STATS_LEADERBOARD, players),
+    [players]
+  );
+
+  const showLowMatchesSeparator = useMemo(
+    () =>
+      Boolean(lowMatchesSeparator) &&
+      playersWithPct.some((p) => isLowMatchesPlayer(p, lowMatchesSeparator.maxMatchesPlayed)),
+    [lowMatchesSeparator, playersWithPct]
+  );
+
+  // Each section keeps the sort order above, so sorting never mixes the two sections.
+  const { qualifiedPlayers, lowMatchesPlayers } = useMemo(() => {
+    if (!lowMatchesSeparator) {
+      return { qualifiedPlayers: sortedPlayers, lowMatchesPlayers: [] };
+    }
+    const { qualified, low } = splitByMatchesPlayed(
+      sortedPlayers,
+      lowMatchesSeparator.maxMatchesPlayed
+    );
+    return { qualifiedPlayers: qualified, lowMatchesPlayers: low };
+  }, [sortedPlayers, lowMatchesSeparator]);
+
+  // Rank order as shown on screen; also the CSV order.
+  const displayedPlayers = useMemo(
+    () => [...qualifiedPlayers, ...lowMatchesPlayers],
+    [qualifiedPlayers, lowMatchesPlayers]
+  );
+
   const visibleStatKeys = useMemo(() => {
     return new Set(columns.map((c) => c.key));
   }, [columns]);
@@ -456,6 +493,26 @@ export const Leaderboard = ({
     );
   };
 
+  // Rank, optional compare checkbox, then the visible stat columns.
+  const tableColumnCount = columns.length + 1 + (config.ENABLE_COMPARISON ? 1 : 0);
+
+  const renderPlayerRow = (player, index) => (
+    <Row
+      key={player.id}
+      player={player}
+      rank={index + 1}
+      columns={columns}
+      positionRoleByPlayer={positionRoleByPlayer}
+      topValues={topValues}
+      showHighlight={config.ENABLE_MAX_HIGHLIGHT}
+      showCheckbox={config.ENABLE_COMPARISON}
+      showPlayerModal={config.ENABLE_PLAYER_MODAL}
+      isSelected={selectedPlayers.some((p) => p.id === player.id)}
+      onSelect={() => handlePlayerSelect(player)}
+      onPlayerClick={() => handlePlayerClick(player)}
+    />
+  );
+
   // Shuffle ticker messages randomly (once on mount)
   const shuffledMessages = useMemo(() => {
     const shuffled = [...tickerMessages];
@@ -520,7 +577,7 @@ export const Leaderboard = ({
             const headers = ["Rank", ...columns.map((c) => c.csvHeader)];
             csvRows.push(headers.join(","));
 
-            sortedPlayers.forEach((player, index) => {
+            displayedPlayers.forEach((player, index) => {
               const positionStr =
                 player.position && Array.isArray(player.position)
                   ? player.position.join("/")
@@ -624,23 +681,22 @@ export const Leaderboard = ({
             </tr>
           </thead>
           <tbody>
-            {sortedPlayers.map((player, index) => (
-              <Row
-                key={player.id}
-                player={player}
-                rank={index + 1}
-                columns={columns}
-                positionRoleByPlayer={positionRoleByPlayer}
-                topValues={topValues}
-                showHighlight={config.ENABLE_MAX_HIGHLIGHT}
-                showCheckbox={config.ENABLE_COMPARISON}
-                showPlayerModal={config.ENABLE_PLAYER_MODAL}
-                isSelected={selectedPlayers.some((p) => p.id === player.id)}
-                onSelect={() => handlePlayerSelect(player)}
-                onPlayerClick={() => handlePlayerClick(player)}
-              />
-            ))}
+            {qualifiedPlayers.map((player, index) => renderPlayerRow(player, index))}
           </tbody>
+          {showLowMatchesSeparator && (
+            <tbody className="low-matches-section">
+              <tr className="low-matches-separator">
+                <th scope="rowgroup" colSpan={tableColumnCount}>
+                  <span className="low-matches-separator-label">
+                    {lowMatchesSeparator.label}
+                  </span>
+                </th>
+              </tr>
+              {lowMatchesPlayers.map((player, index) =>
+                renderPlayerRow(player, qualifiedPlayers.length + index)
+              )}
+            </tbody>
+          )}
         </table>
       </div>
 

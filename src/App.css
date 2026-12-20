@@ -947,6 +947,36 @@ body::before {
   text-shadow: 0 0 10px rgba(217, 119, 6, 0.5);
 }
 
+/*
+ * Low matches-played separator row. Gold, but deliberately unlike the 1st-place highlight:
+ * a dashed frame over a soft gradient, with no glow or solid fill.
+ */
+.leaderboard-table .low-matches-separator th {
+  padding: 1rem 0.75rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--gold) 20%, transparent) 20%,
+    color-mix(in srgb, var(--gold) 20%, transparent) 80%,
+    transparent
+  );
+  border-top: 2px dashed var(--gold);
+  border-bottom: 2px dashed var(--gold);
+}
+
+/* Sticky so the label stays visible when the table is scrolled horizontally. */
+.low-matches-separator-label {
+  display: inline-block;
+  position: sticky;
+  left: 0;
+}
+
 .player-name {
   font-weight: 600;
   font-size: 1rem;
@@ -2019,6 +2049,18 @@ body::before {
 
   .leaderboard-table .player-row td {
     font-size: 0.7rem;
+  }
+
+  /* Pin the label to the left edge: the table is wider than the screen and scrolls sideways. */
+  .leaderboard-table .low-matches-separator th {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-align: left;
+    background: color-mix(in srgb, var(--gold) 16%, var(--bg-secondary));
+  }
+
+  .leaderboard-table .low-matches-separator .low-matches-separator-label {
+    padding-left: 0.5rem;
   }
 
   .leaderboard-table .player-name,
