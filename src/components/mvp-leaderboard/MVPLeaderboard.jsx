@@ -4,6 +4,8 @@ import { fetchStatsLeaderboardSeason } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
+import { MemberName } from "../member-highlight";
+import { useIsMember } from "../../context/member-context.js";
 import { 
   calculateMultiSeasonMVP, 
   MVP_WEIGHTS,
@@ -29,6 +31,16 @@ const getMVPSeasons = () => {
   }
   // Fallback to discovered files
   return Object.keys(leaderboardDataByYear).sort((a, b) => b - a);
+};
+
+// Row/card wrapper: adds the member highlight when the row is about the logged-in member's player.
+const MemberRow = ({ name, className, children, ...rest }) => {
+  const isMe = useIsMember(name);
+  return (
+    <div className={isMe ? `${className} member-row-highlight` : className} {...rest}>
+      {children}
+    </div>
+  );
 };
 
 const isMvpSeasonRemote = (season) =>
@@ -276,11 +288,11 @@ export const MVPLeaderboard = () => {
         {mvpIndex.players.length >= 3 && (
           <div className="mvp-podium">
             {mvpIndex.players.slice(0, 3).map((p, idx) => (
-              <div key={p.name} className={`podium-spot position-${idx + 1}`}>
+              <MemberRow key={p.name} name={p.name} className={`podium-spot position-${idx + 1}`}>
                 <div className="podium-medal">
                   {idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}
                 </div>
-                <div className="podium-name">{p.name}</div>
+                <div className="podium-name"><MemberName name={p.name}>{p.name}</MemberName></div>
                 <div className="podium-position-badge" title={p.positionDetails || p.position}>
                   {p.position}
                   {p.isMultiPosition && <span className="multi-pos-indicator">⚡</span>}
@@ -295,7 +307,7 @@ export const MVPLeaderboard = () => {
                   <span>{p.goals}G → {p.weightedGoals}WG</span>
                   <span>{p.matches}M</span>
                 </div>
-              </div>
+              </MemberRow>
             ))}
           </div>
         )}
@@ -314,10 +326,10 @@ export const MVPLeaderboard = () => {
               <span className="col-winrate">WR%</span>
             </div>
             {mvpIndex.players.slice(3).map((p, idx) => (
-              <div key={p.name} className="mvp-row" title={p.positionDetails || ''}>
+              <MemberRow key={p.name} name={p.name} className="mvp-row" title={p.positionDetails || ''}>
                 <span className="col-rank">{idx + 4}</span>
                 <span className="col-name">
-                  {p.name}
+                  <MemberName name={p.name}>{p.name}</MemberName>
                   {p.isMultiPosition && <span className="multi-pos-dot" title={p.positionDetails}>⚡</span>}
                 </span>
                 <span className="col-pos">{p.position}</span>
@@ -327,7 +339,7 @@ export const MVPLeaderboard = () => {
                 <span className="col-wg">{p.weightedGoals}</span>
                 <span className="col-mult">{p.effectiveMultiplier}</span>
                 <span className="col-winrate">{p.winPct}%</span>
-              </div>
+              </MemberRow>
             ))}
           </div>
         )}
