@@ -47,8 +47,10 @@
   transition: transform 0.2s ease;
 }
 
-.rondo__ball:hover svg {
-  transform: rotate(-8deg) scale(1.1);
+@media (hover: hover) {
+  .rondo__ball:hover svg {
+    transform: rotate(-8deg) scale(1.1);
+  }
 }
 
 /* A little pulse of colour so the eye finds it without it being annoying. */
