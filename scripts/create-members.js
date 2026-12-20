@@ -85,15 +85,18 @@ const findAuthUserByEmail = async (email) => {
 };
 
 /** Creates (or adopts) the auth user for an account row, links it, and returns the password. */
-const createLogin = async (account) => {
+const createLogin = async (account, playerName) => {
   const email = memberIdToEmail(account.member_id);
   const password = generatePassword();
+  // Shown when the user is opened in the Supabase dashboard, so a fake email is traceable to a person.
+  const userMetadata = { player_name: playerName };
   let userId;
 
   const { data, error } = await supabase.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    user_metadata: userMetadata,
   });
   if (error) {
     // A previous run may have created the user but stopped before linking it.
@@ -101,6 +104,7 @@ const createLogin = async (account) => {
     if (!existing) fail(`Could not create the login ${email}`, error);
     const { error: updateError } = await supabase.auth.admin.updateUserById(existing.id, {
       password,
+      user_metadata: userMetadata,
     });
     if (updateError) fail(`Could not set a password for ${email}`, updateError);
     userId = existing.id;
@@ -167,7 +171,7 @@ const main = async () => {
   for (const item of work) {
     try {
       const account = item.account || (await insertAccount(item.player, takenIds));
-      const password = await createLogin(account);
+      const password = await createLogin(account, item.name);
       fs.appendFileSync(
         credentialsFile,
         `${account.member_id},${csvCell(item.name)},${csvCell(password)}\n`
