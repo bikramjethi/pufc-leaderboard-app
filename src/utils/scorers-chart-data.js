@@ -165,6 +165,26 @@ function playerNameKey(name) {
   return String(name).trim().toLowerCase();
 }
 
+/** The name as written on a match sheet (tracked players only), for a case-insensitive lookup. */
+function findPlayerNameOnSheets(sortedMatches, name) {
+  const needle = playerNameKey(name);
+  if (!needle) return null;
+  for (const { m } of sortedMatches) {
+    const att = m?.attendance;
+    if (!att || typeof att !== "object") continue;
+    for (const team of Object.values(att)) {
+      if (!Array.isArray(team)) continue;
+      for (const p of team) {
+        if (!p?.name || isOthersName(p.name)) continue;
+        if (playerNameKey(p.name) !== needle) continue;
+        if (!isStatsTrackedPlayerName(p.name, undefined, SCORERS_CHART_MODULE)) continue;
+        return p.name;
+      }
+    }
+  }
+  return null;
+}
+
 function playerPlayedInMatch(match, playerName) {
   return attendanceNamesForMatch(match).has(playerNameKey(playerName));
 }
@@ -330,6 +350,7 @@ function formatSeasonLabel(seasonKeys) {
  * @param {object} options
  * @param {string[] | string} [options.dataSeason] — season keys (e.g. ["2026"] or ["2025","2026"])
  * @param {number} options.topN
+ * @param {string | null} [options.highlightPlayer] — a player (e.g. the logged-in member) whose line is always included, even outside the top N; returned as `highlightPlayer` when they appear in this season
  * @param {boolean} [options.trackActiveWeeks] — when true, each row gets `__activeWeeks_<player>` = cumulative weeks (so far) with at least one attendance appearance
  * @returns {{ chartData: object[], appearanceChartData: object[], efficiencyScatterData: object[], efficiencyPlayers: string[], clubMatchesPlayed: number, maxAppearances: number, topPlayers: string[], weekLabels: string[], seasonLabel: string, dataSeasons: string[] } | null}
  */
@@ -338,6 +359,7 @@ export function buildScorersChartData({
   topN = 10,
   trackActiveWeeks = false,
   seasonMatchData = null,
+  highlightPlayer = null,
 } = {}) {
   const seasonKeys = normalizeSeasonKeys(dataSeason);
   const allMatches = [];
@@ -405,6 +427,12 @@ export function buildScorersChartData({
 
   if (topPlayers.length === 0) return null;
 
+  // The highlighted player always gets a line, in addition to the top N.
+  const highlightKey = highlightPlayer
+    ? findPlayerNameOnSheets(matches, highlightPlayer)
+    : null;
+  if (highlightKey && !topPlayers.includes(highlightKey)) topPlayers.push(highlightKey);
+
   /** @type {Record<string, number>} */
   const cumulative = Object.fromEntries(topPlayers.map((n) => [n, 0]));
   /** @type {Record<string, number>} */
@@ -455,6 +483,7 @@ export function buildScorersChartData({
     clubMatchesPlayed,
     maxAppearances,
     topPlayers,
+    highlightPlayer: highlightKey,
     weekLabels: chartData.map((r) => r.weekLabel),
     seasonLabel: formatSeasonLabel(loadedSeasons),
     dataSeasons: loadedSeasons,
