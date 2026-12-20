@@ -5337,3 +5337,18 @@ td.match-cell.fullhouse-match.onloan {
   font-size: 0.75rem;
   color: var(--text-muted);
 }
+
+button.header-auth-greeting--link {
+  padding: 0.3rem 0.6rem;
+  font-family: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+button.header-auth-greeting--link:hover,
+button.header-auth-greeting--link:focus-visible {
+  color: var(--accent-primary);
+  border-color: var(--accent-primary);
+}

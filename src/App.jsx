@@ -33,6 +33,8 @@ import { useAuthRole } from "./hooks/useAuthRole.js";
 import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
 import { LoginModal, WelcomeToast } from "./components/login";
+import { MemberCard } from "./components/member-card";
+import { findMemberPlayer } from "./utils/member-match.js";
 import { isSupabaseConfigured } from "./lib/supabaseClient";
 import { signOut } from "./services/supabase/auth.js";
 import { isStaffRole } from "./utils/auth-roles.js";
@@ -133,6 +135,7 @@ function App() {
       setWelcomePending(false);
     }
   }, [welcomePending, memberName]);
+  const [myCardOpen, setMyCardOpen] = useState(false);
   const clearWelcome = useCallback(() => setWelcomeName(null), []);
   const handleSignedIn = () => {
     loginPrompt.close();
@@ -268,6 +271,11 @@ function App() {
         ])
       ),
     [seasonDataMap, playerProfiles]
+  );
+
+  const hasMemberCard = useMemo(
+    () => Boolean(memberName) && Boolean(findMemberPlayer(players, leaderboardSeasonDataMap, memberName)),
+    [memberName, players, leaderboardSeasonDataMap]
   );
 
   const handleNavClick = (tabId) => {
@@ -426,7 +434,19 @@ function App() {
               <div className="header-auth">
                 {authSession ? (
                   <>
-                    {memberName && <span className="header-auth-greeting">Hi, {memberName} 👋</span>}
+                    {memberName &&
+                      (hasMemberCard ? (
+                        <button
+                          type="button"
+                          className="header-auth-greeting header-auth-greeting--link"
+                          onClick={() => setMyCardOpen(true)}
+                          title="Open my card"
+                        >
+                          Hi, {memberName} 👋
+                        </button>
+                      ) : (
+                        <span className="header-auth-greeting">Hi, {memberName} 👋</span>
+                      ))}
                     <button type="button" className="header-auth-btn" onClick={handleSignOut} aria-label="Sign out">
                       <span aria-hidden="true">👤</span>
                       <span className="header-auth-label">Sign out</span>
@@ -546,6 +566,15 @@ function App() {
 
       {loginPrompt.isOpen && authStatus === "signed-out" && (
         <LoginModal onDismiss={loginPrompt.dismiss} onSignedIn={handleSignedIn} />
+      )}
+      {myCardOpen && memberName && (
+        <MemberCard
+          memberName={memberName}
+          players={players}
+          allSeasonData={leaderboardSeasonDataMap}
+          isAllTime={selectedYear === "all-time"}
+          onClose={() => setMyCardOpen(false)}
+        />
       )}
       {welcomeName && <WelcomeToast name={welcomeName} onDone={clearWelcome} />}
     </div>
