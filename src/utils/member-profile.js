@@ -7,22 +7,62 @@
  *   1. Add the column to the table (supabase/schema.sql, and run an `alter table ... add column`
  *      in Supabase first, before deploying).
  *   2. Add one entry below. `column` is the database column. Limits (maxLength, number range)
- *      mirror the checks on the table; the form enforces them first.
+ *      mirror the checks on the table; the form enforces them first. `group` is one of the
+ *      PROFILE_GROUPS ids and decides which section of the form it sits in.
  *   3. Set `cardLabel` to also list the answer on the player's card; leave it out to collect the
  *      answer without showing it. (Nickname, shirt number, best position and bio have their own
- *      spots on the card and so have no cardLabel.)
+ *      spots on the card and so have no cardLabel.) Answers from groups other than "basics" sit
+ *      under the card's "More about ..." drop-down.
+ *
+ * Field types: text (default), "number" (1 to 99) and "player" (pick a PUFC player; the player's
+ * name is stored as text).
  */
 
-export const PROFILE_FIELDS = [
-  { key: "nickname", column: "nickname", label: "Nickname", icon: "🏷️", placeholder: "What do the lads call you?", maxLength: 30 },
-  { key: "shirtNumber", column: "shirt_number", label: "Shirt number", icon: "🔢", placeholder: "1 to 99", type: "number" },
-  { key: "bestPosition", column: "best_position", label: "Best position", icon: "🎯", placeholder: "Striker, sweeper, anywhere I'm needed", maxLength: 30 },
-  { key: "favouriteClub", column: "favourite_club", label: "Favourite club", icon: "🏟️", placeholder: "Who do you support?", maxLength: 40, cardLabel: "Club" },
-  { key: "footballHero", column: "football_hero", label: "Football hero", icon: "🐐", placeholder: "Your all-time idol", maxLength: 40, cardLabel: "Hero" },
-  { key: "celebration", column: "celebration", label: "Signature celebration", icon: "🕺", placeholder: "Knee slide? Siuuu?", maxLength: 40, cardLabel: "Celebration" },
-  { key: "superpower", column: "superpower", label: "Pitch superpower", icon: "⚡", placeholder: "Engine, first touch, long balls...", maxLength: 60, cardLabel: "Superpower" },
-  { key: "bio", column: "bio", label: "One-line bio", icon: "💬", placeholder: "Say something about your game", maxLength: 140, multiline: true },
+export const PROFILE_GROUPS = [
+  { id: "basics", title: "The basics" },
+  { id: "pitch", title: "On the pitch", hint: "Your game, in your words." },
+  { id: "teammates", title: "Your PUFC teammates", hint: "Pick the players. They will see their name lit up on your card." },
+  { id: "offpitch", title: "Off the pitch" },
+  { id: "banter", title: "Dressing room" },
 ];
+
+export const PROFILE_FIELDS = [
+  { key: "nickname", column: "nickname", group: "basics", label: "Nickname", icon: "🏷️", placeholder: "What do the lads call you?", maxLength: 30 },
+  { key: "shirtNumber", column: "shirt_number", group: "basics", label: "Shirt number", icon: "🔢", placeholder: "1 to 99", type: "number" },
+  { key: "bestPosition", column: "best_position", group: "basics", label: "Best position", icon: "🎯", placeholder: "Striker, sweeper, anywhere I'm needed", maxLength: 30 },
+  { key: "favouriteClub", column: "favourite_club", group: "basics", label: "Favourite club", icon: "🏟️", placeholder: "Who do you support?", maxLength: 40, cardLabel: "Club" },
+  { key: "footballHero", column: "football_hero", group: "basics", label: "Football hero", icon: "🐐", placeholder: "Your all-time idol", maxLength: 40, cardLabel: "Hero" },
+  { key: "celebration", column: "celebration", group: "basics", label: "Signature celebration", icon: "🕺", placeholder: "Knee slide? Siuuu?", maxLength: 40, cardLabel: "Celebration" },
+  { key: "superpower", column: "superpower", group: "basics", label: "Pitch superpower", icon: "⚡", placeholder: "Engine, first touch, long balls...", maxLength: 60, cardLabel: "Superpower" },
+  { key: "bio", column: "bio", group: "basics", label: "One-line bio", icon: "💬", placeholder: "Say something about your game", maxLength: 140, multiline: true },
+
+  { key: "signatureMove", column: "signature_move", group: "pitch", label: "Signature move", icon: "🎬", placeholder: "Rabona, nutmeg, long shot?", maxLength: 40, cardLabel: "Signature move" },
+  { key: "bestGoal", column: "best_goal", group: "pitch", label: "Best goal you've scored at PUFC", icon: "🥅", placeholder: "Tell the story: when, who set it up, how it went in", maxLength: 140, multiline: true, cardLabel: "Best PUFC goal" },
+  { key: "worstMiss", column: "worst_miss", group: "pitch", label: "Worst miss ever", icon: "🙈", placeholder: "The open goal that wasn't", maxLength: 100, multiline: true, cardLabel: "Worst miss" },
+  { key: "commentatorLine", column: "commentator_line", group: "pitch", label: "What the commentator would say about you", icon: "🎙️", placeholder: "Runs like an engine, finishes like a prayer", maxLength: 100, multiline: true, cardLabel: "Commentator says" },
+  { key: "threeWords", column: "three_words", group: "pitch", label: "Your game in 3 words", icon: "🧩", placeholder: "Tireless, direct, loud", maxLength: 30, cardLabel: "Game in 3 words" },
+
+  { key: "partnerInCrime", column: "partner_in_crime", group: "teammates", label: "Partner in crime: who do you click with best on the pitch?", icon: "🤝", type: "player", maxLength: 60, cardLabel: "Partner in crime" },
+  { key: "passMaster", column: "pass_master", group: "teammates", label: "Whose pass do you love receiving?", icon: "📨", type: "player", maxLength: 60, cardLabel: "Loves a pass from" },
+  { key: "toughestOpponent", column: "toughest_opponent", group: "teammates", label: "Toughest player to face", icon: "😤", type: "player", maxLength: 60, cardLabel: "Toughest to face" },
+  { key: "firstPick", column: "first_pick", group: "teammates", label: "Captain's first pick: who do you choose first?", icon: "🛡️", type: "player", maxLength: 60, cardLabel: "First pick" },
+  { key: "safeHands", column: "safe_hands", group: "teammates", label: "Who makes you feel safe at the back?", icon: "🧱", type: "player", maxLength: 60, cardLabel: "Safe pair of hands" },
+
+  { key: "warmupSong", column: "warmup_song", group: "offpitch", label: "Warm-up song", icon: "🎧", placeholder: "What's on before kickoff?", maxLength: 60, cardLabel: "Warm-up song" },
+  { key: "postMatchOrder", column: "post_match_order", group: "offpitch", label: "Post-match order", icon: "🍕", placeholder: "Chai, pizza, biryani?", maxLength: 40, cardLabel: "After the game" },
+  { key: "superstition", column: "superstition", group: "offpitch", label: "Pre-match superstition", icon: "🧦", placeholder: "Same socks, same breakfast?", maxLength: 60, cardLabel: "Superstition" },
+  { key: "dreamFive", column: "dream_five", group: "offpitch", label: "Dream five-a-side", icon: "🌍", placeholder: "Three famous players you'd want on your team", maxLength: 80, cardLabel: "Dream five-a-side" },
+  { key: "bucketList", column: "bucket_list", group: "offpitch", label: "Football bucket list", icon: "🏆", placeholder: "Win a title, hit a hat trick, play abroad?", maxLength: 80, cardLabel: "Bucket list" },
+
+  { key: "funniestMoment", column: "funniest_moment", group: "banter", label: "Funniest PUFC moment", icon: "😂", placeholder: "Your favourite memory with the group", maxLength: 140, multiline: true, cardLabel: "Funniest moment" },
+  { key: "dressingRoomRole", column: "dressing_room_role", group: "banter", label: "Your dressing room role", icon: "📣", placeholder: "Joker, motivator, complainer, silent type?", maxLength: 40, cardLabel: "Dressing room role" },
+];
+
+/** The fields grouped for the form, in PROFILE_GROUPS order (empty groups left out). */
+export const PROFILE_SECTIONS = PROFILE_GROUPS.map((group) => ({
+  ...group,
+  fields: PROFILE_FIELDS.filter((field) => field.group === group.id),
+})).filter((section) => section.fields.length > 0);
 
 /** The columns to select from member_profiles (always includes the player id). */
 export const PROFILE_COLUMNS = ["player_id", ...PROFILE_FIELDS.map((f) => f.column)].join(",");

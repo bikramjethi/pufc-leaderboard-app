@@ -659,5 +659,46 @@ create table if not exists public.member_profiles (
   celebration text check (char_length(celebration) <= 40),
   superpower text check (char_length(superpower) <= 60),
   bio text check (char_length(bio) <= 140),
+  signature_move text check (char_length(signature_move) <= 40),
+  best_goal text check (char_length(best_goal) <= 140),
+  worst_miss text check (char_length(worst_miss) <= 100),
+  commentator_line text check (char_length(commentator_line) <= 100),
+  three_words text check (char_length(three_words) <= 30),
+  -- The five "pick a player" answers store the chosen player's name as text.
+  partner_in_crime text check (char_length(partner_in_crime) <= 60),
+  pass_master text check (char_length(pass_master) <= 60),
+  toughest_opponent text check (char_length(toughest_opponent) <= 60),
+  first_pick text check (char_length(first_pick) <= 60),
+  safe_hands text check (char_length(safe_hands) <= 60),
+  warmup_song text check (char_length(warmup_song) <= 60),
+  post_match_order text check (char_length(post_match_order) <= 40),
+  superstition text check (char_length(superstition) <= 60),
+  dream_five text check (char_length(dream_five) <= 80),
+  bucket_list text check (char_length(bucket_list) <= 80),
+  funniest_moment text check (char_length(funniest_moment) <= 140),
+  dressing_room_role text check (char_length(dressing_room_role) <= 40),
   updated_at timestamptz not null default now()
 );
+
+-- Existing databases: `create table if not exists` above does not touch a table that is already
+-- there, so these add the later columns. Safe to run more than once.
+alter table public.member_profiles
+  add column if not exists signature_move text check (char_length(signature_move) <= 40),
+  add column if not exists best_goal text check (char_length(best_goal) <= 140),
+  add column if not exists worst_miss text check (char_length(worst_miss) <= 100),
+  add column if not exists commentator_line text check (char_length(commentator_line) <= 100),
+  add column if not exists three_words text check (char_length(three_words) <= 30),
+  add column if not exists partner_in_crime text check (char_length(partner_in_crime) <= 60),
+  add column if not exists pass_master text check (char_length(pass_master) <= 60),
+  add column if not exists toughest_opponent text check (char_length(toughest_opponent) <= 60),
+  add column if not exists first_pick text check (char_length(first_pick) <= 60),
+  add column if not exists safe_hands text check (char_length(safe_hands) <= 60),
+  add column if not exists warmup_song text check (char_length(warmup_song) <= 60),
+  add column if not exists post_match_order text check (char_length(post_match_order) <= 40),
+  add column if not exists superstition text check (char_length(superstition) <= 60),
+  add column if not exists dream_five text check (char_length(dream_five) <= 80),
+  add column if not exists bucket_list text check (char_length(bucket_list) <= 80),
+  add column if not exists funniest_moment text check (char_length(funniest_moment) <= 140),
+  add column if not exists dressing_room_role text check (char_length(dressing_room_role) <= 40);
+
+notify pgrst, 'reload schema';
