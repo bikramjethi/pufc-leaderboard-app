@@ -39,6 +39,12 @@
   color: #b87333;
 }
 
+.player-badge--hallOfFame {
+  color: #fff;
+  background: linear-gradient(135deg, #5b3fa0, #8e5bd6);
+  border-color: #5b3fa0;
+}
+
 .player-badge--ballonDor {
   color: #7a5a00;
   background: linear-gradient(135deg, #fff1b8, #f5c542);
