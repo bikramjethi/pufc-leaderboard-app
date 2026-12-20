@@ -1,0 +1,64 @@
+import { isMemberPlayer, normalizeName } from "./member-match.js";
+import { profileFilledCount, rowToProfile } from "./member-profile.js";
+
+/**
+ * One card per player: everyone in the season's stats, plus anyone who has a saved profile but no
+ * stats in this season. `profileRows` are member_profiles rows with `player_name`.
+ */
+export const buildCardList = ({ players, profileRows, memberName }) => {
+  const profileByName = new Map(
+    (profileRows ?? []).map((row) => [normalizeName(row.player_name), rowToProfile(row)])
+  );
+  const emptyProfile = rowToProfile(null);
+  const cards = new Map();
+
+  (players ?? []).forEach((player) => {
+    if (!player?.name || player.name === "Others") return;
+    const key = normalizeName(player.name);
+    cards.set(key, {
+      name: player.name,
+      profile: profileByName.get(key) ?? emptyProfile,
+      stats: { goals: Number(player.goals) || 0, matches: Number(player.matches) || 0 },
+      isMe: isMemberPlayer(player, memberName),
+    });
+  });
+
+  (profileRows ?? []).forEach((row) => {
+    const key = normalizeName(row.player_name);
+    if (!key || cards.has(key)) return;
+    cards.set(key, {
+      name: row.player_name,
+      profile: profileByName.get(key),
+      stats: null,
+      isMe: isMemberPlayer({ name: row.player_name }, memberName),
+    });
+  });
+
+  return [...cards.values()];
+};
+
+const SORTERS = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  goals: (a, b) => (b.stats?.goals ?? -1) - (a.stats?.goals ?? -1) || a.name.localeCompare(b.name),
+  matches: (a, b) => (b.stats?.matches ?? -1) - (a.stats?.matches ?? -1) || a.name.localeCompare(b.name),
+};
+
+export const CARD_SORT_OPTIONS = [
+  { value: "name", label: "A to Z" },
+  { value: "goals", label: "Most goals" },
+  { value: "matches", label: "Most games" },
+];
+
+/** Search by name or nickname, optionally only filled-in profiles; the member's own card leads. */
+export const filterAndSortCards = (cards, { search = "", filledOnly = false, sortKey = "name" } = {}) => {
+  const term = normalizeName(search);
+  const visible = cards.filter((card) => {
+    if (filledOnly && profileFilledCount(card.profile) === 0) return false;
+    if (!term) return true;
+    return (
+      normalizeName(card.name).includes(term) || normalizeName(card.profile?.nickname).includes(term)
+    );
+  });
+  const sorter = SORTERS[sortKey] ?? SORTERS.name;
+  return visible.sort((a, b) => Number(b.isMe) - Number(a.isMe) || sorter(a, b));
+};
