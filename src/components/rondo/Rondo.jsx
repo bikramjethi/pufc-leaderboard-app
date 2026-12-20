@@ -20,7 +20,7 @@ const GREETED_KEY = "pufc-rondo-greeted"; // sessionStorage: say hello once per 
 const POSITION_KEY = "pufc-rondo-position"; // where the visitor dropped Rondo (fractions of the screen)
 const DRAG_THRESHOLD_PX = 5; // less movement than this is a click, not a drag
 
-const BALL_SIZE = 64;
+const BALL_SIZE = 80;
 const EDGE = 16;
 const MIN_HOP_MS = 7000;
 const MAX_HOP_MS = 12000;
@@ -85,16 +85,36 @@ const homeSpot = () => ({
 
 const RondoFace = () => (
   <svg viewBox="0 0 64 64" width={BALL_SIZE} height={BALL_SIZE} aria-hidden="true" focusable="false">
-    <circle cx="32" cy="32" r="29" fill="#fff" stroke="#1d2433" strokeWidth="3" />
-    <polygon points="32,8 40,14 37,23 27,23 24,14" fill="#1d2433" />
-    <path d="M6 30 L14 26 L16 36 L9 41 Z M58 30 L50 26 L48 36 L55 41 Z" fill="#1d2433" />
+    <defs>
+      <radialGradient id="rondo-shine" cx="0.35" cy="0.3" r="0.8">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.7" stopColor="#eef3ff" />
+        <stop offset="1" stopColor="#c7d4f5" />
+      </radialGradient>
+      <linearGradient id="rondo-hot" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#ff2d75" />
+        <stop offset="1" stopColor="#ff9f1a" />
+      </linearGradient>
+      <linearGradient id="rondo-cool" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#00d4ff" />
+        <stop offset="1" stopColor="#3d5afe" />
+      </linearGradient>
+    </defs>
+    <circle cx="32" cy="32" r="29" fill="url(#rondo-shine)" stroke="#14213d" strokeWidth="3" />
+    <polygon points="32,7 41,13.5 37.5,23.5 26.5,23.5 23,13.5" fill="url(#rondo-hot)" stroke="#14213d" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M5 29 L14 25 L16.5 36 L8.5 42 Z M59 29 L50 25 L47.5 36 L55.5 42 Z" fill="url(#rondo-cool)" stroke="#14213d" strokeWidth="1.5" strokeLinejoin="round" />
+    <ellipse cx="14.5" cy="45" rx="4.4" ry="2.8" fill="#ff5c93" opacity="0.6" />
+    <ellipse cx="49.5" cy="45" rx="4.4" ry="2.8" fill="#ff5c93" opacity="0.6" />
     <g className="rondo__eyes">
-      <ellipse cx="24" cy="36" rx="4.5" ry="5.5" fill="#fff" stroke="#1d2433" strokeWidth="1.5" />
-      <ellipse cx="40" cy="36" rx="4.5" ry="5.5" fill="#fff" stroke="#1d2433" strokeWidth="1.5" />
-      <circle cx="25" cy="37" r="2.4" fill="#1d2433" />
-      <circle cx="41" cy="37" r="2.4" fill="#1d2433" />
+      <ellipse cx="23" cy="36" rx="5.6" ry="6.8" fill="#fff" stroke="#14213d" strokeWidth="1.8" />
+      <ellipse cx="41" cy="36" rx="5.6" ry="6.8" fill="#fff" stroke="#14213d" strokeWidth="1.8" />
+      <circle cx="24.2" cy="37.2" r="3.3" fill="#14213d" />
+      <circle cx="42.2" cy="37.2" r="3.3" fill="#14213d" />
+      <circle cx="25.4" cy="35.6" r="1.2" fill="#fff" />
+      <circle cx="43.4" cy="35.6" r="1.2" fill="#fff" />
     </g>
-    <path d="M24 47 Q32 54 40 47" fill="none" stroke="#1d2433" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M22 47 Q32 58.5 42 47 Z" fill="#14213d" stroke="#14213d" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M27.5 51.4 Q32 55.4 36.5 51.4 Q32 49.4 27.5 51.4 Z" fill="#ff5c6c" />
   </svg>
 );
 
@@ -257,7 +277,7 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   }
 
   const onRight = spot.x > window.innerWidth / 2;
-  const onTop = spot.y < 190;
+  const onTop = spot.y < 210;
 
   return (
     <div
@@ -288,6 +308,10 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
           </div>
         </div>
       ) : null}
+      <span className="rondo__spark rondo__spark--1" aria-hidden="true">✦</span>
+      <span className="rondo__spark rondo__spark--2" aria-hidden="true">✦</span>
+      <span className="rondo__spark rondo__spark--3" aria-hidden="true">✦</span>
+      <span className="rondo__shadow" aria-hidden="true" />
       <button
         type="button"
         className="rondo__ball"
