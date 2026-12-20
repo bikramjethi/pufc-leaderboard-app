@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { Fragment, useState, useMemo, useEffect } from "react";
 import { leaderboardData } from "../../utils/get-data.js";
 import {
   profileEntryIsTracked,
@@ -20,6 +20,8 @@ import {
 import { getPlayerProfiles } from "../../services/playerProfilesStore";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { mergeStatsLeaderboardColumnConfig } from "../../utils/stats-leaderboard-columns.js";
+import { MemberName } from "../member-highlight";
+import { useIsMember } from "../../context/member-context.js";
 
 const triviaByYear = {
   2024: trivia2024,
@@ -188,6 +190,73 @@ const calculateAdvancedInsights = (matches, leaderboardData) => {
   };
 };
 
+const PERFECT_ATTENDANCE_PREFIX = "Perfect attendance this quarter: ";
+
+// Comma-separated player entries, each rendered on its own so the member's own name can light up.
+// `items` are raw player names or objects with a raw `name`; `format` returns the text to print.
+const NameList = ({ items, format }) =>
+  (items || []).map((item, i) => {
+    const name = typeof item === "string" ? item : item?.name;
+    const text = format ? format(item) : name;
+    return (
+      <Fragment key={`${name}-${i}`}>
+        {i > 0 ? ", " : ""}
+        <MemberName name={name}>{text}</MemberName>
+      </Fragment>
+    );
+  });
+
+const PerfectAttendanceLine = ({ perfectAttendance }) => (
+  <>
+    Combined: <NameList items={perfectAttendance.combined} />
+    {perfectAttendance.weekend.length ? (
+      <>
+        {" | Weekend: "}
+        <NameList items={perfectAttendance.weekend} />
+      </>
+    ) : (
+      ""
+    )}
+    {perfectAttendance.midweek.length ? (
+      <>
+        {" | Midweek: "}
+        <NameList items={perfectAttendance.midweek} />
+      </>
+    ) : (
+      ""
+    )}
+  </>
+);
+
+// Same text as the quarter story bullets joined by a space, with the perfect-attendance names split out.
+const QuarterStoryText = ({ bullets, perfectAttendanceNames }) => {
+  const list = bullets || [];
+  const last = list[list.length - 1];
+  if (!perfectAttendanceNames?.length || !last?.startsWith(PERFECT_ATTENDANCE_PREFIX)) {
+    return list.join(" ");
+  }
+  const head = list.slice(0, -1);
+  return (
+    <>
+      {head.length ? `${head.join(" ")} ` : ""}
+      {PERFECT_ATTENDANCE_PREFIX}
+      <NameList items={perfectAttendanceNames} />.
+    </>
+  );
+};
+
+const CleanSheetItem = ({ player }) => {
+  const isMe = useIsMember(player.name);
+  return (
+    <div className={`clean-sheet-item${isMe ? " member-row-highlight" : ""}`}>
+      <span className="clean-sheet-name">
+        <MemberName name={player.name}>{player.name}</MemberName>
+      </span>
+      <span className="clean-sheet-count">{player.cleanSheets}</span>
+    </div>
+  );
+};
+
 const buildQuarterNarrative = (quarterKey, quarterInsights) => {
   if (!quarterInsights) return null;
   const combinedGpm = quarterInsights.matches > 0 ? quarterInsights.totalGoals / quarterInsights.matches : 0;
@@ -220,8 +289,8 @@ const buildQuarterNarrative = (quarterKey, quarterInsights) => {
     `Games split — Combined ${quarterInsights.matches}, Weekend ${quarterInsights.weekendMatches}, Midweek ${quarterInsights.weekdayMatches}.`,
     `Full-house rate — Combined ${fullHouseRate.toFixed(0)}%, Weekend ${weekendFullHouseRate.toFixed(0)}%, Midweek ${midweekFullHouseRate.toFixed(0)}%.`,
     quarterInsights.perfectAttendance?.combined?.length
-      ? `Perfect attendance this quarter: ${quarterInsights.perfectAttendance.combined.join(", ")}.`
-      : "Perfect attendance this quarter: no player attended all available games.",
+      ? `${PERFECT_ATTENDANCE_PREFIX}${quarterInsights.perfectAttendance.combined.join(", ")}.`
+      : `${PERFECT_ATTENDANCE_PREFIX}no player attended all available games.`,
   ];
 
   return { title, subtitle, bullets };
@@ -840,11 +909,11 @@ export const Insights = () => {
 
   const formatTopScorerLine = (players) => {
     if (!players || players.length === 0) return "—";
-    return players.map((p) => `${p.name} (${p.goals})`).join(", ");
+    return <NameList items={players} format={(p) => `${p.name} (${p.goals})`} />;
   };
   const formatTopAttendanceLine = (players) => {
     if (!players || players.length === 0) return "—";
-    return players.map((p) => `${p.name} (${p.games})`).join(", ");
+    return <NameList items={players} format={(p) => `${p.name} (${p.games})`} />;
   };
   const renderQuarterLeaders = (q) => (
     <>
@@ -907,7 +976,7 @@ export const Insights = () => {
         <div className="highlight-item">
           <span className="highlight-label">🆕</span>
           <span className="highlight-value">
-            {q.newPlayersInQuarter?.length ? q.newPlayersInQuarter.join(", ") : "—"}
+            {q.newPlayersInQuarter?.length ? <NameList items={q.newPlayersInQuarter} /> : "—"}
           </span>
         </div>
       </div>
@@ -1016,9 +1085,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">🏆 Top Scorers:</span>
               <span className="highlight-value">
-                {overallInsights.topScorers
-                  .map((p) => `${p.name} (${p.goals || 0} goals)`)
-                  .join(", ")}
+                <NameList items={overallInsights.topScorers} format={(p) => `${p.name} (${p.goals || 0} goals)`} />
               </span>
             </div>
           )}
@@ -1026,9 +1093,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">🎩 Most Hat Tricks:</span>
               <span className="highlight-value">
-                {overallInsights.highestHatTricks
-                  .map((p) => `${p.name} (${p.hatTricks || 0} hat tricks)`)
-                  .join(", ")}
+                <NameList items={overallInsights.highestHatTricks} format={(p) => `${p.name} (${p.hatTricks || 0} hat tricks)`} />
               </span>
             </div>
           )}
@@ -1038,9 +1103,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">✅ Best Win Rate:</span>
               <span className="highlight-value">
-                {overallInsights.bestWinRate
-                  .map((p) => `${p.name} (${Math.round(p.winRate)}%)`)
-                  .join(", ")}
+                <NameList items={overallInsights.bestWinRate} format={(p) => `${p.name} (${Math.round(p.winRate)}%)`} />
               </span>
             </div>
           )}
@@ -1050,9 +1113,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">📉 Lowest Win Rate:</span>
               <span className="highlight-value">
-                {overallInsights.lowestWinRate
-                  .map((p) => `${p.name} (${Math.round(p.winRate)}%)`)
-                  .join(", ")}
+                <NameList items={overallInsights.lowestWinRate} format={(p) => `${p.name} (${Math.round(p.winRate)}%)`} />
               </span>
             </div>
           )}
@@ -1062,9 +1123,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">📈 Highest Loss %:</span>
               <span className="highlight-value">
-                {overallInsights.highestLossPct
-                  .map((p) => `${p.name} (${Math.round(p.lossPct)}%)`)
-                  .join(", ")}
+                <NameList items={overallInsights.highestLossPct} format={(p) => `${p.name} (${Math.round(p.lossPct)}%)`} />
               </span>
             </div>
           )}
@@ -1074,9 +1133,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">📉 Lowest Loss %:</span>
               <span className="highlight-value">
-                {overallInsights.lowestLossPct
-                  .map((p) => `${p.name} (${Math.round(p.lossPct)}%)`)
-                  .join(", ")}
+                <NameList items={overallInsights.lowestLossPct} format={(p) => `${p.name} (${Math.round(p.lossPct)}%)`} />
               </span>
             </div>
           )}
@@ -1084,9 +1141,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">📅 Most Attended:</span>
               <span className="highlight-value">
-                {overallInsights.mostAttended
-                  .map((p) => `${p.name} (${p.totalGames} games)`)
-                  .join(", ")}
+                <NameList items={overallInsights.mostAttended} format={(p) => `${p.name} (${p.totalGames} games)`} />
               </span>
             </div>
           )}
@@ -1094,10 +1149,7 @@ export const Insights = () => {
             <div className="highlight-item">
               <span className="highlight-label">🚨 Upset Drivers:</span>
               <span className="highlight-value">
-                {overallInsights.upsetDrivers
-                  .slice(0, 3)
-                  .map((p) => `${p.name} (${p.goals} goals in upsets)`)
-                  .join(", ")}
+                <NameList items={overallInsights.upsetDrivers.slice(0, 3)} format={(p) => `${p.name} (${p.goals} goals in upsets)`} />
               </span>
             </div>
           )}
@@ -1109,10 +1161,7 @@ export const Insights = () => {
             <h3 className="clean-sheets-heading">🧤 Clean Sheets</h3>
             <div className="clean-sheets-list">
               {overallInsights.cleanSheets.map((player) => (
-                <div key={player.name} className="clean-sheet-item">
-                  <span className="clean-sheet-name">{player.name}</span>
-                  <span className="clean-sheet-count">{player.cleanSheets}</span>
-                </div>
+                <CleanSheetItem key={player.name} player={player} />
               ))}
             </div>
           </div>
@@ -1199,7 +1248,10 @@ export const Insights = () => {
                   {quarterlyInsights.q1.storyBullets?.length > 0 && (
                     <div className="highlight-item">
                       <span className="highlight-label">📝 Story of the Quarter:</span>
-                      <span className="highlight-value">{quarterlyInsights.q1.storyBullets.join(" ")}</span>
+                      <span className="highlight-value"><QuarterStoryText
+                        bullets={quarterlyInsights.q1.storyBullets}
+                        perfectAttendanceNames={quarterlyInsights.q1.perfectAttendance?.combined}
+                      /></span>
                     </div>
                   )}
                   {renderQuarterLeaders(quarterlyInsights.q1)}
@@ -1207,13 +1259,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⭐ Perfect Attendance:</span>
                       <span className="highlight-value">
-                        Combined: {quarterlyInsights.q1.perfectAttendance.combined.join(", ")}
-                        {quarterlyInsights.q1.perfectAttendance.weekend.length
-                          ? ` | Weekend: ${quarterlyInsights.q1.perfectAttendance.weekend.join(", ")}`
-                          : ""}
-                        {quarterlyInsights.q1.perfectAttendance.midweek.length
-                          ? ` | Midweek: ${quarterlyInsights.q1.perfectAttendance.midweek.join(", ")}`
-                          : ""}
+                        <PerfectAttendanceLine perfectAttendance={quarterlyInsights.q1.perfectAttendance} />
                       </span>
                     </div>
                   )}
@@ -1221,7 +1267,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⚽ Top Scorers:</span>
                       <span className="highlight-value">
-                        {overallInsights.topScorers.map((s) => `${s.name} (${s.goals})`).join(", ")}
+                        <NameList items={overallInsights.topScorers} format={(s) => `${s.name} (${s.goals})`} />
                       </span>
                     </div>
                   )}
@@ -1231,9 +1277,7 @@ export const Insights = () => {
                       <div className="highlight-item">
                         <span className="highlight-label">📅 Most Attended:</span>
                         <span className="highlight-value">
-                          {overallInsights.mostAttended
-                            .map((p) => `${p.name} (${p.totalGames} games)`)
-                            .join(", ")}
+                          <NameList items={overallInsights.mostAttended} format={(p) => `${p.name} (${p.totalGames} games)`} />
                         </span>
                       </div>
                     )}
@@ -1302,7 +1346,10 @@ export const Insights = () => {
                   {quarterlyInsights.q2.storyBullets?.length > 0 && (
                     <div className="highlight-item">
                       <span className="highlight-label">📝 Story of the Quarter:</span>
-                      <span className="highlight-value">{quarterlyInsights.q2.storyBullets.join(" ")}</span>
+                      <span className="highlight-value"><QuarterStoryText
+                        bullets={quarterlyInsights.q2.storyBullets}
+                        perfectAttendanceNames={quarterlyInsights.q2.perfectAttendance?.combined}
+                      /></span>
                     </div>
                   )}
                   {renderQuarterLeaders(quarterlyInsights.q2)}
@@ -1310,13 +1357,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⭐ Perfect Attendance:</span>
                       <span className="highlight-value">
-                        Combined: {quarterlyInsights.q2.perfectAttendance.combined.join(", ")}
-                        {quarterlyInsights.q2.perfectAttendance.weekend.length
-                          ? ` | Weekend: ${quarterlyInsights.q2.perfectAttendance.weekend.join(", ")}`
-                          : ""}
-                        {quarterlyInsights.q2.perfectAttendance.midweek.length
-                          ? ` | Midweek: ${quarterlyInsights.q2.perfectAttendance.midweek.join(", ")}`
-                          : ""}
+                        <PerfectAttendanceLine perfectAttendance={quarterlyInsights.q2.perfectAttendance} />
                       </span>
                     </div>
                   )}
@@ -1324,7 +1365,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⚽ Top Scorers:</span>
                       <span className="highlight-value">
-                        {overallInsights.topScorers.map((s) => `${s.name} (${s.goals})`).join(", ")}
+                        <NameList items={overallInsights.topScorers} format={(s) => `${s.name} (${s.goals})`} />
                       </span>
                     </div>
                   )}
@@ -1334,9 +1375,7 @@ export const Insights = () => {
                       <div className="highlight-item">
                         <span className="highlight-label">📅 Most Attended:</span>
                         <span className="highlight-value">
-                          {overallInsights.mostAttended
-                            .map((p) => `${p.name} (${p.totalGames} games)`)
-                            .join(", ")}
+                          <NameList items={overallInsights.mostAttended} format={(p) => `${p.name} (${p.totalGames} games)`} />
                         </span>
                       </div>
                     )}
@@ -1347,10 +1386,7 @@ export const Insights = () => {
                   <h3 className="clean-sheets-heading">🧤 Clean Sheets</h3>
                   <div className="clean-sheets-list">
                     {quarterlyInsights.q2.cleanSheets.map((player) => (
-                      <div key={player.name} className="clean-sheet-item">
-                        <span className="clean-sheet-name">{player.name}</span>
-                        <span className="clean-sheet-count">{player.cleanSheets}</span>
-                      </div>
+                      <CleanSheetItem key={player.name} player={player} />
                     ))}
                   </div>
                 </div>
@@ -1418,7 +1454,10 @@ export const Insights = () => {
                   {quarterlyInsights.q3.storyBullets?.length > 0 && (
                     <div className="highlight-item">
                       <span className="highlight-label">📝 Story of the Quarter:</span>
-                      <span className="highlight-value">{quarterlyInsights.q3.storyBullets.join(" ")}</span>
+                      <span className="highlight-value"><QuarterStoryText
+                        bullets={quarterlyInsights.q3.storyBullets}
+                        perfectAttendanceNames={quarterlyInsights.q3.perfectAttendance?.combined}
+                      /></span>
                     </div>
                   )}
                   {renderQuarterLeaders(quarterlyInsights.q3)}
@@ -1426,13 +1465,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⭐ Perfect Attendance:</span>
                       <span className="highlight-value">
-                        Combined: {quarterlyInsights.q3.perfectAttendance.combined.join(", ")}
-                        {quarterlyInsights.q3.perfectAttendance.weekend.length
-                          ? ` | Weekend: ${quarterlyInsights.q3.perfectAttendance.weekend.join(", ")}`
-                          : ""}
-                        {quarterlyInsights.q3.perfectAttendance.midweek.length
-                          ? ` | Midweek: ${quarterlyInsights.q3.perfectAttendance.midweek.join(", ")}`
-                          : ""}
+                        <PerfectAttendanceLine perfectAttendance={quarterlyInsights.q3.perfectAttendance} />
                       </span>
                     </div>
                   )}
@@ -1440,7 +1473,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⚽ Top Scorers:</span>
                       <span className="highlight-value">
-                        {overallInsights.topScorers.map((s) => `${s.name} (${s.goals})`).join(", ")}
+                        <NameList items={overallInsights.topScorers} format={(s) => `${s.name} (${s.goals})`} />
                       </span>
                     </div>
                   )}
@@ -1450,9 +1483,7 @@ export const Insights = () => {
                       <div className="highlight-item">
                         <span className="highlight-label">📅 Most Attended:</span>
                         <span className="highlight-value">
-                          {overallInsights.mostAttended
-                            .map((p) => `${p.name} (${p.totalGames} games)`)
-                            .join(", ")}
+                          <NameList items={overallInsights.mostAttended} format={(p) => `${p.name} (${p.totalGames} games)`} />
                         </span>
                       </div>
                     )}
@@ -1463,10 +1494,7 @@ export const Insights = () => {
                   <h3 className="clean-sheets-heading">🧤 Clean Sheets</h3>
                   <div className="clean-sheets-list">
                     {quarterlyInsights.q3.cleanSheets.map((player) => (
-                      <div key={player.name} className="clean-sheet-item">
-                        <span className="clean-sheet-name">{player.name}</span>
-                        <span className="clean-sheet-count">{player.cleanSheets}</span>
-                      </div>
+                      <CleanSheetItem key={player.name} player={player} />
                     ))}
                   </div>
                 </div>
@@ -1534,7 +1562,10 @@ export const Insights = () => {
                   {quarterlyInsights.q4.storyBullets?.length > 0 && (
                     <div className="highlight-item">
                       <span className="highlight-label">📝 Story of the Quarter:</span>
-                      <span className="highlight-value">{quarterlyInsights.q4.storyBullets.join(" ")}</span>
+                      <span className="highlight-value"><QuarterStoryText
+                        bullets={quarterlyInsights.q4.storyBullets}
+                        perfectAttendanceNames={quarterlyInsights.q4.perfectAttendance?.combined}
+                      /></span>
                     </div>
                   )}
                   {renderQuarterLeaders(quarterlyInsights.q4)}
@@ -1542,13 +1573,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⭐ Perfect Attendance:</span>
                       <span className="highlight-value">
-                        Combined: {quarterlyInsights.q4.perfectAttendance.combined.join(", ")}
-                        {quarterlyInsights.q4.perfectAttendance.weekend.length
-                          ? ` | Weekend: ${quarterlyInsights.q4.perfectAttendance.weekend.join(", ")}`
-                          : ""}
-                        {quarterlyInsights.q4.perfectAttendance.midweek.length
-                          ? ` | Midweek: ${quarterlyInsights.q4.perfectAttendance.midweek.join(", ")}`
-                          : ""}
+                        <PerfectAttendanceLine perfectAttendance={quarterlyInsights.q4.perfectAttendance} />
                       </span>
                     </div>
                   )}
@@ -1556,7 +1581,7 @@ export const Insights = () => {
                     <div className="highlight-item">
                       <span className="highlight-label">⚽ Top Scorers:</span>
                       <span className="highlight-value">
-                        {overallInsights.topScorers.map((s) => `${s.name} (${s.goals})`).join(", ")}
+                        <NameList items={overallInsights.topScorers} format={(s) => `${s.name} (${s.goals})`} />
                       </span>
                     </div>
                   )}
@@ -1566,9 +1591,7 @@ export const Insights = () => {
                       <div className="highlight-item">
                         <span className="highlight-label">📅 Most Attended:</span>
                         <span className="highlight-value">
-                          {overallInsights.mostAttended
-                            .map((p) => `${p.name} (${p.totalGames} games)`)
-                            .join(", ")}
+                          <NameList items={overallInsights.mostAttended} format={(p) => `${p.name} (${p.totalGames} games)`} />
                         </span>
                       </div>
                     )}
@@ -1579,10 +1602,7 @@ export const Insights = () => {
                   <h3 className="clean-sheets-heading">🧤 Clean Sheets</h3>
                   <div className="clean-sheets-list">
                     {quarterlyInsights.q4.cleanSheets.map((player) => (
-                      <div key={player.name} className="clean-sheet-item">
-                        <span className="clean-sheet-name">{player.name}</span>
-                        <span className="clean-sheet-count">{player.cleanSheets}</span>
-                      </div>
+                      <CleanSheetItem key={player.name} player={player} />
                     ))}
                   </div>
                 </div>
