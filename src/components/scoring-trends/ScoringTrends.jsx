@@ -5,6 +5,8 @@ import { fetchSeasonMatches } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 import matchData2026 from "../../data/attendance-data/2026.json";
 import matchData2025 from "../../data/attendance-data/2025.json";
 import matchData2024 from "../../data/attendance-data/2024.json";
@@ -38,6 +40,19 @@ const getISOWeekData = (date) => {
 const parseDate = (dateStr) => {
   const [day, month, year] = dateStr.split("/").map(Number);
   return new Date(year, month - 1, day);
+};
+
+// One top scorer (name + goals); lights up when it is the logged-in member's own.
+const ScorerInfo = ({ scorer, variant = "", goalsClass }) => {
+  const isMe = useIsMember(scorer.name);
+  return (
+    <div className={`scorer-info${variant ? ` ${variant}` : ""}${isMe ? " member-row-highlight" : ""}`}>
+      <span className="scorer-name">
+        <MemberName name={scorer.name}>{scorer.name}</MemberName>
+      </span>
+      <span className={`scorer-goals ${goalsClass}`}>{scorer.goals}⚽</span>
+    </div>
+  );
 };
 
 // Helper function to get all scorers from attendance object
@@ -784,10 +799,7 @@ export const ScoringTrends = () => {
                       {week.weekdayTopScorers ? (
                         <div className="scorers-list">
                           {week.weekdayTopScorers.map((scorer, idx) => (
-                            <div key={idx} className="scorer-info">
-                              <span className="scorer-name">{scorer.name}</span>
-                              <span className="scorer-goals weekday-goals">{scorer.goals}⚽</span>
-                            </div>
+                            <ScorerInfo key={idx} scorer={scorer} goalsClass="weekday-goals" />
                           ))}
                         </div>
                       ) : (
@@ -798,10 +810,7 @@ export const ScoringTrends = () => {
                       {week.weekendTopScorers ? (
                         <div className="scorers-list">
                           {week.weekendTopScorers.map((scorer, idx) => (
-                            <div key={idx} className="scorer-info">
-                              <span className="scorer-name">{scorer.name}</span>
-                              <span className="scorer-goals weekend-goals">{scorer.goals}⚽</span>
-                            </div>
+                            <ScorerInfo key={idx} scorer={scorer} goalsClass="weekend-goals" />
                           ))}
                         </div>
                       ) : (
@@ -812,10 +821,7 @@ export const ScoringTrends = () => {
                       {week.overallTopScorers ? (
                         <div className="scorers-list">
                           {week.overallTopScorers.map((scorer, idx) => (
-                            <div key={idx} className="scorer-info overall">
-                              <span className="scorer-name">{scorer.name}</span>
-                              <span className="scorer-goals overall-goals">{scorer.goals}⚽</span>
-                            </div>
+                            <ScorerInfo key={idx} scorer={scorer} goalsClass="overall-goals" variant="overall" />
                           ))}
                         </div>
                       ) : (
