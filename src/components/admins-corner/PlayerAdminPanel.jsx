@@ -58,7 +58,13 @@ export const PlayerAdminPanel = () => {
     () =>
       (profiles || []).map(toAdminRow).map((server) => {
         const row = { ...server, ...edits[server.name] };
-        return { originalName: server.name, row, dirty: isRowDirty(server, row) };
+        return {
+          originalName: server.name,
+          row,
+          dirty: isRowDirty(server, row),
+          // Renaming here replaces the row (new id), which would orphan or duplicate a login.
+          nameLocked: server.needsLogin,
+        };
       }),
     [profiles, edits]
   );
@@ -418,7 +424,7 @@ export const PlayerAdminPanel = () => {
 };
 
 const PlayerAdminRow = ({ item, seasonMatches, onChange, onSave, onDelete }) => {
-  const { originalName, row, dirty } = item;
+  const { originalName, row, dirty, nameLocked } = item;
   const change = (patch) => onChange(originalName, patch);
 
   return (
@@ -428,6 +434,12 @@ const PlayerAdminRow = ({ item, seasonMatches, onChange, onSave, onDelete }) => 
           type="text"
           value={row.name}
           aria-label={`Name for ${originalName}`}
+          disabled={nameLocked}
+          title={
+            nameLocked
+              ? "Players who need a login can't be renamed here. Use merge_player_name() in SQL so the login stays attached."
+              : undefined
+          }
           onChange={(e) => change({ name: e.target.value })}
         />
       </td>
