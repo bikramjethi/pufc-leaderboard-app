@@ -15,6 +15,22 @@ as $$
   select role from public.user_roles where user_id = auth.uid();
 $$;
 
+-- The signed-in user's own role, for the app to decide what UI to show. Security definer so
+-- it works for every role without depending on who may read public.user_roles directly; it
+-- only ever returns the caller's own row. Anonymous callers get no access to it.
+create or replace function public.get_my_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select role from public.user_roles where user_id = auth.uid();
+$$;
+
+revoke all on function public.get_my_role() from public;
+grant execute on function public.get_my_role() to authenticated;
+
 drop policy if exists "public read players" on public.players;
 create policy "public read players"
   on public.players for select
