@@ -7,7 +7,7 @@ export const SCORER_BADGE_TOP = 3;
 /** Attendance ranks that earn a badge (1 = most games played that season). */
 export const ATTENDANCE_BADGE_TOP = 3;
 /** Season win rate and goals per match only count with at least this many matches played. */
-export const RATE_BADGE_MIN_MATCHES = 15;
+export const RATE_BADGE_MIN_MATCHES = 20;
 /** Career totals needed for each tier, best first. */
 export const HAT_TRICK_TIERS = [10, 5, 1];
 export const CENTURY_TIERS = [200, 100, 50];
