@@ -10,6 +10,7 @@ export const Row = ({
   showCheckbox = true,
   showPlayerModal = true,
   isSelected = false,
+  isMe = false,
   onSelect,
   onPlayerClick,
 }) => {
@@ -71,6 +72,7 @@ export const Row = ({
             ) : (
               getDisplayName(player.name)
             )}
+            {isMe && <span className="player-you-tag">YOU</span>}
           </td>
         );
       case "position":
@@ -145,7 +147,9 @@ export const Row = ({
   };
 
   return (
-    <tr className={`player-row ${isSelected ? "player-row-selected" : ""}`}>
+    <tr
+      className={`player-row ${isSelected ? "player-row-selected" : ""} ${isMe ? "player-row-me" : ""}`}
+    >
       {showCheckbox && (
         <td className="select-cell">
           <input

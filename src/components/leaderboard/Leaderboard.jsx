@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Row } from "./Row.jsx";
 import { ComparePanel } from "./ComparePanel.jsx";
 import { PlayerModal } from "../player-modal";
@@ -12,6 +12,7 @@ import {
   mergeStatsLeaderboardColumnConfig,
   resolveVisibleSortKey,
 } from "../../utils/stats-leaderboard-columns.js";
+import { isMemberPlayer } from "../../utils/member-match.js";
 import {
   getLowMatchesSeparator,
   isLowMatchesPlayer,
@@ -59,6 +60,7 @@ export const Leaderboard = ({
   isAllTime = false,
   selectedYear = null,
   seasonSourceMap = {},
+  memberName = null,
 }) => {
   const [sortKey, setSortKey] = useState(config.DEFAULT_SORT_KEY);
   const [sortDirection, setSortDirection] = useState(config.DEFAULT_SORT_DIR);
@@ -392,6 +394,30 @@ export const Leaderboard = ({
     [qualifiedPlayers, lowMatchesPlayers]
   );
 
+  // The logged-in member's place in the rows as shown (separator split included), plus whether
+  // their row is on screen, so a "You" bar can offer a jump back to it when it is not.
+  const tableContainerRef = useRef(null);
+  const [myRowVisible, setMyRowVisible] = useState(true);
+  const myIndex = useMemo(
+    () => (memberName ? displayedPlayers.findIndex((p) => isMemberPlayer(p, memberName)) : -1),
+    [displayedPlayers, memberName]
+  );
+  useEffect(() => {
+    if (myIndex < 0) return undefined;
+    const row = tableContainerRef.current?.querySelector(".player-row-me");
+    if (!row || typeof IntersectionObserver === "undefined") {
+      setMyRowVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => setMyRowVisible(entry.isIntersecting));
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [myIndex, displayedPlayers]);
+  const scrollToMyRow = () =>
+    tableContainerRef.current
+      ?.querySelector(".player-row-me")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+
   const visibleStatKeys = useMemo(() => {
     return new Set(columns.map((c) => c.key));
   }, [columns]);
@@ -514,6 +540,7 @@ export const Leaderboard = ({
       showCheckbox={config.ENABLE_COMPARISON}
       showPlayerModal={config.ENABLE_PLAYER_MODAL}
       isSelected={selectedPlayers.some((p) => p.id === player.id)}
+      isMe={isMemberPlayer(player, memberName)}
       onSelect={() => handlePlayerSelect(player)}
       onPlayerClick={() => handlePlayerClick(player)}
     />
@@ -665,7 +692,7 @@ export const Leaderboard = ({
         </div>
       )}
 
-      <div className="table-container">
+      <div className="table-container" ref={tableContainerRef}>
         <table className="leaderboard-table">
           <thead>
             <tr>
@@ -705,6 +732,13 @@ export const Leaderboard = ({
           )}
         </table>
       </div>
+
+      {myIndex >= 0 && !myRowVisible && (
+        <button type="button" className="your-position-bar" onClick={scrollToMyRow}>
+          <span className="your-position-rank">You: #{myIndex + 1}</span>
+          <span className="your-position-hint">of {displayedPlayers.length} · tap to jump</span>
+        </button>
+      )}
 
       <div className="legend">
         {columns

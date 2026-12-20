@@ -490,6 +490,7 @@ function App() {
                 isAllTime={selectedYear === "all-time"}
                 selectedYear={selectedYear}
                 seasonSourceMap={seasonSourceMap}
+                memberName={memberName}
               />
             )
           ) : activeTab === "attendance" ? (

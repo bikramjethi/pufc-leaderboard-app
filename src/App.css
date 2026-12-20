@@ -5282,3 +5282,58 @@ td.match-cell.fullhouse-match.onloan {
   text-align: center;
   opacity: 0.7;
 }
+
+/* Logged-in member: their own leaderboard row and the jump-back bar */
+.leaderboard-table tr.player-row-me td {
+  background: linear-gradient(90deg, var(--accent-glow) 0%, transparent 100%);
+}
+
+.leaderboard-table tr.player-row-me td:first-child {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.player-you-tag {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #052e16;
+  background: var(--gold);
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.your-position-bar {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.65rem 1.1rem;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55), 0 0 18px var(--accent-glow);
+  cursor: pointer;
+}
+
+.your-position-bar:hover,
+.your-position-bar:focus-visible {
+  border-color: var(--accent-primary);
+}
+
+.your-position-rank {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.your-position-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
