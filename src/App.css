@@ -5385,3 +5385,30 @@ button.header-auth-greeting--link:focus-visible {
 .milestone-next strong {
   color: var(--text-primary);
 }
+
+/* My Card: chase list */
+.chase-rank {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.chase-rank strong {
+  font-size: 1.4rem;
+  color: var(--gold);
+}
+
+.chase-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.chase-lines strong {
+  color: var(--text-primary);
+}

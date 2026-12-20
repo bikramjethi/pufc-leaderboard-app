@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { PlayerModal } from "../player-modal";
+import { ChaseSection } from "./ChaseSection.jsx";
 import { MilestonesSection } from "./MilestonesSection.jsx";
 import { findMemberPlayer } from "../../utils/member-match.js";
+import { getChase } from "../../utils/member-chase.js";
 import { sumCareerTotals } from "../../utils/member-milestones.js";
 
 /**
@@ -9,12 +11,13 @@ import { sumCareerTotals } from "../../utils/member-milestones.js";
  * player card (stats, season history, career totals) for the logged-in member's player, with
  * the member-only sections added on top.
  */
-export const MemberCard = ({ memberName, players, allSeasonData, isAllTime, onClose }) => {
+export const MemberCard = ({ memberName, players, allSeasonData, isAllTime, selectedYear, onClose }) => {
   const player = findMemberPlayer(players, allSeasonData, memberName);
   const careerTotals = useMemo(
     () => sumCareerTotals(allSeasonData, memberName),
     [allSeasonData, memberName]
   );
+  const chase = useMemo(() => getChase(players, memberName, "goals"), [players, memberName]);
   if (!player) return null;
 
   return (
@@ -22,7 +25,12 @@ export const MemberCard = ({ memberName, players, allSeasonData, isAllTime, onCl
       player={player}
       allSeasonData={allSeasonData}
       isAllTime={isAllTime}
-      extraSections={<MilestonesSection careerTotals={careerTotals} />}
+      extraSections={
+        <>
+          <ChaseSection chase={chase} seasonLabel={isAllTime ? "All-time" : selectedYear} />
+          <MilestonesSection careerTotals={careerTotals} />
+        </>
+      }
       onClose={onClose}
     />
   );

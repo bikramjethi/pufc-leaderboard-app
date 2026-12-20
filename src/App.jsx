@@ -573,6 +573,7 @@ function App() {
           players={players}
           allSeasonData={leaderboardSeasonDataMap}
           isAllTime={selectedYear === "all-time"}
+          selectedYear={selectedYear}
           onClose={() => setMyCardOpen(false)}
         />
       )}
