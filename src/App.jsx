@@ -29,6 +29,8 @@ import { leaderboardData, usesSupabaseStatsLeaderboard } from "./utils/get-data.
 import { fetchStatsLeaderboardSeason } from "./services/supabase/data.js";
 import { filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
 import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
+import { useAuthRole } from "./hooks/useAuthRole.js";
+import { isStaffRole } from "./utils/auth-roles.js";
 import { useRemoteSeasonResource } from "./hooks/useRemoteSeasonResource.js";
 import { LoadingShell } from "./components/loading-shell/LoadingShell.jsx";
 import {
@@ -97,8 +99,26 @@ function App() {
     return localStorage.getItem("pufc-sidebar-collapsed") === "true";
   });
 
+  // Signed-in accounts without a staff role (members) never see the Admins Corner entry.
+  // Signed-out visitors keep it so staff can still reach the sign-in form.
+  const { role: authRole, status: authStatus } = useAuthRole();
+  const hideAdminTools =
+    authStatus === "error" || (authStatus === "ready" && !isStaffRole(authRole));
+
   // Get nav items
-  const navItems = getNavItems({ adminOverride: adminViewOverride });
+  const navItems = getNavItems({ adminOverride: adminViewOverride })
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !(hideAdminTools && item.id === "admins-corner")),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  // A member who lands on the admin tab (e.g. via a saved link) is moved to the default tab.
+  useEffect(() => {
+    if (hideAdminTools && activeTab === "admins-corner") {
+      setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
+    }
+  }, [hideAdminTools, activeTab, adminViewOverride]);
 
   // Get subtitle based on active tab
   const getSubtitle = () => {
