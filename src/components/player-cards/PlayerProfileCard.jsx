@@ -2,6 +2,7 @@ import { getPlayerImage } from "../../utils/playerImages";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PROFILE_FIELDS, profileFilledCount } from "../../utils/member-profile.js";
 import { MemberName } from "../member-highlight";
+import { PlayerBadges } from "../player-badges/PlayerBadges.jsx";
 import "./PlayerCards.css";
 
 // Every field with a cardLabel is listed on the card (see PROFILE_FIELDS). The basics sit on the
@@ -28,6 +29,7 @@ const DetailList = ({ fields, profile }) => (
 /**
  * One player's card: photo, name, the optional profile details when filled in, and (when given)
  * the season stats. `profile` uses the form shape (rowToProfile); `stats` is { goals, matches }.
+ * `badges` come from buildPlayerBadges and show even when the profile is empty.
  * `expanded` opens the "More about ..." section by default.
  */
 export const PlayerProfileCard = ({
@@ -36,6 +38,7 @@ export const PlayerProfileCard = ({
   stats = null,
   isMe = false,
   expanded = false,
+  badges = [],
   children = null,
 }) => {
   const filled = profileFilledCount(profile) > 0;
@@ -57,6 +60,8 @@ export const PlayerProfileCard = ({
             🎯 {profile.bestPosition}
           </span>
         ) : null}
+
+        <PlayerBadges badges={badges} />
 
         {filled ? <DetailList fields={BASIC_DETAILS} profile={profile} /> : (
           <p className="profile-card__empty">Profile not filled in yet</p>

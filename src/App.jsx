@@ -53,6 +53,8 @@ import {
   setAdminViewOverrideEnabled,
   setAppTabInUrl,
 } from "./navigation/app-tabs.js";
+import annualAwardsData from "./data/annual-awards-data.json";
+import { buildPlayerBadges } from "./utils/player-badges.js";
 
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
 
@@ -85,6 +87,17 @@ function App() {
     });
     return merged;
   }, [remoteLeaderboardBySeason]);
+  // Badges come from the real stats of every season (not just the selected one) plus the annual
+  // awards; the default season is still being played, so its badges are marked as live.
+  const badgesByPlayer = useMemo(
+    () =>
+      buildPlayerBadges({
+        seasonDataMap,
+        awards: annualAwardsData,
+        liveSeason: config.STATS_LEADERBOARD?.defaultSeason ?? null,
+      }),
+    [seasonDataMap]
+  );
   const seasonSourceMap = useMemo(() => {
     const map = {};
     availableYears.forEach((season) => {
@@ -579,10 +592,11 @@ function App() {
               players={players}
               seasonLabel={selectedYear === "all-time" ? "all-time" : `${selectedYear} season`}
               memberName={memberName}
+              badgesByPlayer={badgesByPlayer}
               onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
             />
           ) : activeTab === "my-profile" ? (
-            authSession ? <MyProfile userId={authSession.user.id} players={players} /> : null
+            authSession ? <MyProfile userId={authSession.user.id} players={players} badgesByPlayer={badgesByPlayer} /> : null
           ) : activeTab === "admins-corner" ? (
             <AdminsCorner />
           ) : activeTab === "create-lineup" ? (

@@ -11,6 +11,7 @@ import {
   validateProfile,
 } from "../../utils/member-profile.js";
 import { playerChoices } from "../../utils/player-cards.js";
+import { badgesFor } from "../../utils/player-badges.js";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PlayerProfileCard } from "../player-cards/PlayerProfileCard.jsx";
 import "./MyProfile.css";
@@ -19,7 +20,7 @@ import "./MyProfile.css";
  * The member's own profile: optional fun details, with a live preview of their card. `players` is
  * the season's player list, used for the "pick a teammate" answers.
  */
-export const MyProfile = ({ userId, players = [] }) => {
+export const MyProfile = ({ userId, players = [], badgesByPlayer = null }) => {
   const [identity, setIdentity] = useState(undefined); // undefined = loading, null = no member row
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [saved, setSaved] = useState(EMPTY_PROFILE);
@@ -181,7 +182,11 @@ export const MyProfile = ({ userId, players = [] }) => {
 
         <div className="my-profile__preview">
           <h3 className="modal-section-title">Your card</h3>
-          <PlayerProfileCard name={identity.playerName ?? ""} profile={profile} isMe expanded />
+          <PlayerProfileCard name={identity.playerName ?? ""} profile={profile}
+            isMe
+            expanded
+            badges={badgesFor(badgesByPlayer, identity.playerName)}
+          />
         </div>
       </div>
     </div>

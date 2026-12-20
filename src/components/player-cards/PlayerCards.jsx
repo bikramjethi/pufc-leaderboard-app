@@ -6,11 +6,18 @@ import {
   buildCardList,
   filterAndSortCards,
 } from "../../utils/player-cards.js";
+import { badgesFor } from "../../utils/player-badges.js";
 import { PlayerProfileCard } from "./PlayerProfileCard.jsx";
 import "./PlayerCards.css";
 
 /** Every player's card in a grid, with the optional profile details members have filled in. */
-export const PlayerCards = ({ players, seasonLabel, memberName = null, onEditProfile = null }) => {
+export const PlayerCards = ({
+  players,
+  seasonLabel,
+  memberName = null,
+  badgesByPlayer = null,
+  onEditProfile = null,
+}) => {
   const [profileRows, setProfileRows] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
@@ -81,6 +88,7 @@ export const PlayerCards = ({ players, seasonLabel, memberName = null, onEditPro
               profile={card.profile}
               stats={card.stats}
               isMe={card.isMe}
+              badges={badgesFor(badgesByPlayer, card.name)}
             >
               {card.isMe && onEditProfile ? (
                 <button type="button" className="profile-card__edit" onClick={onEditProfile}>
