@@ -12,7 +12,7 @@ Ideas for the member-login experience. Guests keep the full read-only app; login
 | B5 | Milestones | "2 goals from 50", unlocked badges on My Card. |
 | B6 | Since your last visit | Rank movement and the matches missed. Needs a `last_seen` value. |
 | D11 | Member logins (admin) | Admins Corner tab for admins: who has logged in and when (`last_sign_in_at`, via an admin-only RPC), and who has never logged in. |
-| C10 | Profile | Nickname, avatar, shirt number, favourite position, one-line bio, editable by the member. |
+| C10 | Profile + Player Cards | Built: My Profile tab (members) with eight optional fields (nickname, shirt number, best position, favourite club, football hero, celebration, superpower, bio) stored in `member_profiles`, and a public Player Cards grid tab. Avatars use the existing player photos; uploads are not built. |
 
 ## Parked (not now)
 
