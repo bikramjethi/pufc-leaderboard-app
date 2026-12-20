@@ -1,0 +1,114 @@
+.my-profile {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.my-profile__header h2 {
+  margin: 0 0 0.25rem;
+}
+
+.my-profile__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.my-profile__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+.my-profile__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+}
+
+.my-profile__field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.my-profile__field:last-of-type {
+  grid-column: 1 / -1;
+}
+
+.my-profile__field > span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.my-profile__field input,
+.my-profile__field select,
+.my-profile__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.6rem;
+}
+
+.my-profile__field input:focus,
+.my-profile__field select:focus,
+.my-profile__field textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.my-profile__count {
+  align-self: flex-end;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.my-profile__form > .error-message,
+.my-profile__actions {
+  grid-column: 1 / -1;
+}
+
+.my-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.my-profile__saved {
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.my-profile__preview {
+  position: sticky;
+  top: 1rem;
+}
+
+@media (max-width: 800px) {
+  .my-profile__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .my-profile__form {
+    grid-template-columns: 1fr;
+  }
+
+  .my-profile__preview {
+    position: static;
+    order: -1;
+    max-width: 320px;
+  }
+}
