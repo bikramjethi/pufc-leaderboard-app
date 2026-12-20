@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 
 const positionOrder = { GK: 0, DEF: 1, MID: 2, FWD: 3, ALL: 4 };
 const NON_PLAYER_NAMES = new Set(["others"]);
@@ -45,6 +47,44 @@ const getFilteredPlayers = (filterType) => {
             return [];
     }
     };
+};
+
+const RosterRow = ({ player, index }) => {
+    const isMe = useIsMember(player.name);
+    return (
+        <tr className={`roster-row${isMe ? " member-row-highlight" : ""}`}>
+            <td className="roster-rank-col">{index + 1}</td>
+            <td className="roster-player-col">
+                <MemberName name={player.name}>{player.name}</MemberName>
+            </td>
+            <td className="roster-position-col">
+                {Array.isArray(player.position) && player.position.length > 0 ? (
+                    <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                        {player.position.map((pos, idx) => (
+                            <span key={idx} className={`position-badge position-${pos.toLowerCase()}`}>
+                                {pos}
+                            </span>
+                        ))}
+                    </div>
+                ) : (
+                    <span className="position-badge position-n/a">N/A</span>
+                )}
+            </td>
+            <td className="roster-availability-col">
+                {player.groupAvailibility === "ALLGAMES" ? (
+                    <span className="availability-all">All Days</span>
+                ) : player.groupAvailibility === "MIDWEEK" ? (
+                    <span className="availability-midweek">Midweek</span>
+                ) : player.groupAvailibility === "WEEKEND" ? (
+                    <span className="availability-weekend">Weekend</span>
+                ) : player.groupAvailibility === "ONLOAN" ? (
+                    <span className="availability-onloan">On Loan</span>
+                ) : (
+                    <span className="availability-inactive">Inactive</span>
+                )}
+            </td>
+        </tr>
+    );
 };
 
 export const Roster = ({ type }) => {
@@ -130,36 +170,7 @@ export const Roster = ({ type }) => {
                         </thead>
                         <tbody>
                             {filteredPlayers.map((player, index) => (
-                                <tr key={player.name} className="roster-row">
-                                    <td className="roster-rank-col">{index + 1}</td>
-                                    <td className="roster-player-col">{player.name}</td>
-                                    <td className="roster-position-col">
-                                        {Array.isArray(player.position) && player.position.length > 0 ? (
-                                            <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                                                {player.position.map((pos, idx) => (
-                                                    <span key={idx} className={`position-badge position-${pos.toLowerCase()}`}>
-                                                        {pos}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <span className="position-badge position-n/a">N/A</span>
-                                        )}
-                                    </td>
-                                    <td className="roster-availability-col">
-                                        {player.groupAvailibility === "ALLGAMES" ? (
-                                            <span className="availability-all">All Days</span>
-                                        ) : player.groupAvailibility === "MIDWEEK" ? (
-                                            <span className="availability-midweek">Midweek</span>
-                                        ) : player.groupAvailibility === "WEEKEND" ? (
-                                            <span className="availability-weekend">Weekend</span>
-                                        ) : player.groupAvailibility === "ONLOAN" ? (
-                                            <span className="availability-onloan">On Loan</span>
-                                        ) : (
-                                            <span className="availability-inactive">Inactive</span>
-                                        )}
-                                    </td>
-                                </tr>
+                                <RosterRow key={player.name} player={player} index={index} />
                             ))}
                         </tbody>
                     </table>

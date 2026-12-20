@@ -6,6 +6,8 @@ import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 import {
   aggregateLineupStatsForSeason,
   buildEligibleProfileMap,
@@ -52,6 +54,11 @@ function buildConicGradient(posCounts) {
   });
   return `conic-gradient(${parts.join(", ")})`;
 }
+
+const PlayerCardItem = ({ name, children }) => {
+  const isMe = useIsMember(name);
+  return <li className={`wpw-card${isMe ? " member-row-highlight" : ""}`}>{children}</li>;
+};
 
 const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 const fetchSeasonAsMatchesEnvelope = (season) =>
@@ -245,7 +252,7 @@ export const WhoPlaysWhere = () => {
               spreadAriaLabel,
               rotatedCount,
             }) => (
-            <li key={name} className="wpw-card">
+            <PlayerCardItem key={name} name={name}>
               <div className="wpw-card-top">
                 <div
                   className="wpw-donut"
@@ -258,7 +265,9 @@ export const WhoPlaysWhere = () => {
                   </div>
                 </div>
                 <div className="wpw-card-heading">
-                  <h3 className="wpw-player-name">{getDisplayName(name)}</h3>
+                  <h3 className="wpw-player-name">
+                    <MemberName name={name} />
+                  </h3>
                   <p className="wpw-meta">
                     <span className="wpw-meta-pill">{unique} positions</span>
                     <span className={`wpw-meta-pill wpw-meta-pill--${tag}`}>
@@ -330,7 +339,7 @@ export const WhoPlaysWhere = () => {
                     );
                   })}
               </div>
-            </li>
+            </PlayerCardItem>
           ))}
         </ul>
       )}

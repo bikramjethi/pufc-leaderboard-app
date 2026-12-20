@@ -5,6 +5,7 @@ import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js"
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { hasRotatingGkPositionConflict } from "../../utils/rotatingGoalkeeper.js";
+import { MemberName } from "../member-highlight";
 import "./WeeklyTeams.css";
 
 // Import attendance data dynamically
@@ -462,7 +463,9 @@ const GK_CONFLICT_OFFSET_Y = 14;
                         <div className="wt-player-circle">
                           <span className="wt-player-position">{player.position || "?"}</span>
                         </div>
-                        <div className="wt-player-name-tag">{player.name}</div>
+                        <div className="wt-player-name-tag">
+                          <MemberName name={player.name}>{player.name}</MemberName>
+                        </div>
                         {isGkConflict && (
                           <span className="wt-stat-badge gk-conflict-badge" title="Marked GK while team uses a rotating keeper">
                             GK?
