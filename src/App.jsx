@@ -631,6 +631,7 @@ function App() {
           activeTab={activeTab}
           isTabAvailable={isRondoTabAvailable}
           onNavigate={handleNavClick}
+          onToggleTheme={toggleTheme}
           paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName)}
         />
       </Suspense>

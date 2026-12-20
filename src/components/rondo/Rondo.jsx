@@ -123,9 +123,17 @@ const RondoFace = () => (
  * opens a page of the app. Timers stay quiet while `paused` (a modal is open) or the tab is in the
  * background. Visitors can hide Rondo; that is remembered until they bring it back.
  *
- * Props: memberName (to greet by name), activeTab, isTabAvailable(tabId), onNavigate(tabId), paused.
+ * Props: memberName (to greet by name), activeTab, isTabAvailable(tabId), onNavigate(tabId),
+ * onToggleTheme (for the light/dark mode tip), paused.
  */
-export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = () => true, onNavigate, paused = false }) => {
+export const Rondo = ({
+  memberName = null,
+  activeTab = null,
+  isTabAvailable = () => true,
+  onNavigate,
+  onToggleTheme,
+  paused = false,
+}) => {
   const { suggestions, greeting, tipGapSeconds } = useRondoContent();
   const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
@@ -142,7 +150,7 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { suggestions, greeting, tipGapSeconds, memberName, activeTab, isTabAvailable };
+    latest.current = { suggestions, greeting, tipGapSeconds, memberName, activeTab, isTabAvailable, onToggleTheme };
   });
 
   const showNext = useCallback(() => {
@@ -152,10 +160,20 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
       setBubble({ key: "greeting", text: buildGreeting(who, hello), tabId: null });
       return;
     }
-    const tip = pickSuggestion(tips, { lastId: lastTipId.current, currentTab: tab, isTabAvailable: available });
+    const tip = pickSuggestion(tips, {
+      lastId: lastTipId.current,
+      currentTab: tab,
+      isTabAvailable: available,
+      isActionAvailable: (action) => action === "theme" && Boolean(latest.current.onToggleTheme),
+    });
     if (!tip) return;
     lastTipId.current = tip.id;
-    setBubble({ key: `tip-${tip.id}-${Date.now()}`, text: fillName(tip.message, who), tabId: parseTabLink(tip.url) });
+    setBubble({
+      key: `tip-${tip.id}-${Date.now()}`,
+      text: fillName(tip.message, who),
+      tabId: tip.action ? null : parseTabLink(tip.url),
+      action: tip.action ?? null,
+    });
   }, []);
 
   // Schedule the next bubble whenever there is none showing and nothing is in the way. A bubble
@@ -262,7 +280,8 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   };
 
   const openTip = () => {
-    if (bubble?.tabId && onNavigate) onNavigate(bubble.tabId);
+    if (bubble?.action === "theme") onToggleTheme?.();
+    else if (bubble?.tabId && onNavigate) onNavigate(bubble.tabId);
     setBubble(null);
   };
 
@@ -289,7 +308,7 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
           <button type="button" className="rondo__close" onClick={() => setBubble(null)} aria-label="Dismiss">
             ×
           </button>
-          {bubble.tabId ? (
+          {bubble.tabId || bubble.action ? (
             <button type="button" className="rondo__message rondo__message--link" onClick={openTip}>
               {bubble.text} <span aria-hidden="true">→</span>
             </button>

@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
 import { PROFILE_COLUMNS } from "../../utils/member-profile.js";
-import { parseTipGapSeconds } from "../../utils/rondo.js";
+import { parseRondoSettings, parseTipGapSeconds } from "../../utils/rondo.js";
 import {
   normalizeAttendancePlayer,
   normalizeAttendanceSummary,
@@ -426,34 +426,35 @@ const explainMissingRondoTable = (error) =>
 
 const RONDO_CONFIG_KEY = "rondo";
 
-/** Rondo's hello as staff saved it (app_config key "rondo"), or null to use the built-in one. */
-export const fetchRondoGreeting = async () => {
-  const value = await fetchAppConfig(RONDO_CONFIG_KEY);
-  const text = typeof value?.greeting === "string" ? value.greeting.trim() : "";
-  return text || null;
+/** Everything staff set about Rondo (hello, gap between tips, theme tip), parsed; missing means built-in. */
+export const fetchRondoSettings = async () => parseRondoSettings(await fetchAppConfig(RONDO_CONFIG_KEY));
+
+/**
+ * Change some of Rondo's settings without touching the others (they share one app_config row).
+ * A key set to null is removed, so the built-in value is used again.
+ */
+const updateRondoSettings = async (patch) => {
+  const next = { ...((await fetchAppConfig(RONDO_CONFIG_KEY)) ?? {}) };
+  Object.entries(patch).forEach(([key, value]) => {
+    if (value === null || value === undefined) delete next[key];
+    else next[key] = value;
+  });
+  await upsertAppConfig({ key: RONDO_CONFIG_KEY, value: next });
 };
 
 /** Save Rondo's hello; an empty text removes it so the built-in hello is used again. */
-export const saveRondoGreeting = async (greeting) => {
-  const current = (await fetchAppConfig(RONDO_CONFIG_KEY)) ?? {};
-  const { greeting: _old, ...rest } = current;
-  const text = String(greeting ?? "").trim();
-  await upsertAppConfig({ key: RONDO_CONFIG_KEY, value: text ? { ...rest, greeting: text } : rest });
-};
+export const saveRondoGreeting = (greeting) =>
+  updateRondoSettings({ greeting: String(greeting ?? "").trim() || null });
 
-/** Seconds between Rondo's tips as staff saved them (app_config key "rondo"), or null for the built-in 35. */
-export const fetchRondoTipGap = async () => {
-  const value = await fetchAppConfig(RONDO_CONFIG_KEY);
-  return parseTipGapSeconds(value?.tipGapSeconds);
-};
+/** Save the gap between tips; an invalid or null value removes it so the built-in gap is used. */
+export const saveRondoTipGap = (seconds) => updateRondoSettings({ tipGapSeconds: parseTipGapSeconds(seconds) });
 
-/** Save the gap between tips; null removes it so the built-in gap is used again. */
-export const saveRondoTipGap = async (seconds) => {
-  const current = (await fetchAppConfig(RONDO_CONFIG_KEY)) ?? {};
-  const { tipGapSeconds: _old, ...rest } = current;
-  const valid = parseTipGapSeconds(seconds);
-  await upsertAppConfig({ key: RONDO_CONFIG_KEY, value: valid === null ? rest : { ...rest, tipGapSeconds: valid } });
-};
+/** Save the theme tip's text (empty = built-in) and whether Rondo shows it at all. */
+export const saveRondoThemeTip = ({ text, enabled }) =>
+  updateRondoSettings({
+    themeTip: String(text ?? "").trim() || null,
+    themeTipEnabled: enabled === false ? false : null,
+  });
 
 export const addRondoSuggestion = async ({ message, url }) => {
   ensureClient();

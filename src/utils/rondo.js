@@ -9,6 +9,11 @@ export const RONDO_GREETING_MAX = 240;
 export const DEFAULT_RONDO_GREETING =
   "Hey {name}, I'm Rondo! I keep the ball moving around here. Want me to show you where the good stuff is?";
 
+/** The tip about light and dark mode. Tapping it flips the theme. Staff can reword or switch it off. */
+export const DEFAULT_THEME_TIP =
+  "Psst {name}, did you know there is a light mode and a dark mode? Tap here and I will flip it for you! 🌗";
+export const THEME_TIP_ID = "theme";
+
 /** Seconds between tips, counted from when a bubble closes. Staff can change it in Admins Corner. */
 export const DEFAULT_TIP_GAP_SECONDS = 35;
 export const TIP_GAP_SECONDS_MIN = 10;
@@ -79,8 +84,12 @@ export const validateGreeting = (text) =>
  * Picks the next tip: only ones whose page is available right now and is not the page the visitor
  * is already on, never the one shown last (unless it is the only choice). Null when none qualify.
  */
-export const pickSuggestion = (suggestions, { lastId = null, currentTab = null, isTabAvailable = () => true, random = Math.random } = {}) => {
+export const pickSuggestion = (
+  suggestions,
+  { lastId = null, currentTab = null, isTabAvailable = () => true, isActionAvailable = () => true, random = Math.random } = {}
+) => {
   const usable = (suggestions ?? []).filter((s) => {
+    if (s?.action) return isActionAvailable(s.action);
     const tabId = parseTabLink(s?.url);
     return tabId && tabId !== currentTab && isTabAvailable(tabId);
   });
@@ -88,6 +97,31 @@ export const pickSuggestion = (suggestions, { lastId = null, currentTab = null, 
   const pool = fresh.length > 0 ? fresh : usable;
   return pool.length === 0 ? null : pool[Math.floor(random() * pool.length)];
 };
+
+/** First problem with the theme tip text being saved, or "" when fine (empty resets to the built-in text). */
+export const validateThemeTip = (text) =>
+  String(text ?? "").trim().length > RONDO_MESSAGE_MAX ? `Keep it to ${RONDO_MESSAGE_MAX} characters or fewer.` : "";
+
+/**
+ * Everything staff can set about Rondo, from the saved app_config value (anything may be missing or
+ * malformed): { greeting, tipGapSeconds, themeTip, themeTipEnabled }. Missing values are null so
+ * the built-in ones are used; the theme tip is on unless staff switched it off.
+ */
+export const parseRondoSettings = (value) => {
+  const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  return {
+    greeting: text(value?.greeting),
+    tipGapSeconds: parseTipGapSeconds(value?.tipGapSeconds),
+    themeTip: text(value?.themeTip),
+    themeTipEnabled: value?.themeTipEnabled !== false,
+  };
+};
+
+/** The tips Rondo rotates through: the saved ones, plus the theme tip when it is switched on. */
+export const withThemeTip = (suggestions, { themeTip, themeTipEnabled }) =>
+  themeTipEnabled
+    ? [...(suggestions ?? []), { id: THEME_TIP_ID, message: themeTip || DEFAULT_THEME_TIP, action: "theme" }]
+    : suggestions ?? [];
 
 /** A whole number of seconds within the allowed range, or null for anything else (empty, text, 12.5, 5). */
 export const parseTipGapSeconds = (raw) => {
