@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import annualAwardsSeed from "../../data/annual-awards-data.json";
 import { getPlayerImage } from "../../utils/playerImages";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 import "./AnnualAwards.css";
 
 const normalizeWinners = (winners) =>
@@ -30,12 +32,12 @@ const getBackgroundImage = (winner) => {
   return getPlayerImage(winner.playerName);
 };
 
-const renderWinnerCard = (winner, index) => {
+const WinnerCard = ({ winner, index }) => {
   const rank = index + 1;
+  const isMe = useIsMember(winner.playerName);
   return (
     <article
-      key={`${winner.playerName}-${rank}`}
-      className={`golden-boot-card rank-${rank}`}
+      className={`golden-boot-card rank-${rank}${isMe ? " member-row-highlight" : ""}`}
       style={{ backgroundImage: `url(${getBackgroundImage(winner)})` }}
     >
       <div className="golden-boot-overlay" />
@@ -44,7 +46,13 @@ const renderWinnerCard = (winner, index) => {
           <span>{rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉"}</span>
           <strong>#{rank}</strong>
         </div>
-        <h4 className="golden-boot-player">{winner.playerName || "TBD"}</h4>
+        <h4 className="golden-boot-player">
+          {winner.playerName ? (
+            <MemberName name={winner.playerName}>{winner.playerName}</MemberName>
+          ) : (
+            "TBD"
+          )}
+        </h4>
         <div className="golden-boot-metrics">
           <span>{winner.matchesPlayed} MP</span>
           <span>{winner.goalsScored} Goals</span>
@@ -100,7 +108,9 @@ export const AnnualAwards = () => {
                 {getValidWinners(record.goldenBootWinners).slice(0, 3).length ? (
                   getValidWinners(record.goldenBootWinners)
                     .slice(0, 3)
-                    .map((winner, index) => renderWinnerCard(winner, index))
+                    .map((winner, index) => (
+                      <WinnerCard key={`${winner.playerName}-${index + 1}`} winner={winner} index={index} />
+                    ))
                 ) : (
                   <p className="awards-empty-copy">No winners added yet for {record.year}.</p>
                 )}
@@ -119,7 +129,9 @@ export const AnnualAwards = () => {
                 {getValidWinners(record.ballonDorWinners).slice(0, 3).length ? (
                   getValidWinners(record.ballonDorWinners)
                     .slice(0, 3)
-                    .map((winner, index) => renderWinnerCard(winner, index))
+                    .map((winner, index) => (
+                      <WinnerCard key={`${winner.playerName}-${index + 1}`} winner={winner} index={index} />
+                    ))
                 ) : (
                   <p className="awards-empty-copy">No Ballon d'Or winners added yet for {record.year}.</p>
                 )}
