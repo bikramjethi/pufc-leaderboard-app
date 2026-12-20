@@ -20,6 +20,9 @@ import {
   toProfile,
 } from "./player-admin-utils";
 
+const NEEDS_LOGIN_HINT =
+  "Tick the players who should get a member login. Nothing is created from here; it only marks who needs one. Saved with Update all.";
+
 export const PlayerAdminPanel = () => {
   const profiles = usePlayerProfiles();
   const [playersLoading, setPlayersLoading] = useState(false);
@@ -214,7 +217,7 @@ export const PlayerAdminPanel = () => {
     <div className="player-admin-panel">
       <h3>Player Profiles</h3>
       <p className="player-admin-help">
-        Manage names, positions, availability, tracked flag, and Fresh Legs exclusion.
+        Manage names, positions, availability, tracked flag, Fresh Legs exclusion, and who needs a member login.
         Changes are saved to Supabase.
       </p>
       {playersError ? <div className="error-message">{playersError}</div> : null}
@@ -304,6 +307,14 @@ export const PlayerAdminPanel = () => {
           />
           Exclude Fresh Legs
         </label>
+        <label className="player-admin-tracked" title={NEEDS_LOGIN_HINT}>
+          <input
+            type="checkbox"
+            checked={newPlayer.needsLogin}
+            onChange={(e) => setNewPlayer((prev) => ({ ...prev, needsLogin: e.target.checked }))}
+          />
+          Needs login
+        </label>
         <button className="btn btn-primary" onClick={addPlayer}>
           Add
         </button>
@@ -322,6 +333,7 @@ export const PlayerAdminPanel = () => {
               <th title="Keeps this player off the Insights 'Fresh Legs' debutant list. Use it when a rename or name split mid-history could otherwise look like a brand-new debut (e.g. 'Vinit' and 'Vinit P' are the same person; without this flag, 'Vinit P' would wrongly show up as a new debutant).">
                 Exclude Fresh Legs
               </th>
+              <th title={NEEDS_LOGIN_HINT}>Needs login</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -394,6 +406,15 @@ const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
           aria-label={`Exclude from Fresh Legs: ${originalName}`}
           title="Keeps this player off the Insights 'Fresh Legs' debutant list. Use it when a rename or name split mid-history could otherwise look like a brand-new debut (e.g. 'Vinit' and 'Vinit P' are the same person; without this flag, 'Vinit P' would wrongly show up as a new debutant)."
           onChange={(e) => change({ excludeFromFreshLegs: e.target.checked })}
+        />
+      </td>
+      <td>
+        <input
+          type="checkbox"
+          checked={row.needsLogin === true}
+          aria-label={`Needs login: ${originalName}`}
+          title={NEEDS_LOGIN_HINT}
+          onChange={(e) => change({ needsLogin: e.target.checked })}
         />
       </td>
       <td className="player-admin-actions">
