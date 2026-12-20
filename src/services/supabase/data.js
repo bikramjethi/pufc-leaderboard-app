@@ -234,13 +234,16 @@ const normalizePlayerProfileRow = (row) => ({
   position: Array.isArray(row?.position) ? row.position : ["MID"],
   isTracked: row?.is_tracked !== false,
   excludeFromFreshLegs: row?.exclude_from_fresh_legs === true,
+  needsLogin: row?.needs_login === true,
 });
 
 export const fetchPlayerProfiles = async () => {
   ensureClient();
   const { data, error } = await supabase
     .from("players")
-    .select("player_name,group_availability,position,is_tracked,exclude_from_fresh_legs")
+    .select(
+      "player_name,group_availability,position,is_tracked,exclude_from_fresh_legs,needs_login"
+    )
     .order("player_name", { ascending: true });
   if (error) throw error;
   return (data || []).map(normalizePlayerProfileRow);
@@ -253,6 +256,7 @@ const toPlayerRow = (profile) => {
     position: Array.isArray(profile?.position) ? profile.position : ["MID"],
     is_tracked: profile?.isTracked !== false,
     exclude_from_fresh_legs: profile?.excludeFromFreshLegs === true,
+    needs_login: profile?.needsLogin === true,
   };
   if (!row.player_name) throw new Error("Player name is required.");
   return row;

@@ -8,6 +8,7 @@ export const EMPTY_NEW_PLAYER = {
   positionsText: "MID",
   isTracked: true,
   excludeFromFreshLegs: false,
+  needsLogin: false,
 };
 
 export const normalizePositions = (value) =>
@@ -23,6 +24,7 @@ export const toAdminRow = (profile) => ({
   positionsText: Array.isArray(profile.position) ? profile.position.join(", ") : "MID",
   isTracked: profile.isTracked !== false,
   excludeFromFreshLegs: profile.excludeFromFreshLegs === true,
+  needsLogin: profile.needsLogin === true,
 });
 
 /** Table row -> the shape the Supabase upserts expect. */
@@ -32,6 +34,7 @@ export const toProfile = (row) => ({
   position: normalizePositions(row.positionsText),
   isTracked: row.isTracked,
   excludeFromFreshLegs: row.excludeFromFreshLegs,
+  needsLogin: row.needsLogin,
 });
 
 /** True when any editable field differs from what is stored. */
