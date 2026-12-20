@@ -6,6 +6,7 @@ import {
   buildCardList,
   filterAndSortCards,
 } from "../../utils/player-cards.js";
+import { usePlayerBadges } from "../../hooks/usePlayerBadges.js";
 import { badgesFor } from "../../utils/player-badges.js";
 import { PlayerProfileCard } from "./PlayerProfileCard.jsx";
 import "./PlayerCards.css";
@@ -15,7 +16,7 @@ export const PlayerCards = ({
   players,
   seasonLabel,
   memberName = null,
-  badgesByPlayer = null,
+  seasonDataMap = null,
   extraNames = [],
   onEditProfile = null,
 }) => {
@@ -40,6 +41,7 @@ export const PlayerCards = ({
     };
   }, []);
 
+  const badgesByPlayer = usePlayerBadges({ seasonDataMap, profileRows });
   const cards = useMemo(
     () => buildCardList({ players, profileRows, memberName, extraNames }),
     [players, profileRows, memberName, extraNames]

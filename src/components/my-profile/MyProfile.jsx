@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
-import { fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
+import { fetchMemberProfiles, fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
 import {
   EMPTY_PROFILE,
   PROFILE_FIELDS,
@@ -11,6 +11,7 @@ import {
   validateProfile,
 } from "../../utils/member-profile.js";
 import { playerChoices } from "../../utils/player-cards.js";
+import { usePlayerBadges } from "../../hooks/usePlayerBadges.js";
 import { badgesFor } from "../../utils/player-badges.js";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PlayerProfileCard } from "../player-cards/PlayerProfileCard.jsx";
@@ -20,7 +21,7 @@ import "./MyProfile.css";
  * The member's own profile: optional fun details, with a live preview of their card. `players` is
  * the season's player list, used for the "pick a teammate" answers.
  */
-export const MyProfile = ({ userId, players = [], badgesByPlayer = null }) => {
+export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   const [identity, setIdentity] = useState(undefined); // undefined = loading, null = no member row
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [saved, setSaved] = useState(EMPTY_PROFILE);
@@ -28,6 +29,21 @@ export const MyProfile = ({ userId, players = [], badgesByPlayer = null }) => {
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  // Everyone's saved profiles, only to work out the badges that depend on them.
+  const [allProfileRows, setAllProfileRows] = useState(null);
+  const badgesByPlayer = usePlayerBadges({ seasonDataMap, profileRows: allProfileRows });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchMemberProfiles()
+      .then((rows) => {
+        if (!cancelled) setAllProfileRows(rows);
+      })
+      .catch(() => {}); // badges simply skip the profile ones
+    return () => {
+      cancelled = true;
+    };
+  }, [justSaved]);
 
   useEffect(() => {
     let cancelled = false;

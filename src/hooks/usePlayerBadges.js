@@ -1,0 +1,75 @@
+import { useMemo } from "react";
+import annualAwardsData from "../data/annual-awards-data.json";
+import hallOfFameData from "../components/hall-of-fame/hall-of-fame.json";
+import { config } from "../leaderboard-config.js";
+import { fetchSeasonMatches } from "../services/supabase/data";
+import { buildEligibleProfileMap } from "../utils/player-position-aggregates.js";
+import { collectBadges } from "../utils/player-badges.js";
+import { buildStatsBadges } from "../utils/badges/stats-badges.js";
+import { buildAwardBadges } from "../utils/badges/award-badges.js";
+import { buildMatchBadges } from "../utils/badges/match-badges.js";
+import { buildAttendanceBadges } from "../utils/badges/attendance-badges.js";
+import { buildProfileBadges } from "../utils/badges/profile-badges.js";
+import { useRemoteSeasonResource } from "./useRemoteSeasonResource.js";
+import { usePlayerProfiles } from "./usePlayerProfiles.js";
+
+// The match sheets and attendance files are large, so this hook is only imported by the lazy
+// Player Cards and My Profile tabs and stays out of the main bundle.
+const matchModules = import.meta.glob("../data/attendance-data/20*.json", { eager: true });
+const attendanceBoardModules = import.meta.glob("../data/attendance-data/leaderboard/20*.json", { eager: true });
+
+const byYear = (modules) =>
+  Object.fromEntries(
+    Object.entries(modules).flatMap(([path, mod]) => {
+      const year = path.match(/(\d{4})\.json$/)?.[1];
+      return year ? [[year, mod.default ?? mod]] : [];
+    })
+  );
+const staticMatches = byYear(matchModules);
+const attendanceBySeason = byYear(attendanceBoardModules);
+
+const MATCH_SEASONS = config.DEFENDERS_CORNER?.trackerSeasons || ["2024", "2025", "2026"];
+// Only seasons whose sheets list the full lineup can say who was absent (see SCORERS_CHART).
+const LINEUP_SEASONS = config.SCORERS_CHART?.rosterAbsenceSeasons || ["2026"];
+const UTILITY_SEASONS = config.WHO_PLAYS_WHERE?.seasons || ["2026"];
+const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+
+/**
+ * Every badge, per player (Map keyed by normalised name; use badgesFor to read it).
+ * - seasonDataMap: { "2025": [stats rows], ... } the stats leaderboard for every season
+ * - profileRows:   member_profiles rows with player_name, for the profile badges (optional)
+ * Season stats badges are ready at once; match-sheet badges join them once 2026 matches have loaded.
+ */
+export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
+  const playerProfiles = usePlayerProfiles();
+  const liveSeason = config.STATS_LEADERBOARD?.defaultSeason ?? null;
+  const { dataBySeason: remoteMatches, isLoading } = useRemoteSeasonResource({
+    seasons: MATCH_SEASONS,
+    isSeasonRemote,
+    fetcher: fetchSeasonMatches,
+  });
+
+  return useMemo(() => {
+    const matchesBySeason = {};
+    MATCH_SEASONS.forEach((season) => {
+      const matches = Array.isArray(remoteMatches[season]) ? remoteMatches[season] : staticMatches[season]?.matches;
+      if (Array.isArray(matches)) matchesBySeason[season] = matches;
+    });
+    return collectBadges([
+      buildStatsBadges({ seasonDataMap, liveSeason }),
+      buildAwardBadges({ awards: annualAwardsData, hallOfFame: hallOfFameData, seasonDataMap, liveSeason }),
+      isLoading
+        ? []
+        : buildMatchBadges({
+            matchesBySeason,
+            lineupSeasons: LINEUP_SEASONS,
+            utilitySeasons: UTILITY_SEASONS,
+            eligibleByLower: buildEligibleProfileMap(playerProfiles, "who-plays-where"),
+            defenderPositions: config.DEFENDERS_CORNER?.defenderPositions,
+            liveSeason,
+          }),
+      buildAttendanceBadges({ attendanceBySeason, liveSeason }),
+      buildProfileBadges({ profileRows }),
+    ]);
+  }, [seasonDataMap, remoteMatches, isLoading, playerProfiles, profileRows, liveSeason]);
+};

@@ -68,3 +68,20 @@
   border-style: dashed;
   opacity: 0.85;
 }
+
+.player-badge--ballonDor.player-badge--rank-2 {
+  color: #4a5560;
+  background: linear-gradient(135deg, #f1f3f5, #c3cbd3);
+  border-color: #9aa5b1;
+}
+
+.player-badge--more {
+  cursor: pointer;
+  color: var(--accent-primary);
+  background: transparent;
+  border-style: dashed;
+}
+
+.player-badge--more:hover {
+  background: var(--bg-secondary);
+}
