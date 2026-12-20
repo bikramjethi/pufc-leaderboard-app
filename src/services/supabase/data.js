@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
 import { PROFILE_COLUMNS } from "../../utils/member-profile.js";
+import { parseTipGapSeconds } from "../../utils/rondo.js";
 import {
   normalizeAttendancePlayer,
   normalizeAttendanceSummary,
@@ -438,6 +439,20 @@ export const saveRondoGreeting = async (greeting) => {
   const { greeting: _old, ...rest } = current;
   const text = String(greeting ?? "").trim();
   await upsertAppConfig({ key: RONDO_CONFIG_KEY, value: text ? { ...rest, greeting: text } : rest });
+};
+
+/** Seconds between Rondo's tips as staff saved them (app_config key "rondo"), or null for the built-in 35. */
+export const fetchRondoTipGap = async () => {
+  const value = await fetchAppConfig(RONDO_CONFIG_KEY);
+  return parseTipGapSeconds(value?.tipGapSeconds);
+};
+
+/** Save the gap between tips; null removes it so the built-in gap is used again. */
+export const saveRondoTipGap = async (seconds) => {
+  const current = (await fetchAppConfig(RONDO_CONFIG_KEY)) ?? {};
+  const { tipGapSeconds: _old, ...rest } = current;
+  const valid = parseTipGapSeconds(seconds);
+  await upsertAppConfig({ key: RONDO_CONFIG_KEY, value: valid === null ? rest : { ...rest, tipGapSeconds: valid } });
 };
 
 export const addRondoSuggestion = async ({ message, url }) => {

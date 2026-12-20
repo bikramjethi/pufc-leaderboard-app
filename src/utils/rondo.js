@@ -9,11 +9,14 @@ export const RONDO_GREETING_MAX = 240;
 export const DEFAULT_RONDO_GREETING =
   "Hey {name}, I'm Rondo! I keep the ball moving around here. Want me to show you where the good stuff is?";
 
-/** Milliseconds: the first hello, the gap between tips (random in this range), and how long a bubble stays. */
+/** Seconds between tips, counted from when a bubble closes. Staff can change it in Admins Corner. */
+export const DEFAULT_TIP_GAP_SECONDS = 35;
+export const TIP_GAP_SECONDS_MIN = 10;
+export const TIP_GAP_SECONDS_MAX = 600;
+
+/** Milliseconds: the first hello and how long a bubble stays. */
 export const RONDO_TIMING = {
   firstDelay: 8000,
-  minGap: 45000,
-  maxGap: 90000,
   bubbleLife: 14000,
 };
 
@@ -86,8 +89,21 @@ export const pickSuggestion = (suggestions, { lastId = null, currentTab = null, 
   return pool.length === 0 ? null : pool[Math.floor(random() * pool.length)];
 };
 
-export const nextGapMs = (random = Math.random) =>
-  RONDO_TIMING.minGap + Math.floor(random() * (RONDO_TIMING.maxGap - RONDO_TIMING.minGap));
+/** A whole number of seconds within the allowed range, or null for anything else (empty, text, 12.5, 5). */
+export const parseTipGapSeconds = (raw) => {
+  if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= TIP_GAP_SECONDS_MIN && n <= TIP_GAP_SECONDS_MAX ? n : null;
+};
+
+/** First problem with a gap being saved, or "" when it is fine. */
+export const validateTipGapSeconds = (raw) =>
+  parseTipGapSeconds(raw) === null
+    ? `Use a whole number of seconds from ${TIP_GAP_SECONDS_MIN} to ${TIP_GAP_SECONDS_MAX}.`
+    : "";
+
+/** The wait before the next tip in ms; a missing or invalid setting falls back to the default. */
+export const nextGapMs = (seconds) => (parseTipGapSeconds(seconds) ?? DEFAULT_TIP_GAP_SECONDS) * 1000;
 
 // ---- Where Rondo sits on screen (drag and drop, remembered between visits) ----
 

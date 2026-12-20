@@ -126,7 +126,7 @@ const RondoFace = () => (
  * Props: memberName (to greet by name), activeTab, isTabAvailable(tabId), onNavigate(tabId), paused.
  */
 export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = () => true, onNavigate, paused = false }) => {
-  const { suggestions, greeting } = useRondoContent();
+  const { suggestions, greeting, tipGapSeconds } = useRondoContent();
   const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
   // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
@@ -142,7 +142,7 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { suggestions, greeting, memberName, activeTab, isTabAvailable };
+    latest.current = { suggestions, greeting, tipGapSeconds, memberName, activeTab, isTabAvailable };
   });
 
   const showNext = useCallback(() => {
@@ -164,7 +164,7 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   useEffect(() => {
     if (hidden || paused || bubble || config.RONDO?.enabled === false) return undefined;
     const greeted = readFlag(window.sessionStorage, GREETED_KEY);
-    const delay = greeted ? nextGapMs() : RONDO_TIMING.firstDelay;
+    const delay = greeted ? nextGapMs(latest.current.tipGapSeconds) : RONDO_TIMING.firstDelay;
     const timer = setTimeout(() => {
       if (!document.hidden) showNext();
       setTicks((n) => n + 1);
