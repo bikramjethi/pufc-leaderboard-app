@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
+import { PROFILE_COLUMNS } from "../../utils/member-profile.js";
 import {
   normalizeAttendancePlayer,
   normalizeAttendanceSummary,
@@ -292,9 +293,6 @@ export const deletePlayerProfile = async (playerName) => {
 };
 
 const TABLE_MISSING = "PGRST205";
-const PROFILE_COLUMNS =
-  "player_id,nickname,shirt_number,best_position,favourite_club,football_hero,celebration,superpower,bio";
-
 const explainMissingProfilesTable = (error) => {
   if (error?.code === TABLE_MISSING) {
     return new Error("member_profiles is not in the database yet. Run supabase/schema.sql and rls.sql.");

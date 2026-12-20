@@ -1,14 +1,10 @@
 import { getPlayerImage } from "../../utils/playerImages";
 import { getDisplayName } from "../../utils/playerDisplayName";
-import { profileFilledCount } from "../../utils/member-profile.js";
+import { PROFILE_FIELDS, profileFilledCount } from "../../utils/member-profile.js";
 import "./PlayerCards.css";
 
-const DETAILS = [
-  { key: "favouriteClub", icon: "🏟️", label: "Club" },
-  { key: "footballHero", icon: "🐐", label: "Hero" },
-  { key: "celebration", icon: "🕺", label: "Celebration" },
-  { key: "superpower", icon: "⚡", label: "Superpower" },
-];
+// Every field with a cardLabel is listed on the card (see PROFILE_FIELDS).
+const DETAILS = PROFILE_FIELDS.filter((field) => field.cardLabel);
 
 /**
  * One player's card: photo, name, the optional profile details when filled in, and (when given)
@@ -36,10 +32,10 @@ export const PlayerProfileCard = ({ name, profile, stats = null, isMe = false, c
 
         {filled ? (
           <dl className="profile-card__details">
-            {DETAILS.filter(({ key }) => profile?.[key]).map(({ key, icon, label }) => (
+            {DETAILS.filter(({ key }) => profile?.[key]).map(({ key, icon, cardLabel }) => (
               <div key={key} className="profile-card__detail">
                 <dt>
-                  <span aria-hidden="true">{icon}</span> {label}
+                  <span aria-hidden="true">{icon}</span> {cardLabel}
                 </dt>
                 <dd>{profile[key]}</dd>
               </div>
