@@ -19,6 +19,7 @@ import {
   OutstandingScoring,
   OGLeaders,
   AnnualAwards,
+  MyProfile,
 } from "./navigation/lazy-tabs.js";
 import "./App.css";
 import "./components/fun-stats/FunStats.css";
@@ -153,7 +154,10 @@ function App() {
   const navItems = getNavItems({ adminOverride: adminViewOverride })
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => showAdminTools || item.id !== "admins-corner"),
+      items: group.items.filter(
+        (item) =>
+          (showAdminTools || item.id !== "admins-corner") && (memberName || item.id !== "my-profile")
+      ),
     }))
     .filter((group) => group.items.length > 0);
 
@@ -165,6 +169,13 @@ function App() {
       setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
     }
   }, [showAdminTools, authStatus, activeTab, adminViewOverride]);
+
+  // My Profile needs a login: signed-out visitors on that tab (saved link, sign-out) are moved off it.
+  useEffect(() => {
+    if (activeTab === "my-profile" && authStatus !== "loading" && !authSession) {
+      setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
+    }
+  }, [activeTab, authStatus, authSession, adminViewOverride]);
 
   // "Show all tabs" is a staff-only switch: drop it as soon as there is no staff session, so a
   // stale flag cannot reveal hidden tabs to the next person on this browser.
@@ -197,6 +208,7 @@ function App() {
       "weekend-roster": "Weekend Roster",
       "inactive-players": "Inactive Players",
       "onloan-roster": "On Loan Players",
+      "my-profile": "My Profile",
       "admins-corner": "Admin tools",
       "create-lineup": "Create Lineup",
     };
@@ -558,6 +570,8 @@ function App() {
             <Roster type="inactive" />
           ) : activeTab === "onloan-roster" ? (
             <Roster type="onloan" />
+          ) : activeTab === "my-profile" ? (
+            authSession ? <MyProfile userId={authSession.user.id} /> : null
           ) : activeTab === "admins-corner" ? (
             <AdminsCorner />
           ) : activeTab === "create-lineup" ? (

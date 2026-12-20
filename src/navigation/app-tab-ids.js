@@ -1,6 +1,7 @@
 /** Stable nav tab ids — used for URL ?tab= and per-tab tracking overrides. */
 export const APP_TAB_IDS = [
   "leaderboard",
+  "my-profile",
   "insights",
   "scoring-trends",
   "scorers-chart",
@@ -26,6 +27,7 @@ export const APP_TAB_IDS = [
 
 export const APP_TAB_LABELS = {
   leaderboard: "Leaderboard",
+  "my-profile": "My Profile",
   insights: "Insights",
   "scoring-trends": "Trends",
   "scorers-chart": "Scorers chart",
