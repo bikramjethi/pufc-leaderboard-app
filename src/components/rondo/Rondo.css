@@ -22,6 +22,18 @@
   border-radius: 50%;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
   animation: rondo-bob 2.4s ease-in-out infinite;
+  touch-action: none; /* dragging Rondo must not scroll the page on a phone */
+  cursor: grab;
+  user-select: none;
+}
+
+.rondo--dragging {
+  transition: none; /* follow the pointer exactly */
+}
+
+.rondo--dragging .rondo__ball {
+  cursor: grabbing;
+  animation: rondo-wobble 0.35s ease-in-out infinite;
 }
 
 .rondo__ball:focus-visible {
@@ -107,6 +119,11 @@
   padding-right: 1rem;
 }
 
+.rondo__links {
+  display: flex;
+  gap: 0.9rem;
+}
+
 .rondo__hide {
   margin-top: 0.4rem;
   padding: 0;
@@ -141,6 +158,11 @@
 @keyframes rondo-bob {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -6px; }
+}
+
+@keyframes rondo-wobble {
+  0%, 100% { transform: rotate(-8deg) scale(1.08); }
+  50% { transform: rotate(8deg) scale(1.08); }
 }
 
 @keyframes rondo-roll {

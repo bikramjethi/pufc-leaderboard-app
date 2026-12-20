@@ -4,15 +4,21 @@ import { useRondoSuggestions } from "../../hooks/useRondoSuggestions.js";
 import {
   RONDO_TIMING,
   buildGreeting,
+  clampSpot,
   fillName,
   nextGapMs,
+  parseSavedRatio,
   parseTabLink,
   pickSuggestion,
+  ratioToSpot,
+  spotToRatio,
 } from "../../utils/rondo.js";
 import "./Rondo.css";
 
 const HIDDEN_KEY = "pufc-rondo-hidden";
 const GREETED_KEY = "pufc-rondo-greeted"; // sessionStorage: say hello once per visit
+const POSITION_KEY = "pufc-rondo-position"; // where the visitor dropped Rondo (fractions of the screen)
+const DRAG_THRESHOLD_PX = 5; // less movement than this is a click, not a drag
 
 const BALL_SIZE = 64;
 const EDGE = 16;
@@ -33,6 +39,31 @@ const writeFlag = (storage, key, on) => {
     else storage.removeItem(key);
   } catch {
     // storage unavailable (private mode): the choice just lasts until reload
+  }
+};
+
+const viewport = () => ({ width: window.innerWidth, height: window.innerHeight, ball: BALL_SIZE, edge: EDGE });
+
+const readPinnedSpot = () => {
+  try {
+    const ratio = parseSavedRatio(window.localStorage.getItem(POSITION_KEY));
+    return ratio ? ratioToSpot(ratio, viewport()) : null;
+  } catch {
+    return null;
+  }
+};
+const savePinnedSpot = (spot) => {
+  try {
+    window.localStorage.setItem(POSITION_KEY, JSON.stringify(spotToRatio(spot, viewport())));
+  } catch {
+    // storage unavailable: the spot just lasts until reload
+  }
+};
+const clearPinnedSpot = () => {
+  try {
+    window.localStorage.removeItem(POSITION_KEY);
+  } catch {
+    // nothing to clear
   }
 };
 
@@ -78,8 +109,13 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   const suggestions = useRondoSuggestions();
   const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
-  const [spot, setSpot] = useState(homeSpot);
+  // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
+  const [pinned, setPinned] = useState(() => readPinnedSpot() !== null);
+  const [spot, setSpot] = useState(() => readPinnedSpot() ?? homeSpot());
   const [moving, setMoving] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef(null); // { startX, startY, originX, originY, moved } while a pointer is down
+  const justDragged = useRef(false); // swallows the click that follows a drag
   const lastTipId = useRef(null);
   const reduceMotion = useRef(prefersReducedMotion());
 
@@ -125,13 +161,13 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
 
   // Wander to a new spot every so often while idle.
   useEffect(() => {
-    if (hidden || bubble || paused || reduceMotion.current) return undefined;
+    if (hidden || bubble || paused || pinned || dragging || reduceMotion.current) return undefined;
     const hopTimer = setTimeout(() => {
       setSpot(randomSpot());
       setMoving(true);
     }, MIN_HOP_MS + Math.random() * (MAX_HOP_MS - MIN_HOP_MS));
     return () => clearTimeout(hopTimer);
-  }, [hidden, bubble, paused, spot]);
+  }, [hidden, bubble, paused, pinned, dragging, spot]);
 
   // The ball rolls while it travels, then settles.
   useEffect(() => {
@@ -142,10 +178,58 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
 
   // Keep the ball on screen if the window is resized.
   useEffect(() => {
-    const onResize = () => setSpot(homeSpot());
+    const onResize = () => setSpot((current) => (pinned ? readPinnedSpot() ?? homeSpot() : clampSpot(current, viewport())));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, []);
+  }, [pinned]);
+
+  const handlePointerDown = (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    drag.current = { startX: event.clientX, startY: event.clientY, originX: spot.x, originY: spot.y, moved: false };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePointerMove = (event) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = event.clientX - d.startX;
+    const dy = event.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    if (!d.moved) {
+      d.moved = true;
+      setDragging(true);
+      setMoving(false);
+      setBubble(null);
+    }
+    d.last = clampSpot({ x: d.originX + dx, y: d.originY + dy }, viewport());
+    setSpot(d.last);
+  };
+
+  const endDrag = (event) => {
+    const d = drag.current;
+    drag.current = null;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    if (!d?.moved) return;
+    justDragged.current = true;
+    setTimeout(() => {
+      justDragged.current = false;
+    }, 0);
+    setDragging(false);
+    setPinned(true);
+    savePinnedSpot(d.last);
+  };
+
+  const letRoam = () => {
+    clearPinnedSpot();
+    setPinned(false);
+    setBubble(null);
+  };
+
+  const handleBallClick = () => {
+    if (justDragged.current) return;
+    if (bubble) setBubble(null);
+    else showNext();
+  };
 
   const hide = () => {
     writeFlag(window.localStorage, HIDDEN_KEY, true);
@@ -177,7 +261,7 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
 
   return (
     <div
-      className={`rondo${moving ? " rondo--moving" : ""}${onRight ? " rondo--right" : ""}${onTop ? " rondo--top" : ""}`}
+      className={`rondo${dragging ? " rondo--dragging" : ""}${moving ? " rondo--moving" : ""}${onRight ? " rondo--right" : ""}${onTop ? " rondo--top" : ""}`}
       style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}
     >
       {bubble ? (
@@ -192,16 +276,29 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
           ) : (
             <p className="rondo__message">{bubble.text}</p>
           )}
-          <button type="button" className="rondo__hide" onClick={hide}>
-            Hide Rondo
-          </button>
+          <div className="rondo__links">
+            {pinned ? (
+              <button type="button" className="rondo__hide" onClick={letRoam}>
+                Let me roam again
+              </button>
+            ) : null}
+            <button type="button" className="rondo__hide" onClick={hide}>
+              Hide Rondo
+            </button>
+          </div>
         </div>
       ) : null}
       <button
         type="button"
         className="rondo__ball"
-        onClick={() => (bubble ? setBubble(null) : showNext())}
-        aria-label="Rondo, your PUFC buddy. Activate for a suggestion."
+        onClick={handleBallClick}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onDoubleClick={pinned ? letRoam : undefined}
+        title={pinned ? "Drag me anywhere. Double-click to let me roam again." : "Drag me anywhere!"}
+        aria-label="Rondo, your PUFC buddy. Activate for a suggestion, or drag to move."
       >
         <RondoFace />
       </button>
