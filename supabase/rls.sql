@@ -232,3 +232,89 @@ create policy "admins manage member profiles"
   to authenticated
   using (public.get_my_role() = 'admin')
   with check (public.get_my_role() = 'admin');
+
+-- Private member details (date of birth): no public read. A member reads and writes only their
+-- own row (their active login's player); admins can manage any row.
+alter table public.member_private enable row level security;
+
+drop policy if exists "members manage own private details" on public.member_private;
+create policy "members manage own private details"
+  on public.member_private for all
+  to authenticated
+  using (
+    exists (
+      select 1 from public.player_accounts a
+      where a.player_id = member_private.player_id
+        and a.user_id = auth.uid()
+        and a.is_active
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.player_accounts a
+      where a.player_id = member_private.player_id
+        and a.user_id = auth.uid()
+        and a.is_active
+    )
+  );
+
+drop policy if exists "admins manage private details" on public.member_private;
+create policy "admins manage private details"
+  on public.member_private for all
+  to authenticated
+  using (public.get_my_role() = 'admin')
+  with check (public.get_my_role() = 'admin');
+
+-- Profile photos: a public bucket (2 MB, JPEG only; the app resizes to about 400 px first). One
+-- file per player, named <player_id>.jpg at the bucket root. A member can add, replace or delete
+-- only the file for their own player while their login is active; admins can manage any file.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('player-photos', 'player-photos', true, 2097152, array['image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function public.can_manage_player_photo(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.get_my_role() = 'admin'
+    or exists (
+      select 1 from public.player_accounts a
+      where a.user_id = auth.uid()
+        and a.is_active
+        and a.player_id::text || '.jpg' = object_name
+    );
+$$;
+
+revoke all on function public.can_manage_player_photo(text) from public;
+grant execute on function public.can_manage_player_photo(text) to authenticated;
+
+drop policy if exists "player photos are public" on storage.objects;
+create policy "player photos are public"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'player-photos');
+
+drop policy if exists "members add own player photo" on storage.objects;
+create policy "members add own player photo"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'player-photos' and public.can_manage_player_photo(name));
+
+drop policy if exists "members replace own player photo" on storage.objects;
+create policy "members replace own player photo"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'player-photos' and public.can_manage_player_photo(name))
+  with check (bucket_id = 'player-photos' and public.can_manage_player_photo(name));
+
+drop policy if exists "members delete own player photo" on storage.objects;
+create policy "members delete own player photo"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'player-photos' and public.can_manage_player_photo(name));

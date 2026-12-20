@@ -677,7 +677,13 @@ create table if not exists public.member_profiles (
   bucket_list text check (char_length(bucket_list) <= 80),
   funniest_moment text check (char_length(funniest_moment) <= 140),
   dressing_room_role text check (char_length(dressing_room_role) <= 40),
-  updated_at timestamptz not null default now()
+  -- Profile photo: the file lives in the "player-photos" storage bucket (see rls.sql) as
+  -- <player_id>.jpg; only its name and upload time are kept here (the time busts the cache).
+  photo_path text,
+  photo_updated_at timestamptz,
+  updated_at timestamptz not null default now(),
+  constraint member_profiles_photo_path_check
+    check (photo_path is null or photo_path = player_id::text || '.jpg')
 );
 
 -- Existing databases: `create table if not exists` above does not touch a table that is already
@@ -699,6 +705,20 @@ alter table public.member_profiles
   add column if not exists dream_five text check (char_length(dream_five) <= 80),
   add column if not exists bucket_list text check (char_length(bucket_list) <= 80),
   add column if not exists funniest_moment text check (char_length(funniest_moment) <= 140),
-  add column if not exists dressing_room_role text check (char_length(dressing_room_role) <= 40);
+  add column if not exists dressing_room_role text check (char_length(dressing_room_role) <= 40),
+  add column if not exists photo_path text,
+  add column if not exists photo_updated_at timestamptz;
+
+alter table public.member_profiles drop constraint if exists member_profiles_photo_path_check;
+alter table public.member_profiles add constraint member_profiles_photo_path_check
+  check (photo_path is null or photo_path = player_id::text || '.jpg');
+
+-- Private details a member can add about themselves. Unlike member_profiles this table is NOT
+-- publicly readable: only the member (own row) and admins can read or write it (see rls.sql).
+create table if not exists public.member_private (
+  player_id bigint primary key references public.players(id) on delete cascade,
+  date_of_birth date check (date_of_birth >= date '1920-01-01'),
+  updated_at timestamptz not null default now()
+);
 
 notify pgrst, 'reload schema';
