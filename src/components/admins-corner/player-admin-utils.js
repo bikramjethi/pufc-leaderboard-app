@@ -37,6 +37,31 @@ export const toProfile = (row) => ({
   needsLogin: row.needsLogin,
 });
 
+/** Options for narrowing the table by how many matches a player has in the shown season. */
+export const SEASON_FILTER = {
+  all: "all",
+  played: "played",
+  none: "none",
+};
+
+/** Season stats rows -> lowercase player name to matches played. */
+export const buildSeasonMatchesLookup = (statsRows) =>
+  new Map(
+    (statsRows || []).map((row) => [
+      String(row.name || "").trim().toLowerCase(),
+      Number(row.matches) || 0,
+    ])
+  );
+
+export const getSeasonMatches = (lookup, name) =>
+  lookup ? lookup.get(String(name || "").trim().toLowerCase()) ?? 0 : null;
+
+/** Without season data every row stays visible, so a failed stats fetch never hides players. */
+export const passesSeasonFilter = (matches, filter) => {
+  if (matches === null || filter === SEASON_FILTER.all) return true;
+  return filter === SEASON_FILTER.played ? matches > 0 : matches === 0;
+};
+
 /** True when any editable field differs from what is stored. */
 export const isRowDirty = (serverRow, row) =>
   Object.keys(serverRow).some((key) => serverRow[key] !== row[key]);

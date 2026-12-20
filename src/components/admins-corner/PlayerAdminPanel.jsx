@@ -3,18 +3,24 @@ import {
   deletePlayerProfile,
   fetchAllKnownMatchPlayerNames,
   fetchPlayerProfiles,
+  fetchStatsLeaderboardSeason,
   upsertPlayerProfile,
   upsertPlayerProfiles,
 } from "../../services/supabase/data";
+import { config } from "../../leaderboard-config.js";
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import { getLocalMatchPlayerNames, isRealPlayerName } from "../../utils/all-known-players.js";
 import {
   AVAILABILITY_OPTIONS,
   EMPTY_NEW_PLAYER,
+  SEASON_FILTER,
+  buildSeasonMatchesLookup,
   findRowProblem,
   findUnsyncedPlayerNames,
+  getSeasonMatches,
   isRowDirty,
+  passesSeasonFilter,
   staleNamesAfterRename,
   toAdminRow,
   toProfile,
@@ -23,8 +29,21 @@ import {
 const NEEDS_LOGIN_HINT =
   "Tick the players who should get a member login. Nothing is created from here; it only marks who needs one. Saved with Update all.";
 
+/** The season whose match counts help an admin decide who is active: the default stats season. */
+const getReviewSeason = () => {
+  const stats = config.STATS_LEADERBOARD || {};
+  const isYear = (season) => /^\d{4}$/.test(String(season));
+  if (isYear(stats.defaultSeason)) return String(stats.defaultSeason);
+  const years = (stats.seasons || []).filter(isYear);
+  return years.length > 0 ? String(years[years.length - 1]) : null;
+};
+
 export const PlayerAdminPanel = () => {
   const profiles = usePlayerProfiles();
+  const reviewSeason = useMemo(getReviewSeason, []);
+  // Lowercase name -> matches in the review season. Null until loaded, or if the fetch fails.
+  const [seasonMatches, setSeasonMatches] = useState(null);
+  const [seasonFilter, setSeasonFilter] = useState(SEASON_FILTER.all);
   const [playersLoading, setPlayersLoading] = useState(false);
   const [playersError, setPlayersError] = useState("");
   const [playersMessage, setPlayersMessage] = useState("");
@@ -88,6 +107,31 @@ export const PlayerAdminPanel = () => {
   useEffect(() => {
     refreshPlayers();
   }, []);
+
+  // Best effort: the match counts only help with reviewing, so a failure just hides them.
+  useEffect(() => {
+    if (!reviewSeason) return undefined;
+    let cancelled = false;
+    fetchStatsLeaderboardSeason(reviewSeason)
+      .then((rows) => {
+        if (!cancelled) setSeasonMatches(buildSeasonMatchesLookup(rows));
+      })
+      .catch(() => {
+        if (!cancelled) setSeasonMatches(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reviewSeason]);
+
+  const visibleItems = useMemo(
+    () =>
+      items.filter((item) =>
+        passesSeasonFilter(getSeasonMatches(seasonMatches, item.originalName), seasonFilter)
+      ),
+    [items, seasonMatches, seasonFilter]
+  );
+  const needsLoginCount = items.filter((item) => item.row.needsLogin).length;
 
   const saveExistingPlayer = async (row, originalName) => {
     setPlayersError("");
@@ -250,9 +294,23 @@ export const PlayerAdminPanel = () => {
             ? "Updating..."
             : `Update all${dirtyItems.length > 0 ? ` (${dirtyItems.length})` : ""}`}
         </button>
+        {seasonMatches ? (
+          <label className="player-admin-tracked">
+            Show
+            <select
+              value={seasonFilter}
+              aria-label="Filter players by matches played this season"
+              onChange={(e) => setSeasonFilter(e.target.value)}
+            >
+              <option value={SEASON_FILTER.all}>All players</option>
+              <option value={SEASON_FILTER.played}>Played in {reviewSeason}</option>
+              <option value={SEASON_FILTER.none}>No matches in {reviewSeason}</option>
+            </select>
+          </label>
+        ) : null}
         <span className="player-admin-help">
           Sync all adds missing profiles from match history. Track all marks everyone as tracked.
-          Update all saves highlighted edits.
+          Update all saves highlighted edits. Needs login ticked: {needsLoginCount}.
         </span>
       </div>
 
@@ -327,6 +385,9 @@ export const PlayerAdminPanel = () => {
               <th>Name</th>
               <th>Availability</th>
               <th>Positions</th>
+              {seasonMatches ? (
+                <th title={`Matches played in the ${reviewSeason} season.`}>MP {reviewSeason}</th>
+              ) : null}
               <th title="Untracked players are left out of stats views (leaderboard, Insights, scorers chart, etc).">
                 Tracked
               </th>
@@ -338,10 +399,11 @@ export const PlayerAdminPanel = () => {
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <PlayerAdminRow
                 key={item.originalName}
                 item={item}
+                seasonMatches={getSeasonMatches(seasonMatches, item.originalName)}
                 onChange={editRow}
                 onSave={saveExistingPlayer}
                 onDelete={deleteExistingPlayer}
@@ -355,7 +417,7 @@ export const PlayerAdminPanel = () => {
   );
 };
 
-const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
+const PlayerAdminRow = ({ item, seasonMatches, onChange, onSave, onDelete }) => {
   const { originalName, row, dirty } = item;
   const change = (patch) => onChange(originalName, patch);
 
@@ -390,6 +452,7 @@ const PlayerAdminRow = ({ item, onChange, onSave, onDelete }) => {
           onChange={(e) => change({ positionsText: e.target.value })}
         />
       </td>
+      {seasonMatches !== null ? <td>{seasonMatches}</td> : null}
       <td>
         <input
           type="checkbox"
