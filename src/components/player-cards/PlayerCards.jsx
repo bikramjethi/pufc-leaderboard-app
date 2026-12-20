@@ -50,9 +50,15 @@ export const PlayerCards = ({
     () => new Set(playerProfiles.filter((p) => p.needsLogin).map((p) => normalizeName(p.name))),
     [playerProfiles]
   );
+  // Players with a login always get a card, even with no stats in this season (so a new member
+  // can see where theirs will be); the caller's extra names (Hall of Fame) are added too.
+  const cardNames = useMemo(
+    () => [...extraNames, ...playerProfiles.filter((p) => p.needsLogin).map((p) => p.name)],
+    [extraNames, playerProfiles]
+  );
   const cards = useMemo(
-    () => buildCardList({ players, profileRows, memberName, extraNames, loginNames }),
-    [players, profileRows, memberName, extraNames, loginNames]
+    () => buildCardList({ players, profileRows, memberName, extraNames: cardNames, loginNames }),
+    [players, profileRows, memberName, cardNames, loginNames]
   );
   const visible = useMemo(
     () => filterAndSortCards(cards, { search, filledOnly, sortKey }),
