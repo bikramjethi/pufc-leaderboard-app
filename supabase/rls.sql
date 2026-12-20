@@ -132,3 +132,21 @@ create policy "editors can mutate stats leaderboard"
 grant execute on function public.upsert_match_entry(int, jsonb) to authenticated;
 grant execute on function public.refresh_season_stats(int) to authenticated;
 
+
+-- Member logins. Members can read only their own row (to learn which player they are);
+-- admins can manage every row. Account creation and password changes happen with the
+-- service-role key in scripts, which bypasses RLS.
+alter table public.player_accounts enable row level security;
+
+drop policy if exists "members read own account" on public.player_accounts;
+create policy "members read own account"
+  on public.player_accounts for select
+  to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "admins manage player accounts" on public.player_accounts;
+create policy "admins manage player accounts"
+  on public.player_accounts for all
+  to authenticated
+  using (public.get_my_role() = 'admin')
+  with check (public.get_my_role() = 'admin');
