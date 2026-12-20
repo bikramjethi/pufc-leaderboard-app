@@ -400,6 +400,52 @@ export const saveMyPrivateDetails = async (playerId, { dateOfBirth }) => {
   if (error) throw explainMissingPrivateTable(error);
 };
 
+/**
+ * Rondo's tips, oldest first. Returns null when the table is not in the database yet, so the app
+ * can fall back to its built-in tips instead of showing an error to visitors.
+ */
+export const fetchRondoSuggestions = async () => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("rondo_suggestions")
+    .select("id,message,url,created_at")
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) {
+    if (error.code === TABLE_MISSING) return null;
+    throw error;
+  }
+  return data || [];
+};
+
+const explainMissingRondoTable = (error) =>
+  error?.code === TABLE_MISSING
+    ? new Error("rondo_suggestions is not in the database yet. Run supabase/schema.sql and rls.sql.")
+    : error;
+
+export const addRondoSuggestion = async ({ message, url }) => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("rondo_suggestions")
+    .insert({ message, url })
+    .select("id,message,url,created_at")
+    .single();
+  if (error) throw explainMissingRondoTable(error);
+  return data;
+};
+
+export const updateRondoSuggestion = async (id, { message, url }) => {
+  ensureClient();
+  const { error } = await supabase.from("rondo_suggestions").update({ message, url }).eq("id", id);
+  if (error) throw explainMissingRondoTable(error);
+};
+
+export const deleteRondoSuggestion = async (id) => {
+  ensureClient();
+  const { error } = await supabase.from("rondo_suggestions").delete().eq("id", id);
+  if (error) throw explainMissingRondoTable(error);
+};
+
 const FUNCTION_MISSING = "PGRST202";
 
 /** Admin only: every member login with its last sign-in (see get_member_logins() in rls.sql). */
