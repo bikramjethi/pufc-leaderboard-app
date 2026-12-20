@@ -3,6 +3,11 @@ import { APP_TAB_IDS } from "../navigation/app-tab-ids.js";
 /** Rules for Rondo, the helper buddy: what a tip looks like, which ones may show, and the timing. */
 
 export const RONDO_MESSAGE_MAX = 160;
+export const RONDO_GREETING_MAX = 240;
+
+/** Rondo's first words each visit. {name} becomes the member's first name, or "mate" for a visitor. */
+export const DEFAULT_RONDO_GREETING =
+  "Hey {name}, I'm Rondo! I keep the ball moving around here. Want me to show you where the good stuff is?";
 
 /** Milliseconds: the first hello, the gap between tips (random in this range), and how long a bubble stays. */
 export const RONDO_TIMING = {
@@ -57,10 +62,15 @@ const firstWord = (name) => String(name ?? "").trim().split(/\s+/)[0];
 export const fillName = (message, memberName) =>
   String(message ?? "").replace(/\{name\}/gi, firstWord(memberName) || "mate");
 
-export const buildGreeting = (memberName) => {
-  const who = firstWord(memberName);
-  return `Hey${who ? ` ${who}` : ""}, I'm Rondo! I keep the ball moving around here. Want me to show you where the good stuff is?`;
-};
+/** The hello for this visitor from the template staff saved (or the default when there is none). */
+export const buildGreeting = (memberName, template = DEFAULT_RONDO_GREETING) =>
+  fillName(String(template ?? "").trim() || DEFAULT_RONDO_GREETING, memberName);
+
+/** First problem with a greeting being saved, or "" when it is fine (an empty one resets to the default). */
+export const validateGreeting = (text) =>
+  String(text ?? "").trim().length > RONDO_GREETING_MAX
+    ? `Keep the hello to ${RONDO_GREETING_MAX} characters or fewer.`
+    : "";
 
 /**
  * Picks the next tip: only ones whose page is available right now and is not the page the visitor

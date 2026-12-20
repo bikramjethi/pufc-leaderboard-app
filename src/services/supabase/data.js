@@ -423,6 +423,23 @@ const explainMissingRondoTable = (error) =>
     ? new Error("rondo_suggestions is not in the database yet. Run supabase/schema.sql and rls.sql.")
     : error;
 
+const RONDO_CONFIG_KEY = "rondo";
+
+/** Rondo's hello as staff saved it (app_config key "rondo"), or null to use the built-in one. */
+export const fetchRondoGreeting = async () => {
+  const value = await fetchAppConfig(RONDO_CONFIG_KEY);
+  const text = typeof value?.greeting === "string" ? value.greeting.trim() : "";
+  return text || null;
+};
+
+/** Save Rondo's hello; an empty text removes it so the built-in hello is used again. */
+export const saveRondoGreeting = async (greeting) => {
+  const current = (await fetchAppConfig(RONDO_CONFIG_KEY)) ?? {};
+  const { greeting: _old, ...rest } = current;
+  const text = String(greeting ?? "").trim();
+  await upsertAppConfig({ key: RONDO_CONFIG_KEY, value: text ? { ...rest, greeting: text } : rest });
+};
+
 export const addRondoSuggestion = async ({ message, url }) => {
   ensureClient();
   const { data, error } = await supabase

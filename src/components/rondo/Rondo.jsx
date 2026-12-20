@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { config } from "../../leaderboard-config.js";
-import { useRondoSuggestions } from "../../hooks/useRondoSuggestions.js";
+import { useRondoContent } from "../../hooks/useRondoContent.js";
 import {
   RONDO_TIMING,
   buildGreeting,
@@ -106,7 +106,7 @@ const RondoFace = () => (
  * Props: memberName (to greet by name), activeTab, isTabAvailable(tabId), onNavigate(tabId), paused.
  */
 export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = () => true, onNavigate, paused = false }) => {
-  const suggestions = useRondoSuggestions();
+  const { suggestions, greeting } = useRondoContent();
   const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
   // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
@@ -122,14 +122,14 @@ export const Rondo = ({ memberName = null, activeTab = null, isTabAvailable = ()
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { suggestions, memberName, activeTab, isTabAvailable };
+    latest.current = { suggestions, greeting, memberName, activeTab, isTabAvailable };
   });
 
   const showNext = useCallback(() => {
-    const { suggestions: tips, memberName: who, activeTab: tab, isTabAvailable: available } = latest.current;
+    const { suggestions: tips, greeting: hello, memberName: who, activeTab: tab, isTabAvailable: available } = latest.current;
     if (!readFlag(window.sessionStorage, GREETED_KEY)) {
       writeFlag(window.sessionStorage, GREETED_KEY, true);
-      setBubble({ key: "greeting", text: buildGreeting(who), tabId: null });
+      setBubble({ key: "greeting", text: buildGreeting(who, hello), tabId: null });
       return;
     }
     const tip = pickSuggestion(tips, { lastId: lastTipId.current, currentTab: tab, isTabAvailable: available });

@@ -2,11 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import {
   addRondoSuggestion,
   deleteRondoSuggestion,
+  fetchRondoGreeting,
   fetchRondoSuggestions,
+  saveRondoGreeting,
   updateRondoSuggestion,
 } from "../../services/supabase/data";
 import { APP_TAB_IDS, APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
-import { RONDO_MESSAGE_MAX, toCanonicalLink, validateSuggestion } from "../../utils/rondo.js";
+import {
+  DEFAULT_RONDO_GREETING,
+  RONDO_GREETING_MAX,
+  RONDO_MESSAGE_MAX,
+  toCanonicalLink,
+  validateGreeting,
+  validateSuggestion,
+} from "../../utils/rondo.js";
 
 const TAB_LIST_ID = "rondo-tab-links";
 
@@ -91,8 +100,81 @@ const TipRow = ({ tip, onSaved, onDeleted, onError }) => {
   );
 };
 
+/** Rondo's first words each visit. Empty and saved means "use the built-in hello". */
+const GreetingEditor = () => {
+  const [saved, setSaved] = useState("");
+  const [text, setText] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState({ kind: "", text: "" });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchRondoGreeting()
+      .then((value) => {
+        if (cancelled) return;
+        setSaved(value ?? "");
+        setText(value ?? "");
+        setLoaded(true);
+      })
+      .catch((e) => {
+        if (!cancelled) setMessage({ kind: "error", text: e?.message || "Could not load the hello." });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const save = async (next) => {
+    const problem = validateGreeting(next);
+    if (problem) return setMessage({ kind: "error", text: problem });
+    setBusy(true);
+    setMessage({ kind: "", text: "" });
+    try {
+      await saveRondoGreeting(next);
+      setSaved(next.trim());
+      setText(next.trim());
+      setMessage({ kind: "info", text: next.trim() ? "Saved." : "Reset to the built-in hello." });
+    } catch (e) {
+      setMessage({ kind: "error", text: e?.message || "Could not save the hello." });
+    } finally {
+      setBusy(false);
+    }
+    return undefined;
+  };
+
+  return (
+    <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
+      <strong>👋 First hello</strong>
+      <p className="player-admin-help">
+        What Rondo says first on each visit. <code>{"{name}"}</code> becomes the member's first name
+        ("mate" for a visitor). Leave it empty and save to go back to the built-in hello.
+      </p>
+      <textarea
+        rows={3}
+        value={text}
+        maxLength={RONDO_GREETING_MAX}
+        placeholder={DEFAULT_RONDO_GREETING}
+        disabled={!loaded}
+        onChange={(e) => setText(e.target.value)}
+        aria-label="Rondo's first hello"
+      />
+      <div className="player-admin-toolbar">
+        <button className="btn btn-primary" onClick={() => save(text)} disabled={busy || !loaded || text.trim() === saved}>
+          {busy ? "Saving..." : "Save hello"}
+        </button>
+        <button className="btn btn-secondary" onClick={() => save("")} disabled={busy || !loaded || !saved}>
+          Reset to built-in
+        </button>
+        <span className="player-admin-help">{text.length}/{RONDO_GREETING_MAX}</span>
+      </div>
+      {message.text ? <div className={message.kind === "error" ? "error-message" : "info-message"}>{message.text}</div> : null}
+    </div>
+  );
+};
+
 /**
- * Staff tool: the tips Rondo pops up with. Each tip is what Rondo says and the page it opens;
+ * Staff tool: Rondo's first hello and the tips it pops up with. Each tip is what Rondo says and the page it opens;
  * the ➕ button adds one, and nothing needs a code change.
  */
 export const RondoPanel = () => {
@@ -144,13 +226,15 @@ export const RondoPanel = () => {
 
   return (
     <div className="player-admin-panel">
-      <h3>🤖 Rondo's tips</h3>
+      <h3>🤖 Rondo</h3>
       <p className="player-admin-help">
         Rondo is the football buddy that pops up on the app with a suggestion. Each tip is what Rondo
         says and the page it opens (pick one from the list or type <code>?tab=weekly-tracker</code>).
         Use <code>{"{name}"}</code> to say the member's first name. Changes show on the next page load.
       </p>
       <TabLinkOptions />
+      <GreetingEditor />
+      <h4>Tips</h4>
       <div className="player-admin-toolbar">
         <button className="btn btn-primary" onClick={() => setAdding((open) => !open)} aria-label="Add a tip" title="Add a tip">
           ➕ {adding ? "Close" : "Add a tip"}
