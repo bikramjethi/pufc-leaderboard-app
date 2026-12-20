@@ -452,7 +452,7 @@ export const RondoPanel = () => {
 
       {error ? <div className="error-message">{error}</div> : null}
       {!loading && !error && tips.length === 0 ? (
-        <p className="player-admin-help">No tips yet, so Rondo will only say hello. Add one with the ➕ button.</p>
+        <p className="player-admin-help">No saved tips yet, so Rondo will only say hello and share the light and dark mode tip (if it is on). Add one with the ➕ button.</p>
       ) : null}
 
       {tips.length > 0 ? (
