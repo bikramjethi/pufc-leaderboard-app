@@ -5,6 +5,8 @@ import { fetchStatsLeaderboardSeason } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
+import { MemberName } from "../member-highlight";
+import { useIsMember } from "../../context/member-context.js";
 import "./FunStats.css";
 
 const isSeasonRemoteForFunStats = (season) =>
@@ -126,6 +128,16 @@ const colorConfig = {
   BLACK: { bg: '#1f2937', text: '#fff', name: 'Black' },
   WHITE: { bg: '#f8fafc', text: '#1f2937', name: 'White', border: '#cbd5e1' },
   YELLOW: { bg: '#eab308', text: '#1f2937', name: 'Yellow' },
+};
+
+// Row/card wrapper: adds the member highlight when the row is about the logged-in member's player.
+const MemberRow = ({ name, className, children, ...rest }) => {
+  const isMe = useIsMember(name);
+  return (
+    <div className={isMe ? `${className} member-row-highlight` : className} {...rest}>
+      {children}
+    </div>
+  );
 };
 
 const DUOS_MIN_MATCHES_WIN_RATE = 10;
@@ -713,9 +725,9 @@ export const FunStats = () => {
                   <div key={`${d.player1}-${d.player2}`} className={`duo-item ${idx === 0 ? 'top' : ''}`}>
                     <span className="rank">#{idx + 1}</span>
                     <div className="duo-names">
-                      <span>{d.player1}</span>
+                      <span><MemberName name={d.player1}>{d.player1}</MemberName></span>
                       <span className="amp">&</span>
-                      <span>{d.player2}</span>
+                      <span><MemberName name={d.player2}>{d.player2}</MemberName></span>
                     </div>
                     <div className="duo-stats">
                       <span className="win-rate">{d.winRate}%</span>
@@ -733,9 +745,9 @@ export const FunStats = () => {
                   <div key={`${d.player1}-${d.player2}`} className={`duo-item ${idx === 0 ? 'top' : ''}`}>
                     <span className="rank">#{idx + 1}</span>
                     <div className="duo-names">
-                      <span>{d.player1}</span>
+                      <span><MemberName name={d.player1}>{d.player1}</MemberName></span>
                       <span className="amp">&</span>
-                      <span>{d.player2}</span>
+                      <span><MemberName name={d.player2}>{d.player2}</MemberName></span>
                     </div>
                     <div className="duo-stats">
                       <span className="goals">{d.combinedGoals} goals</span>
@@ -753,9 +765,9 @@ export const FunStats = () => {
                   <div key={`${d.player1}-${d.player2}`} className={`duo-item ${idx === 0 ? 'top' : ''}`}>
                     <span className="rank">#{idx + 1}</span>
                     <div className="duo-names">
-                      <span>{d.player1}</span>
+                      <span><MemberName name={d.player1}>{d.player1}</MemberName></span>
                       <span className="amp">&</span>
-                      <span>{d.player2}</span>
+                      <span><MemberName name={d.player2}>{d.player2}</MemberName></span>
                     </div>
                     <div className="duo-stats">
                       <span className="matches">{d.matches} matches</span>
@@ -808,13 +820,13 @@ export const FunStats = () => {
                 <span className="col-goals">Clutch Goals</span>
               </div>
               {clutchGoalsData.rows.map((row, idx) => (
-                <div key={row.name} className={`clutch-goals-row place-${idx + 1}`}>
+                <MemberRow key={row.name} name={row.name} className={`clutch-goals-row place-${idx + 1}`}>
                   <span className="col-rank">
                     {idx < 3 ? (idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉") : `#${idx + 1}`}
                   </span>
-                  <span className="col-name">{row.name}</span>
+                  <span className="col-name"><MemberName name={row.name}>{row.name}</MemberName></span>
                   <span className="col-goals">{row.goals}</span>
-                </div>
+                </MemberRow>
               ))}
             </div>
           ) : (
@@ -877,12 +889,12 @@ export const FunStats = () => {
                   <span className="col-count">{countHeader}</span>
                 </div>
                 {data.rows.map((p, idx) => (
-                  <div key={p.key} className={`outcome-row ${idx === 0 ? "top" : ""}`}>
+                  <MemberRow key={p.key} name={p.name} className={`outcome-row ${idx === 0 ? "top" : ""}`}>
                     <span className="col-rank">{idx + 1}</span>
-                    <span className="col-name">{p.name}</span>
+                    <span className="col-name"><MemberName name={p.name}>{p.name}</MemberName></span>
                     <span className="col-goals">{p.goals}</span>
                     <span className="col-count">{p[countField]}</span>
-                  </div>
+                  </MemberRow>
                 ))}
               </div>
             ) : (
