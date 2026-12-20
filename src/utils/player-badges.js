@@ -35,7 +35,7 @@ export const collectBadges = (entryLists) => {
 export const buildPlayerBadges = ({ seasonDataMap, awards, hallOfFame = [], liveSeason = null }) =>
   collectBadges([
     buildStatsBadges({ seasonDataMap, liveSeason }),
-    buildAwardBadges({ awards, hallOfFame, seasonDataMap, liveSeason }),
+    buildAwardBadges({ awards, hallOfFame }),
   ]);
 
 /** The badges for one player name (empty list when none). */

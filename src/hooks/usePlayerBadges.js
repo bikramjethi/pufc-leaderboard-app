@@ -57,7 +57,7 @@ export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
     });
     return collectBadges([
       buildStatsBadges({ seasonDataMap, liveSeason }),
-      buildAwardBadges({ awards: annualAwardsData, hallOfFame: hallOfFameData, seasonDataMap, liveSeason }),
+      buildAwardBadges({ awards: annualAwardsData, hallOfFame: hallOfFameData }),
       isLoading
         ? []
         : buildMatchBadges({

@@ -30,12 +30,6 @@ export const BADGE_TYPES = {
     showRank: (b) => b.rank > 1,
     describe: (b) => `${b.rank === 1 ? "Top scorer" : `#${b.rank} scorer`} ${b.season} (${plural(b.value, "goal")}${live(b)})`,
   },
-  mvp: {
-    order: 3,
-    icon: "⭐",
-    label: () => "MVP",
-    describe: (b) => `MVP ${b.season} (score ${b.value}${live(b)})`,
-  },
   defender: {
     order: 4,
     icon: "🛡️",

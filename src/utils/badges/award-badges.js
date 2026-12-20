@@ -1,12 +1,11 @@
-import { buildMvpRanking } from "../mvp-ranking.js";
 import { entry, makeBadge } from "./rank.js";
 
-/** Badges from recognition: Hall of Fame, annual Ballon d'Or and the MVP score. */
+/** Badges from recognition: Hall of Fame and the annual Ballon d'Or. */
 
 /** Ballon d'Or places that earn a badge: 1 = winner, 2 = runner-up. */
 export const BALLON_DOR_BADGE_TOP = 2;
 
-export const buildAwardBadges = ({ awards, hallOfFame, seasonDataMap, liveSeason = null }) => {
+export const buildAwardBadges = ({ awards, hallOfFame }) => {
   const out = [];
 
   (hallOfFame ?? []).forEach((member) => {
@@ -24,12 +23,6 @@ export const buildAwardBadges = ({ awards, hallOfFame, seasonDataMap, liveSeason
       if (!winner?.playerName?.trim()) return;
       out.push(entry(winner.playerName, makeBadge("ballonDor", { season: record.year, rank: index + 1 })));
     });
-  });
-
-  // MVP: the top of each season's MVP ranking (same scores as the MVP Leaderboard tab).
-  Object.entries(seasonDataMap ?? {}).forEach(([season, rows]) => {
-    const { ranked } = buildMvpRanking({ seasons: [season], getSeasonRows: () => rows });
-    if (ranked[0]) out.push(entry(ranked[0].name, makeBadge("mvp", { season, value: ranked[0].mvpScore, liveSeason })));
   });
 
   return out;
