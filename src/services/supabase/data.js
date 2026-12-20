@@ -291,6 +291,21 @@ export const deletePlayerProfile = async (playerName) => {
   if (error) throw error;
 };
 
+const FUNCTION_MISSING = "PGRST202";
+
+/** Admin only: every member login with its last sign-in (see get_member_logins() in rls.sql). */
+export const fetchMemberLogins = async () => {
+  ensureClient();
+  const { data, error } = await supabase.rpc("get_member_logins");
+  if (error) {
+    if (error.code === FUNCTION_MISSING) {
+      throw new Error("get_member_logins() is not in the database yet. Run supabase/rls.sql.");
+    }
+    throw error;
+  }
+  return data || [];
+};
+
 export const fetchAppConfig = async (key) => {
   ensureClient();
   const { data, error } = await supabase

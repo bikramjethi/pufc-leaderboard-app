@@ -1,0 +1,39 @@
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "has_login" false = flagged but no login created yet; never = login exists, never signed in. */
+export const getLoginState = (row) => {
+  if (!row.has_login) return "no-login";
+  return row.last_sign_in_at ? "signed-in" : "never";
+};
+
+const STATE_ORDER = { "no-login": 0, never: 1, "signed-in": 2 };
+
+/** Members who still need attention first, then the rest by most recent login. */
+export const sortMemberLogins = (rows) =>
+  [...rows].sort((a, b) => {
+    const stateDiff = STATE_ORDER[getLoginState(a)] - STATE_ORDER[getLoginState(b)];
+    if (stateDiff !== 0) return stateDiff;
+    const byLogin = new Date(b.last_sign_in_at ?? 0) - new Date(a.last_sign_in_at ?? 0);
+    return byLogin || a.player_name.localeCompare(b.player_name);
+  });
+
+export const summarizeMemberLogins = (rows) => {
+  const counts = { total: rows.length, "no-login": 0, never: 0, "signed-in": 0 };
+  rows.forEach((row) => {
+    counts[getLoginState(row)] += 1;
+  });
+  return counts;
+};
+
+export const formatLastLogin = (timestamp, now = Date.now()) => {
+  if (!timestamp) return "Never";
+  const days = Math.floor((now - new Date(timestamp).getTime()) / DAY_MS);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  return new Date(timestamp).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
