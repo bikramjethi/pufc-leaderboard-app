@@ -5,6 +5,8 @@ import { fetchSeasonMatches } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
+import { MemberName } from "../member-highlight";
+import { useIsMember } from "../../context/member-context.js";
 import "./DefendersCorner.css";
 
 // Dynamically import all available match data files
@@ -80,6 +82,16 @@ const isTrackablePlayer = (name) => {
   if (name === 'Others') return false;
   if (/\+\d+$/.test(name)) return false;
   return true;
+};
+
+// Row/card wrapper: adds the member highlight when the row is about the logged-in member's player.
+const MemberRow = ({ name, className, children, ...rest }) => {
+  const isMe = useIsMember(name);
+  return (
+    <div className={isMe ? `${className} member-row-highlight` : className} {...rest}>
+      {children}
+    </div>
+  );
 };
 
 const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
@@ -390,14 +402,14 @@ export const DefendersCorner = () => {
               <>
                 <div className="dc-podium">
                   {leastConceded.slice(0, 3).map((p, idx) => (
-                    <div key={p.name} className={`podium-card position-${idx + 1}`}>
+                    <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
                         <img src={getPlayerImage(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
                       <div className="podium-content">
-                      <div className="podium-name">{p.name}</div>
+                      <div className="podium-name"><MemberName name={p.name}>{p.name}</MemberName></div>
                       <div className="podium-position">{p.position}</div>
                       <div className="podium-stat-main">
                         <span className="stat-value">{p.avgConceded}</span>
@@ -406,7 +418,7 @@ export const DefendersCorner = () => {
                       <div className="podium-stat-sub">{p.goalsConceded} total conceded</div>
                       <div className="podium-matches">{p.matches} matches</div>
                       </div>
-                    </div>
+                    </MemberRow>
                   ))}
                 </div>
 
@@ -421,14 +433,14 @@ export const DefendersCorner = () => {
                       <span className="col-matches">M</span>
                     </div>
                     {leastConceded.slice(3).map((p, idx) => (
-                      <div key={p.name} className="dc-table-row">
+                      <MemberRow key={p.name} name={p.name} className="dc-table-row">
                         <span className="col-rank">{idx + 4}</span>
-                        <span className="col-player">{p.name}</span>
+                        <span className="col-player"><MemberName name={p.name}>{p.name}</MemberName></span>
                         <span className="col-pos">{p.position}</span>
                         <span className="col-stat">{p.avgConceded}</span>
                         <span className="col-total">{p.goalsConceded}</span>
                         <span className="col-matches">{p.matches}</span>
-                      </div>
+                      </MemberRow>
                     ))}
                   </div>
                 )}
@@ -453,14 +465,14 @@ export const DefendersCorner = () => {
               <>
                 <div className="dc-podium">
                   {topScoringDefenders.slice(0, 3).map((p, idx) => (
-                    <div key={p.name} className={`podium-card position-${idx + 1}`}>
+                    <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
                         <img src={getPlayerImage(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
                       <div className="podium-content">
-                      <div className="podium-name">{p.name}</div>
+                      <div className="podium-name"><MemberName name={p.name}>{p.name}</MemberName></div>
                       <div className="podium-position">{p.position}</div>
                       <div className="podium-stat-main">
                         <span className="stat-value">{p.goals}</span>
@@ -469,7 +481,7 @@ export const DefendersCorner = () => {
                       <div className="podium-stat-sub">{p.goalsPerMatch} per match</div>
                       <div className="podium-matches">{p.matches} matches</div>
                       </div>
-                    </div>
+                    </MemberRow>
                   ))}
                 </div>
 
@@ -484,14 +496,14 @@ export const DefendersCorner = () => {
                       <span className="col-matches">M</span>
                     </div>
                     {topScoringDefenders.slice(3).map((p, idx) => (
-                      <div key={p.name} className="dc-table-row">
+                      <MemberRow key={p.name} name={p.name} className="dc-table-row">
                         <span className="col-rank">{idx + 4}</span>
-                        <span className="col-player">{p.name}</span>
+                        <span className="col-player"><MemberName name={p.name}>{p.name}</MemberName></span>
                         <span className="col-pos">{p.position}</span>
                         <span className="col-stat">{p.goals}</span>
                         <span className="col-total">{p.goalsPerMatch}</span>
                         <span className="col-matches">{p.matches}</span>
-                      </div>
+                      </MemberRow>
                     ))}
                   </div>
                 )}
@@ -516,14 +528,14 @@ export const DefendersCorner = () => {
               <>
                 <div className="dc-podium">
                   {highestWinPct.slice(0, 3).map((p, idx) => (
-                    <div key={p.name} className={`podium-card position-${idx + 1}`}>
+                    <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
                         <img src={getPlayerImage(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
                       <div className="podium-content">
-                      <div className="podium-name">{p.name}</div>
+                      <div className="podium-name"><MemberName name={p.name}>{p.name}</MemberName></div>
                       <div className="podium-position">{p.position}</div>
                       <div className="podium-stat-main">
                         <span className="stat-value">{p.winPct}%</span>
@@ -532,7 +544,7 @@ export const DefendersCorner = () => {
                       <div className="podium-stat-sub">{p.wins}W-{p.draws}D-{p.losses}L</div>
                       <div className="podium-matches">{p.matches} matches</div>
                       </div>
-                    </div>
+                    </MemberRow>
                   ))}
                 </div>
 
@@ -547,14 +559,14 @@ export const DefendersCorner = () => {
                       <span className="col-matches">M</span>
                     </div>
                     {highestWinPct.slice(3).map((p, idx) => (
-                      <div key={p.name} className="dc-table-row">
+                      <MemberRow key={p.name} name={p.name} className="dc-table-row">
                         <span className="col-rank">{idx + 4}</span>
-                        <span className="col-player">{p.name}</span>
+                        <span className="col-player"><MemberName name={p.name}>{p.name}</MemberName></span>
                         <span className="col-pos">{p.position}</span>
                         <span className="col-stat">{p.winPct}%</span>
                         <span className="col-total">{p.wins}</span>
                         <span className="col-matches">{p.matches}</span>
-                      </div>
+                      </MemberRow>
                     ))}
                   </div>
                 )}
@@ -579,14 +591,14 @@ export const DefendersCorner = () => {
               <>
                 <div className="dc-podium">
                   {mostWins.slice(0, 3).map((p, idx) => (
-                    <div key={p.name} className={`podium-card position-${idx + 1}`}>
+                    <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
                         <img src={getPlayerImage(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
                       <div className="podium-content">
-                      <div className="podium-name">{p.name}</div>
+                      <div className="podium-name"><MemberName name={p.name}>{p.name}</MemberName></div>
                       <div className="podium-position">{p.position}</div>
                       <div className="podium-stat-main">
                         <span className="stat-value">{p.wins}</span>
@@ -595,7 +607,7 @@ export const DefendersCorner = () => {
                       <div className="podium-stat-sub">{p.winPct}% win rate</div>
                       <div className="podium-matches">{p.matches} matches</div>
                       </div>
-                    </div>
+                    </MemberRow>
                   ))}
                 </div>
 
@@ -610,14 +622,14 @@ export const DefendersCorner = () => {
                       <span className="col-matches">M</span>
                     </div>
                     {mostWins.slice(3).map((p, idx) => (
-                      <div key={p.name} className="dc-table-row">
+                      <MemberRow key={p.name} name={p.name} className="dc-table-row">
                         <span className="col-rank">{idx + 4}</span>
-                        <span className="col-player">{p.name}</span>
+                        <span className="col-player"><MemberName name={p.name}>{p.name}</MemberName></span>
                         <span className="col-pos">{p.position}</span>
                         <span className="col-stat">{p.wins}</span>
                         <span className="col-total">{p.winPct}%</span>
                         <span className="col-matches">{p.matches}</span>
-                      </div>
+                      </MemberRow>
                     ))}
                   </div>
                 )}
@@ -652,9 +664,9 @@ export const DefendersCorner = () => {
                           <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
                         </div>
                         <div className="duo-names">
-                          <span>{duo.player1}</span>
+                          <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
                           <span className="amp">&</span>
-                          <span>{duo.player2}</span>
+                          <span><MemberName name={duo.player2}>{duo.player2}</MemberName></span>
                         </div>
                         <div className="duo-main-stat">
                           <span className="stat-value">{duo.avgConceded}</span>
@@ -679,9 +691,9 @@ export const DefendersCorner = () => {
                             <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
                           </div>
                           <div className="duo-names">
-                            <span>{duo.player1}</span>
+                            <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
                             <span className="amp">&</span>
-                            <span>{duo.player2}</span>
+                            <span><MemberName name={duo.player2}>{duo.player2}</MemberName></span>
                           </div>
                           <div className="duo-main-stat">
                             <span className="stat-value">{duo.goalsScored}</span>
@@ -706,9 +718,9 @@ export const DefendersCorner = () => {
                           <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
                         </div>
                         <div className="duo-names">
-                          <span>{duo.player1}</span>
+                          <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
                           <span className="amp">&</span>
-                          <span>{duo.player2}</span>
+                          <span><MemberName name={duo.player2}>{duo.player2}</MemberName></span>
                         </div>
                         <div className="duo-main-stat">
                           <span className="stat-value">{duo.winRate}%</span>
@@ -732,9 +744,9 @@ export const DefendersCorner = () => {
                           <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
                         </div>
                         <div className="duo-names">
-                          <span>{duo.player1}</span>
+                          <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
                           <span className="amp">&</span>
-                          <span>{duo.player2}</span>
+                          <span><MemberName name={duo.player2}>{duo.player2}</MemberName></span>
                         </div>
                         <div className="duo-main-stat">
                           <span className="stat-value">{duo.wins}</span>
