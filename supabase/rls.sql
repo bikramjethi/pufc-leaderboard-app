@@ -150,3 +150,46 @@ create policy "admins manage player accounts"
   to authenticated
   using (public.get_my_role() = 'admin')
   with check (public.get_my_role() = 'admin');
+
+-- Admins Corner "Member logins" tab. last_sign_in_at lives in auth.users, which the browser
+-- cannot read, so this function exposes just what the admin view needs (no email, no user id)
+-- and only to an admin. It lists every player who needs a login or already has an account.
+-- last_sign_in_at changes on an actual password login; a session restored from the browser does
+-- not update it, so it is "last login", not "last visit".
+create or replace function public.get_member_logins()
+returns table (
+  player_name text,
+  member_id int,
+  is_active boolean,
+  created_at timestamptz,
+  last_sign_in_at timestamptz,
+  has_login boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+
+  return query
+    select
+      p.player_name,
+      a.member_id,
+      a.is_active,
+      a.created_at,
+      u.last_sign_in_at,
+      (a.user_id is not null) as has_login
+    from public.players p
+    left join public.player_accounts a on a.player_id = p.id
+    left join auth.users u on u.id = a.user_id
+    where p.needs_login or a.player_id is not null
+    order by p.player_name;
+end;
+$$;
+
+revoke all on function public.get_member_logins() from public;
+grant execute on function public.get_member_logins() to authenticated;

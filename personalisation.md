@@ -11,6 +11,7 @@ Ideas for the member-login experience. Guests keep the full read-only app; login
 | B4 | Chase list | "3 goals behind X, 2 ahead of Y" (no Head-to-Head link for now). |
 | B5 | Milestones | "2 goals from 50", unlocked badges on My Card. |
 | B6 | Since your last visit | Rank movement and the matches missed. Needs a `last_seen` value. |
+| D11 | Member logins (admin) | Admins Corner tab for admins: who has logged in and when (`last_sign_in_at`, via an admin-only RPC), and who has never logged in. |
 | C10 | Profile | Nickname, avatar, shirt number, favourite position, one-line bio, editable by the member. |
 
 ## Parked (not now)
@@ -22,7 +23,6 @@ Ideas for the member-login experience. Guests keep the full read-only app; login
 | C8 | Availability | "I'm in / out / maybe" for the next game, with a visible list. Needs a table and RLS (members write only their own row). |
 | C9 | Predictions game | Predict the winner or top scorer for points in a season-long mini-leaderboard. |
 | H2H | Head-to-Head shortcuts | Pre-selecting the member in Head-to-Head, and the "chase" link into it. |
-| D11 | Admin engagement view | Admins see who has logged in and when (`last_sign_in_at`) to know who still needs credentials. |
 
 ## Open product questions
 
