@@ -49,6 +49,7 @@ export function getNavItems({ adminOverride = false } = {}) {
           icon: "📊",
           enabled: isEnabled(config.STATS_LEADERBOARD?.enabled !== false),
         },
+        { id: "player-cards", label: "Player Cards", icon: "🃏", enabled: isEnabled(config.PLAYER_CARDS?.enabled !== false) },
         // Members only: App.jsx hides it unless a member is logged in.
         { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
         { id: "insights", label: "Insights", icon: "📈", enabled: isEnabled(config.INSIGHTS?.enabled) },

@@ -380,6 +380,7 @@ export const FIELD_META = {
     description: "Matches before this year are treated as backfilled/legacy data.",
   },
 
+  "PLAYER_CARDS.enabled": { label: "Enabled", description: "Show/hide the Player Cards tab." },
   "CREATE_LINEUP.enabled": { label: "Enabled", description: "Show/hide the Create Lineup tab (admin tool)." },
 
   "WEEKLY_TEAMS.enabled": { label: "Enabled", description: "Show/hide the Weekly Teams tab." },
@@ -552,6 +553,7 @@ export const SECTION_META = {
     description: "Weighted MVP ranking combining goals, position and matches played.",
   },
   MATCH_ENTRY: { label: "Match Entry", description: "Admin tool for entering and editing match results." },
+  PLAYER_CARDS: { label: "Player Cards", description: "Grid of every player's card with the profile details members filled in." },
   CREATE_LINEUP: { label: "Create Lineup", description: "Admin tool for building a match-day lineup." },
   WEEKLY_TEAMS: {
     label: "Weekly Teams",

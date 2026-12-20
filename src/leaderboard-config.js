@@ -273,6 +273,11 @@ export const config = {
   },
 
   // Create Lineup Admin Tool
+  // Player Cards tab: a grid of every player's card with the profile details members filled in
+  PLAYER_CARDS: {
+    enabled: true,                     // Show/hide the Player Cards tab
+  },
+
   CREATE_LINEUP: {
     enabled: true,                     // Show/hide the Create Lineup tab (admin tool)
   },

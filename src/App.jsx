@@ -20,6 +20,7 @@ import {
   OGLeaders,
   AnnualAwards,
   MyProfile,
+  PlayerCards,
 } from "./navigation/lazy-tabs.js";
 import "./App.css";
 import "./components/fun-stats/FunStats.css";
@@ -208,6 +209,7 @@ function App() {
       "weekend-roster": "Weekend Roster",
       "inactive-players": "Inactive Players",
       "onloan-roster": "On Loan Players",
+      "player-cards": "Player Cards",
       "my-profile": "My Profile",
       "admins-corner": "Admin tools",
       "create-lineup": "Create Lineup",
@@ -570,6 +572,13 @@ function App() {
             <Roster type="inactive" />
           ) : activeTab === "onloan-roster" ? (
             <Roster type="onloan" />
+          ) : activeTab === "player-cards" ? (
+            <PlayerCards
+              players={players}
+              seasonLabel={selectedYear === "all-time" ? "all-time" : `${selectedYear} season`}
+              memberName={memberName}
+              onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
+            />
           ) : activeTab === "my-profile" ? (
             authSession ? <MyProfile userId={authSession.user.id} /> : null
           ) : activeTab === "admins-corner" ? (
