@@ -18,7 +18,8 @@
     "backfill-server": "node --env-file=.env scripts/save-match-server.js",
     "migrate:supabase:2026": "node supabase-migration/migrate-json-to-supabase.js 2026",
     "verify:supabase:2026": "node supabase-migration/verify-supabase-parity.js 2026",
-    "create-members": "node --env-file=.env scripts/create-members.js"
+    "create-members": "node --env-file=.env scripts/create-members.js",
+    "reset-member": "node --env-file=.env scripts/reset-member.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
