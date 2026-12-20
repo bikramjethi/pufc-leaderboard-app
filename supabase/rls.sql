@@ -318,3 +318,20 @@ create policy "members delete own player photo"
   on storage.objects for delete
   to authenticated
   using (bucket_id = 'player-photos' and public.can_manage_player_photo(name));
+
+-- Rondo suggestions: everyone can read them (the buddy shows on the public app); admins and
+-- editors can add, edit and delete, the same rule as the other admin-managed tables.
+alter table public.rondo_suggestions enable row level security;
+
+drop policy if exists "public read rondo suggestions" on public.rondo_suggestions;
+create policy "public read rondo suggestions"
+  on public.rondo_suggestions for select
+  to authenticated, anon
+  using (true);
+
+drop policy if exists "editors can mutate rondo suggestions" on public.rondo_suggestions;
+create policy "editors can mutate rondo suggestions"
+  on public.rondo_suggestions for all
+  to authenticated
+  using (public.current_user_role() in ('admin', 'editor'))
+  with check (public.current_user_role() in ('admin', 'editor'));

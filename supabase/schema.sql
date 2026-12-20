@@ -722,3 +722,29 @@ create table if not exists public.member_private (
 );
 
 notify pgrst, 'reload schema';
+
+
+-- Rondo, the helper buddy that pops up with suggestions. Each row is one tip: what Rondo says and
+-- the in-app page it opens (always "?tab=<tab id>"). Staff manage the rows in Admins Corner, so new
+-- tips need no code change. Safe to run more than once.
+create table if not exists public.rondo_suggestions (
+  id bigint generated always as identity primary key,
+  message text not null check (char_length(message) between 1 and 160),
+  url text not null check (url ~ '^\?tab=[a-z0-9-]+$'),
+  created_at timestamptz not null default now()
+);
+
+-- Starter tips, only while the table is empty (so deleting them later sticks).
+insert into public.rondo_suggestions (message, url)
+select message, url
+from (values
+  ('Want to see who is leading the scoring race? Let us check the top scorers.', '?tab=scorers-chart'),
+  ('Curious how the last games went? Let us open the weekly tracker.', '?tab=weekly-tracker'),
+  ('Not sure who plays where? Let us look at the positions.', '?tab=who-plays-where'),
+  ('Let us check the leaderboard and see where everyone stands.', '?tab=leaderboard'),
+  ('Everyone has a player card now. Want to browse them?', '?tab=player-cards'),
+  ('Who turns up the most? Let us check the attendance leaderboard.', '?tab=attendance')
+) as starter(message, url)
+where not exists (select 1 from public.rondo_suggestions);
+
+notify pgrst, 'reload schema';
