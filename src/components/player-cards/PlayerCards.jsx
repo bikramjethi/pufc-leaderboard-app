@@ -5,8 +5,11 @@ import {
   CARD_SORT_OPTIONS,
   buildCardList,
   filterAndSortCards,
+  partitionByLogin,
 } from "../../utils/player-cards.js";
 import { usePlayerBadges } from "../../hooks/usePlayerBadges.js";
+import { usePlayerProfiles } from "../../hooks/usePlayerProfiles.js";
+import { normalizeName } from "../../utils/member-match.js";
 import { badgesFor } from "../../utils/player-badges.js";
 import { PlayerProfileCard } from "./PlayerProfileCard.jsx";
 import "./PlayerCards.css";
@@ -42,13 +45,53 @@ export const PlayerCards = ({
   }, []);
 
   const badgesByPlayer = usePlayerBadges({ seasonDataMap, profileRows });
+  const playerProfiles = usePlayerProfiles();
+  const loginNames = useMemo(
+    () => new Set(playerProfiles.filter((p) => p.needsLogin).map((p) => normalizeName(p.name))),
+    [playerProfiles]
+  );
   const cards = useMemo(
-    () => buildCardList({ players, profileRows, memberName, extraNames }),
-    [players, profileRows, memberName, extraNames]
+    () => buildCardList({ players, profileRows, memberName, extraNames, loginNames }),
+    [players, profileRows, memberName, extraNames, loginNames]
   );
   const visible = useMemo(
     () => filterAndSortCards(cards, { search, filledOnly, sortKey }),
     [cards, search, filledOnly, sortKey]
+  );
+
+  const grouped = useMemo(() => partitionByLogin(visible), [visible]);
+  const sections = grouped
+    ? [
+        { id: "login", title: "Members with logins", cards: grouped.login },
+        {
+          id: "no-login",
+          title: "Non login members",
+          hint: "No login yet, so these players cannot fill in their profile.",
+          cards: grouped.nonLogin,
+        },
+      ].filter((section) => section.cards.length > 0)
+    : null;
+
+  const renderGrid = (list) => (
+    <div className="player-cards__grid">
+      {list.map((card) => (
+        <PlayerProfileCard
+          key={card.name}
+          name={card.name}
+          profile={card.profile}
+          photo={card.photo}
+          stats={card.stats}
+          isMe={card.isMe}
+          badges={badgesFor(badgesByPlayer, card.name)}
+        >
+          {card.isMe && onEditProfile ? (
+            <button type="button" className="profile-card__edit" onClick={onEditProfile}>
+              ✏️ Edit my profile
+            </button>
+          ) : null}
+        </PlayerProfileCard>
+      ))}
+    </div>
   );
 
   return (
@@ -82,26 +125,18 @@ export const PlayerCards = ({
 
       {visible.length === 0 ? (
         <p className="player-cards__empty">No players match.</p>
+      ) : sections ? (
+        sections.map((section) => (
+          <section key={section.id} className="player-cards__section">
+            <h3 className="player-cards__section-title">
+              {section.title} <span>({section.cards.length})</span>
+            </h3>
+            {section.hint ? <p className="player-cards__section-hint">{section.hint}</p> : null}
+            {renderGrid(section.cards)}
+          </section>
+        ))
       ) : (
-        <div className="player-cards__grid">
-          {visible.map((card) => (
-            <PlayerProfileCard
-              key={card.name}
-              name={card.name}
-              profile={card.profile}
-              photo={card.photo}
-              stats={card.stats}
-              isMe={card.isMe}
-              badges={badgesFor(badgesByPlayer, card.name)}
-            >
-              {card.isMe && onEditProfile ? (
-                <button type="button" className="profile-card__edit" onClick={onEditProfile}>
-                  ✏️ Edit my profile
-                </button>
-              ) : null}
-            </PlayerProfileCard>
-          ))}
-        </div>
+        renderGrid(visible)
       )}
     </div>
   );

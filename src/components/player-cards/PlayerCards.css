@@ -233,3 +233,23 @@
 .player-cards__empty {
   color: var(--text-muted);
 }
+
+.player-cards__section {
+  margin-top: 1.5rem;
+}
+
+.player-cards__section-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.player-cards__section-title span {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.player-cards__section-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
