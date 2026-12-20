@@ -56,6 +56,20 @@ export const config = {
 };
 ```
 
+### Low matches-played separator
+
+Players with few matches have skewed stats, so the stats table lists them in a separate section under a gold separator row (e.g. "10 or fewer games played"). Each section is sorted independently, rank numbers continue across both, and top-3 highlights only consider players above the separator. Configure it under `STATS_LEADERBOARD.lowMatchesSeparator` in `src/leaderboard-config.js`, or from the Admins Corner config editor without a code change:
+
+```javascript
+lowMatchesSeparator: {
+  enabled: true,
+  maxMatchesPlayed: 10,   // players with this many matches played, or fewer, go below the separator
+  minSeasonMatches: 25,   // separator only appears once the season has this many matches
+},
+```
+
+The season's match count is the highest matches-played value among players, since the data has no per-season total.
+
 ## News Ticker Messages
 
 Add your own witty one-liners in `src/ticker-messages.js`:
