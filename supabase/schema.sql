@@ -738,12 +738,12 @@ create table if not exists public.rondo_suggestions (
 insert into public.rondo_suggestions (message, url)
 select message, url
 from (values
-  ('Want to see who is leading the scoring race? Let us check the top scorers.', '?tab=scorers-chart'),
-  ('Curious how the last games went? Let us open the weekly tracker.', '?tab=weekly-tracker'),
-  ('Not sure who plays where? Let us look at the positions.', '?tab=who-plays-where'),
-  ('Let us check the leaderboard and see where everyone stands.', '?tab=leaderboard'),
-  ('Everyone has a player card now. Want to browse them?', '?tab=player-cards'),
-  ('Who turns up the most? Let us check the attendance leaderboard.', '?tab=attendance')
+  ('Psst, curious who is running away with the goals this season? Let us take a look at the top scorers! ⚽', '?tab=scorers-chart'),
+  ('Fancy a replay of the last few games? Let us open the weekly tracker and see how they went.', '?tab=weekly-tracker'),
+  ('Ever wondered who is secretly a striker and who never leaves defence? Let us check who plays where!', '?tab=who-plays-where'),
+  ('Right {name}, time for a table check! Let us see where everyone stands on the leaderboard.', '?tab=leaderboard'),
+  ('Everyone has a player card now. Let us see who has the best nickname 👀', '?tab=player-cards'),
+  ('Who never misses a game? Let us find out on the attendance leaderboard!', '?tab=attendance')
 ) as starter(message, url)
 where not exists (select 1 from public.rondo_suggestions);
 

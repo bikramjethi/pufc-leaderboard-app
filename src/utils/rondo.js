@@ -14,12 +14,12 @@ export const RONDO_TIMING = {
 
 /** Used when the database is not available; mirrors the starter tips seeded in schema.sql. */
 export const DEFAULT_RONDO_SUGGESTIONS = [
-  { id: "default-1", message: "Want to see who is leading the scoring race? Let us check the top scorers.", url: "?tab=scorers-chart" },
-  { id: "default-2", message: "Curious how the last games went? Let us open the weekly tracker.", url: "?tab=weekly-tracker" },
-  { id: "default-3", message: "Not sure who plays where? Let us look at the positions.", url: "?tab=who-plays-where" },
-  { id: "default-4", message: "Let us check the leaderboard and see where everyone stands.", url: "?tab=leaderboard" },
-  { id: "default-5", message: "Everyone has a player card now. Want to browse them?", url: "?tab=player-cards" },
-  { id: "default-6", message: "Who turns up the most? Let us check the attendance leaderboard.", url: "?tab=attendance" },
+  { id: "default-1", message: "Psst, curious who is running away with the goals this season? Let us take a look at the top scorers! ⚽", url: "?tab=scorers-chart" },
+  { id: "default-2", message: "Fancy a replay of the last few games? Let us open the weekly tracker and see how they went.", url: "?tab=weekly-tracker" },
+  { id: "default-3", message: "Ever wondered who is secretly a striker and who never leaves defence? Let us check who plays where!", url: "?tab=who-plays-where" },
+  { id: "default-4", message: "Right {name}, time for a table check! Let us see where everyone stands on the leaderboard.", url: "?tab=leaderboard" },
+  { id: "default-5", message: "Everyone has a player card now. Let us see who has the best nickname 👀", url: "?tab=player-cards" },
+  { id: "default-6", message: "Who never misses a game? Let us find out on the attendance leaderboard!", url: "?tab=attendance" },
 ];
 
 /**
@@ -59,7 +59,7 @@ export const fillName = (message, memberName) =>
 
 export const buildGreeting = (memberName) => {
   const who = firstWord(memberName);
-  return `${who ? `Hey ${who}, I'm` : "Hey, I'm"} Rondo, your personal assistant for PUFC. I'll pop up now and then with ideas of what to check out.`;
+  return `Hey${who ? ` ${who}` : ""}, I'm Rondo! I keep the ball moving around here. Want me to show you where the good stuff is?`;
 };
 
 /**
