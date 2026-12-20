@@ -12,6 +12,7 @@ import {
 } from "../../navigation/app-tabs.js";
 import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { PlayerAdminPanel } from "./PlayerAdminPanel";
+import { MemberLoginsPanel } from "./MemberLoginsPanel";
 import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
 import "./AdminsCorner.css";
 
@@ -157,6 +158,14 @@ export const AdminsCorner = () => {
           >
             🔁 Backfill
           </button>
+          {role === "admin" && (
+            <button
+              className={`stats-view-tab ${activeTab === "member-logins" ? "active" : ""}`}
+              onClick={() => setActiveTab("member-logins")}
+            >
+              🔑 Member logins
+            </button>
+          )}
         </div>
         <div className="attendance-year-selector">
           <label className="player-admin-tracked" title="Show all app tabs regardless of config visibility flags">
@@ -181,6 +190,8 @@ export const AdminsCorner = () => {
         <PlayerAdminPanel />
       ) : activeTab === "app-config" ? (
         <ConfigAdminPanel />
+      ) : activeTab === "member-logins" && role === "admin" ? (
+        <MemberLoginsPanel />
       ) : (
         <div className="player-admin-panel">
           <h3>Backfill JSON from Supabase</h3>
