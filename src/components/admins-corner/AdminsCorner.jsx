@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { MatchEntry } from "../match-entry";
-import { signInWithPassword, signOut } from "../../services/supabase/auth";
+import { signOut } from "../../services/supabase/auth";
 import { useAuthRole } from "../../hooks/useAuthRole";
 import { isStaffRole } from "../../utils/auth-roles.js";
 import { fetchAppConfig, upsertAppConfig } from "../../services/supabase/data";
@@ -40,9 +40,6 @@ export const AdminsCorner = () => {
   const { session, role, status } = useAuthRole();
   const hasStaffAccess = status === "ready" && isStaffRole(role);
   const [activeTab, setActiveTab] = useState("match-entry");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [backfillYear, setBackfillYear] = useState("2026");
   const [backfillRunning, setBackfillRunning] = useState(false);
@@ -50,30 +47,6 @@ export const AdminsCorner = () => {
   const [adminViewOverride, setAdminViewOverride] = useState(() =>
     isAdminViewOverrideEnabled()
   );
-
-  // A signed-in user without staff access must not keep "show all tabs" switched on.
-  useEffect(() => {
-    if (status === "ready" || status === "error") {
-      if (!hasStaffAccess) {
-        setAdminViewOverride(false);
-        setAdminViewOverrideEnabled(false);
-      }
-    }
-  }, [status, hasStaffAccess]);
-
-  const handleSignIn = async () => {
-    setAuthLoading(true);
-    setAuthError("");
-    try {
-      // The session and role are picked up by useAuthRole through the auth state change.
-      await signInWithPassword({ email: authEmail.trim(), password: authPassword });
-      setAuthPassword("");
-    } catch (e) {
-      setAuthError(e?.message || "Failed to sign in");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
 
   const handleSignOut = async () => {
     try {
@@ -130,54 +103,9 @@ export const AdminsCorner = () => {
     );
   }
 
-  if (!session) {
-    const canSubmit = !authLoading && authEmail.trim() && authPassword;
-
-    return (
-      <div className="attendance admins-corner">
-        <div className="attendance-no-data admin-auth-shell">
-          <div className="admin-auth-card">
-            <h3>Admins Corner</h3>
-            <p>Sign in to access admin tools.</p>
-          {authError ? <div className="error-message">{authError}</div> : null}
-            <div className="admin-auth-form">
-              <div className="form-group admin-auth-field">
-                <label htmlFor="admin-auth-email">Email</label>
-                <input
-                  id="admin-auth-email"
-                  type="email"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  placeholder="admin@example.com"
-                />
-              </div>
-              <div className="form-group admin-auth-field">
-                <label htmlFor="admin-auth-password">Password</label>
-                <input
-                  id="admin-auth-password"
-                  type="password"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && canSubmit) {
-                      handleSignIn();
-                    }
-                  }}
-                />
-              </div>
-              <button className="btn btn-primary admin-auth-submit" onClick={handleSignIn} disabled={!canSubmit}>
-                {authLoading ? "Signing in..." : "Sign in"}
-              </button>
-            </div>
-          </div>
-          <div className="admin-auth-help">
-            Use your Supabase admin account credentials.
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Logging in happens in the app-wide login modal; without a session there is nothing to show
+  // here (the app also moves signed-out visitors off this tab).
+  if (!session) return null;
 
   // Fail closed: a missing role, or a role lookup that failed, never reaches the admin tools.
   if (!hasStaffAccess) {
