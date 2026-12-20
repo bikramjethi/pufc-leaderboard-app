@@ -582,7 +582,7 @@ function App() {
               onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
             />
           ) : activeTab === "my-profile" ? (
-            authSession ? <MyProfile userId={authSession.user.id} /> : null
+            authSession ? <MyProfile userId={authSession.user.id} players={players} /> : null
           ) : activeTab === "admins-corner" ? (
             <AdminsCorner />
           ) : activeTab === "create-lineup" ? (

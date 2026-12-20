@@ -1,19 +1,25 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
 import {
   EMPTY_PROFILE,
   PROFILE_FIELDS,
+  PROFILE_SECTIONS,
   profileFilledCount,
   profileToRow,
   rowToProfile,
   validateProfile,
 } from "../../utils/member-profile.js";
+import { playerChoices } from "../../utils/player-cards.js";
+import { getDisplayName } from "../../utils/playerDisplayName";
 import { PlayerProfileCard } from "../player-cards/PlayerProfileCard.jsx";
 import "./MyProfile.css";
 
-/** The member's own profile: optional fun details, with a live preview of their card. */
-export const MyProfile = ({ userId }) => {
+/**
+ * The member's own profile: optional fun details, with a live preview of their card. `players` is
+ * the season's player list, used for the "pick a teammate" answers.
+ */
+export const MyProfile = ({ userId, players = [] }) => {
   const [identity, setIdentity] = useState(undefined); // undefined = loading, null = no member row
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [saved, setSaved] = useState(EMPTY_PROFILE);
@@ -108,36 +114,59 @@ export const MyProfile = ({ userId }) => {
 
       <div className="my-profile__layout">
         <form className="my-profile__form" onSubmit={handleSave}>
-          {PROFILE_FIELDS.map((field) => (
-            <label key={field.key} className="my-profile__field">
-              <span>
-                <span aria-hidden="true">{field.icon}</span> {field.label}
-              </span>
-              {field.multiline ? (
-                <textarea
-                  rows={3}
-                  maxLength={field.maxLength}
-                  value={profile[field.key]}
-                  placeholder={field.placeholder}
-                  onChange={(e) => setField(field.key, e.target.value)}
-                />
-              ) : (
-                <input
-                  type={field.type === "number" ? "number" : "text"}
-                  min={field.type === "number" ? 1 : undefined}
-                  max={field.type === "number" ? 99 : undefined}
-                  maxLength={field.maxLength}
-                  value={profile[field.key]}
-                  placeholder={field.placeholder}
-                  onChange={(e) => setField(field.key, e.target.value)}
-                />
-              )}
-              {field.maxLength ? (
-                <small className="my-profile__count">
-                  {profile[field.key].length}/{field.maxLength}
-                </small>
-              ) : null}
-            </label>
+          {PROFILE_SECTIONS.map((section) => (
+            <Fragment key={section.id}>
+              <div className="my-profile__group">
+                <h3>{section.title}</h3>
+                {section.hint ? <p className="my-profile__hint">{section.hint}</p> : null}
+              </div>
+              {section.fields.map((field) => (
+                <label
+                  key={field.key}
+                  className={`my-profile__field${field.multiline || field.type === "player" ? " my-profile__field--wide" : ""}`}
+                >
+                  <span>
+                    <span aria-hidden="true">{field.icon}</span> {field.label}
+                  </span>
+                  {field.type === "player" ? (
+                    <select
+                      value={profile[field.key]}
+                      onChange={(e) => setField(field.key, e.target.value)}
+                    >
+                      <option value="">Not saying</option>
+                      {playerChoices(players, identity.playerName, profile[field.key]).map((name) => (
+                        <option key={name} value={name}>
+                          {getDisplayName(name)}
+                        </option>
+                      ))}
+                    </select>
+                  ) : field.multiline ? (
+                    <textarea
+                      rows={3}
+                      maxLength={field.maxLength}
+                      value={profile[field.key]}
+                      placeholder={field.placeholder}
+                      onChange={(e) => setField(field.key, e.target.value)}
+                    />
+                  ) : (
+                    <input
+                      type={field.type === "number" ? "number" : "text"}
+                      min={field.type === "number" ? 1 : undefined}
+                      max={field.type === "number" ? 99 : undefined}
+                      maxLength={field.maxLength}
+                      value={profile[field.key]}
+                      placeholder={field.placeholder}
+                      onChange={(e) => setField(field.key, e.target.value)}
+                    />
+                  )}
+                  {field.maxLength && field.type !== "player" ? (
+                    <small className="my-profile__count">
+                      {profile[field.key].length}/{field.maxLength}
+                    </small>
+                  ) : null}
+                </label>
+              ))}
+            </Fragment>
           ))}
 
           {saveError ? <div className="error-message">{saveError}</div> : null}
@@ -152,7 +181,7 @@ export const MyProfile = ({ userId }) => {
 
         <div className="my-profile__preview">
           <h3 className="modal-section-title">Your card</h3>
-          <PlayerProfileCard name={identity.playerName ?? ""} profile={profile} isMe />
+          <PlayerProfileCard name={identity.playerName ?? ""} profile={profile} isMe expanded />
         </div>
       </div>
     </div>

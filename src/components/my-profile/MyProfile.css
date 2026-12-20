@@ -38,8 +38,24 @@
   gap: 0.35rem;
 }
 
-.my-profile__field:last-of-type {
+.my-profile__field--wide {
   grid-column: 1 / -1;
+}
+
+.my-profile__group {
+  grid-column: 1 / -1;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.my-profile__group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.my-profile__group h3 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .my-profile__field > span {

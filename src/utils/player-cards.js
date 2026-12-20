@@ -37,6 +37,25 @@ export const buildCardList = ({ players, profileRows, memberName }) => {
   return [...cards.values()];
 };
 
+/**
+ * Names offered by a "pick a player" answer: everyone in `players` except the member themselves,
+ * A to Z. A saved pick that is no longer in the list (a renamed or removed player) stays selectable
+ * so opening the form never silently drops it.
+ */
+export const playerChoices = (players, ownName, currentValue = "") => {
+  const own = normalizeName(ownName);
+  const names = new Map();
+  (players ?? []).forEach((player) => {
+    const key = normalizeName(player?.name);
+    if (!key || player.name === "Others" || key === own) return;
+    names.set(key, player.name);
+  });
+  if (currentValue && !names.has(normalizeName(currentValue))) {
+    names.set(normalizeName(currentValue), currentValue);
+  }
+  return [...names.values()].sort((a, b) => a.localeCompare(b));
+};
+
 const SORTERS = {
   name: (a, b) => a.name.localeCompare(b.name),
   goals: (a, b) => (b.stats?.goals ?? -1) - (a.stats?.goals ?? -1) || a.name.localeCompare(b.name),

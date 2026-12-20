@@ -1,17 +1,45 @@
 import { getPlayerImage } from "../../utils/playerImages";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PROFILE_FIELDS, profileFilledCount } from "../../utils/member-profile.js";
+import { MemberName } from "../member-highlight";
 import "./PlayerCards.css";
 
-// Every field with a cardLabel is listed on the card (see PROFILE_FIELDS).
+// Every field with a cardLabel is listed on the card (see PROFILE_FIELDS). The basics sit on the
+// card itself; the rest are tucked under a "More about ..." drop-down so the grid stays compact.
 const DETAILS = PROFILE_FIELDS.filter((field) => field.cardLabel);
+const BASIC_DETAILS = DETAILS.filter((field) => field.group === "basics");
+const MORE_DETAILS = DETAILS.filter((field) => field.group !== "basics");
+
+const DetailList = ({ fields, profile }) => (
+  <dl className="profile-card__details">
+    {fields
+      .filter(({ key }) => profile?.[key])
+      .map(({ key, icon, cardLabel, type, multiline }) => (
+        <div key={key} className={`profile-card__detail${multiline ? " profile-card__detail--stacked" : ""}`}>
+          <dt>
+            <span aria-hidden="true">{icon}</span> {cardLabel}
+          </dt>
+          <dd>{type === "player" ? <MemberName name={profile[key]} /> : profile[key]}</dd>
+        </div>
+      ))}
+  </dl>
+);
 
 /**
  * One player's card: photo, name, the optional profile details when filled in, and (when given)
  * the season stats. `profile` uses the form shape (rowToProfile); `stats` is { goals, matches }.
+ * `expanded` opens the "More about ..." section by default.
  */
-export const PlayerProfileCard = ({ name, profile, stats = null, isMe = false, children = null }) => {
+export const PlayerProfileCard = ({
+  name,
+  profile,
+  stats = null,
+  isMe = false,
+  expanded = false,
+  children = null,
+}) => {
   const filled = profileFilledCount(profile) > 0;
+  const hasMore = MORE_DETAILS.some(({ key }) => profile?.[key]);
 
   return (
     <article className={`profile-card${isMe ? " is-me" : ""}`}>
@@ -30,22 +58,18 @@ export const PlayerProfileCard = ({ name, profile, stats = null, isMe = false, c
           </span>
         ) : null}
 
-        {filled ? (
-          <dl className="profile-card__details">
-            {DETAILS.filter(({ key }) => profile?.[key]).map(({ key, icon, cardLabel }) => (
-              <div key={key} className="profile-card__detail">
-                <dt>
-                  <span aria-hidden="true">{icon}</span> {cardLabel}
-                </dt>
-                <dd>{profile[key]}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
+        {filled ? <DetailList fields={BASIC_DETAILS} profile={profile} /> : (
           <p className="profile-card__empty">Profile not filled in yet</p>
         )}
 
         {profile?.bio ? <p className="profile-card__bio">{profile.bio}</p> : null}
+
+        {hasMore ? (
+          <details className="profile-card__more" open={expanded}>
+            <summary>More about {getDisplayName(name)}</summary>
+            <DetailList fields={MORE_DETAILS} profile={profile} />
+          </details>
+        ) : null}
       </div>
 
       {stats ? (
