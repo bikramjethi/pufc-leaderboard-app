@@ -1,5 +1,5 @@
 import { isMemberPlayer, normalizeName } from "./member-match.js";
-import { profileFilledCount, rowToProfile } from "./member-profile.js";
+import { photoFromRow, profileFilledCount, rowToProfile } from "./member-profile.js";
 
 /**
  * One card per player: everyone in the season's stats, plus anyone who has a saved profile but no
@@ -10,6 +10,9 @@ export const buildCardList = ({ players, profileRows, memberName, extraNames = [
   const profileByName = new Map(
     (profileRows ?? []).map((row) => [normalizeName(row.player_name), rowToProfile(row)])
   );
+  const photoByName = new Map(
+    (profileRows ?? []).map((row) => [normalizeName(row.player_name), photoFromRow(row)])
+  );
   const emptyProfile = rowToProfile(null);
   const cards = new Map();
 
@@ -19,6 +22,7 @@ export const buildCardList = ({ players, profileRows, memberName, extraNames = [
     cards.set(key, {
       name: player.name,
       profile: profileByName.get(key) ?? emptyProfile,
+      photo: photoByName.get(key) ?? null,
       stats: { goals: Number(player.goals) || 0, matches: Number(player.matches) || 0 },
       isMe: isMemberPlayer(player, memberName),
     });
@@ -30,6 +34,7 @@ export const buildCardList = ({ players, profileRows, memberName, extraNames = [
     cards.set(key, {
       name: row.player_name,
       profile: profileByName.get(key),
+      photo: photoByName.get(key) ?? null,
       stats: null,
       isMe: isMemberPlayer({ name: row.player_name }, memberName),
     });

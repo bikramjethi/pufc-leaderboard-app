@@ -64,8 +64,21 @@ export const PROFILE_SECTIONS = PROFILE_GROUPS.map((group) => ({
   fields: PROFILE_FIELDS.filter((field) => field.group === group.id),
 })).filter((section) => section.fields.length > 0);
 
-/** The columns to select from member_profiles (always includes the player id). */
-export const PROFILE_COLUMNS = ["player_id", ...PROFILE_FIELDS.map((f) => f.column)].join(",");
+/**
+ * The columns to select from member_profiles: the player id, every question, and the photo
+ * columns. The photo is not a question (it has its own upload control), so it is not in
+ * PROFILE_FIELDS; read it with photoFromRow.
+ */
+export const PROFILE_COLUMNS = [
+  "player_id",
+  ...PROFILE_FIELDS.map((f) => f.column),
+  "photo_path",
+  "photo_updated_at",
+].join(",");
+
+/** { path, version } for a member_profiles row that has an uploaded photo, otherwise null. */
+export const photoFromRow = (row) =>
+  row?.photo_path ? { path: row.photo_path, version: row.photo_updated_at ?? "" } : null;
 
 export const EMPTY_PROFILE = Object.fromEntries(PROFILE_FIELDS.map((f) => [f.key, ""]));
 

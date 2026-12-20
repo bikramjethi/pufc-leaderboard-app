@@ -331,6 +331,75 @@ export const saveMemberProfile = async (playerId, row) => {
   if (error) throw explainMissingProfilesTable(error);
 };
 
+const PHOTO_BUCKET = "player-photos";
+
+/** Public URL of an uploaded profile photo; `version` (the upload time) busts the browser cache. */
+export const getPlayerPhotoUrl = (photo) => {
+  if (!photo?.path || !supabase) return null;
+  const { data } = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(photo.path);
+  return photo.version ? `${data.publicUrl}?v=${encodeURIComponent(photo.version)}` : data.publicUrl;
+};
+
+/**
+ * Store the member's photo (already resized to JPEG) as <playerId>.jpg, replacing any earlier one,
+ * and record it on their profile. Returns { path, version }. The storage policy only lets a member
+ * write the file named after their own player.
+ */
+export const uploadMemberPhoto = async (playerId, blob) => {
+  ensureClient();
+  const path = `${playerId}.jpg`;
+  const { error: uploadError } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
+  if (uploadError) throw uploadError;
+  const version = new Date().toISOString();
+  const { error } = await supabase
+    .from("member_profiles")
+    .upsert({ player_id: playerId, photo_path: path, photo_updated_at: version }, { onConflict: "player_id" });
+  if (error) throw explainMissingProfilesTable(error);
+  return { path, version };
+};
+
+/** Remove the member's photo; their card goes back to the default picture. */
+export const removeMemberPhoto = async (playerId) => {
+  ensureClient();
+  const { error } = await supabase
+    .from("member_profiles")
+    .upsert({ player_id: playerId, photo_path: null, photo_updated_at: null }, { onConflict: "player_id" });
+  if (error) throw explainMissingProfilesTable(error);
+  const { error: removeError } = await supabase.storage.from(PHOTO_BUCKET).remove([`${playerId}.jpg`]);
+  if (removeError) throw removeError;
+};
+
+const explainMissingPrivateTable = (error) =>
+  error?.code === TABLE_MISSING
+    ? new Error("member_private is not in the database yet. Run supabase/schema.sql and rls.sql.")
+    : error;
+
+/** The member's own private details (date of birth), or null if none saved. Only they and admins can read it. */
+export const fetchMyPrivateDetails = async (playerId) => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("member_private")
+    .select("date_of_birth")
+    .eq("player_id", playerId)
+    .maybeSingle();
+  if (error) throw explainMissingPrivateTable(error);
+  return data;
+};
+
+/** Save (or clear, with null) the member's date of birth as "YYYY-MM-DD". */
+export const saveMyPrivateDetails = async (playerId, { dateOfBirth }) => {
+  ensureClient();
+  const { error } = await supabase
+    .from("member_private")
+    .upsert(
+      { player_id: playerId, date_of_birth: dateOfBirth || null, updated_at: new Date().toISOString() },
+      { onConflict: "player_id" }
+    );
+  if (error) throw explainMissingPrivateTable(error);
+};
+
 const FUNCTION_MISSING = "PGRST202";
 
 /** Admin only: every member login with its last sign-in (see get_member_logins() in rls.sql). */
