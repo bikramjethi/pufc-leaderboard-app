@@ -84,6 +84,20 @@ export const config = {
       enabled: true,
       seasons: ["2026"],
     },
+    /**
+     * Splits the stats table into two sections. Players with few matches have skewed
+     * stats, so they are listed below a separator row instead of among everyone else.
+     * Each section is sorted independently and rank numbers continue across both.
+     * - maxMatchesPlayed: players with this many matches played, or fewer, go below the separator
+     * - minSeasonMatches: the separator only appears once the season has at least this many
+     *   matches (measured as the highest matches-played count among players)
+     * While the separator is active, gold/silver/bronze highlights only consider players above it.
+     */
+    lowMatchesSeparator: {
+      enabled: true,
+      maxMatchesPlayed: 10,
+      minSeasonMatches: 25,
+    },
   },
 
   // Attendance Settings (Attendance tab)

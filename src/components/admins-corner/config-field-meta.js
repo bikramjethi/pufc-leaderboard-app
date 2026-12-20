@@ -117,6 +117,20 @@ export const FIELD_META = {
     label: "Seasons",
     description: "Seasons that use the position-dot visual; other seasons keep static position tags.",
   },
+  "STATS_LEADERBOARD.lowMatchesSeparator.enabled": {
+    label: "Enabled",
+    description: "Show a separator row that lists low matches-played players in their own section.",
+  },
+  "STATS_LEADERBOARD.lowMatchesSeparator.maxMatchesPlayed": {
+    label: "Max matches played (below separator)",
+    description:
+      "Players with this many matches played, or fewer, are listed below the separator. Inclusive: 10 means 10 or fewer.",
+  },
+  "STATS_LEADERBOARD.lowMatchesSeparator.minSeasonMatches": {
+    label: "Min season matches (to show separator)",
+    description:
+      "The separator only appears once the season has at least this many matches, measured as the highest matches-played count among players.",
+  },
 
   "ATTENDANCE.enabled": { label: "Enabled", description: "Show/hide the Attendance tab." },
   "ATTENDANCE.LEADERBOARD.enabled": {
@@ -465,6 +479,11 @@ export const SECTION_META = {
     label: "Position Visual",
     description:
       "Replaces static position tags with a filled role dot, using each player's actual per-match positions for the selected season/scope.",
+  },
+  "STATS_LEADERBOARD.lowMatchesSeparator": {
+    label: "Low Matches Separator",
+    description:
+      "Lists players with few matches played below a separator row so their skewed stats do not mix with everyone else. Each section is sorted on its own.",
   },
   ATTENDANCE: {
     label: "Attendance",
