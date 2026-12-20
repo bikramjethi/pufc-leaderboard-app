@@ -30,6 +30,10 @@ import { fetchStatsLeaderboardSeason } from "./services/supabase/data.js";
 import { filterPlayersForStatsLeaderboard } from "./utils/playerTracking.js";
 import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
 import { useAuthRole } from "./hooks/useAuthRole.js";
+import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
+import { LoginModal } from "./components/login";
+import { isSupabaseConfigured } from "./lib/supabaseClient";
+import { signOut } from "./services/supabase/auth.js";
 import { isStaffRole } from "./utils/auth-roles.js";
 import { useRemoteSeasonResource } from "./hooks/useRemoteSeasonResource.js";
 import { LoadingShell } from "./components/loading-shell/LoadingShell.jsx";
@@ -39,6 +43,7 @@ import {
   getNavItems,
   isAdminViewOverrideEnabled,
   resolveAppTabFromLocation,
+  setAdminViewOverrideEnabled,
   setAppTabInUrl,
 } from "./navigation/app-tabs.js";
 
@@ -99,31 +104,44 @@ function App() {
     return localStorage.getItem("pufc-sidebar-collapsed") === "true";
   });
 
-  // Signed-in accounts without a staff role (members) never see the Admins Corner entry.
-  // It is also hidden while the session and role are still loading, so a member never sees it
-  // flash up first; the exception is when the admin tab is already open (a deep link), which
-  // must not be bounced before the role is known. Signed-out visitors keep the entry so staff
-  // can still reach the sign-in form.
-  const { role: authRole, status: authStatus } = useAuthRole();
-  const hideAdminTools =
-    authStatus === "error" ||
-    (authStatus === "ready" && !isStaffRole(authRole)) ||
-    (authStatus === "loading" && activeTab !== "admins-corner");
+  // Admins Corner exists only inside a live staff session. Visitors, members, failed role
+  // lookups and the moments while the session is still loading never get the nav entry.
+  const { session: authSession, role: authRole, status: authStatus } = useAuthRole();
+  const showAdminTools = authStatus === "ready" && isStaffRole(authRole);
+
+  // Login modal: opened from the header button, or by itself 30 seconds after a visitor has
+  // been seen signed out (until they close it once, which is remembered).
+  const loginPrompt = useLoginPrompt({
+    canPrompt: isSupabaseConfigured && authStatus === "signed-out",
+  });
+  const handleSignOut = () => {
+    signOut().catch(() => {});
+  };
 
   // Get nav items
   const navItems = getNavItems({ adminOverride: adminViewOverride })
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !(hideAdminTools && item.id === "admins-corner")),
+      items: group.items.filter((item) => showAdminTools || item.id !== "admins-corner"),
     }))
     .filter((group) => group.items.length > 0);
 
-  // A member who lands on the admin tab (e.g. via a saved link) is moved to the default tab.
+  // Anyone who lands on the admin tab without a staff session (saved link, signed out, member)
+  // is moved to the default tab. A deep link is left alone until the session has resolved so a
+  // staff reload on that tab is not bounced.
   useEffect(() => {
-    if (hideAdminTools && activeTab === "admins-corner") {
+    if (activeTab === "admins-corner" && authStatus !== "loading" && !showAdminTools) {
       setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
     }
-  }, [hideAdminTools, activeTab, adminViewOverride]);
+  }, [showAdminTools, authStatus, activeTab, adminViewOverride]);
+
+  // "Show all tabs" is a staff-only switch: drop it as soon as there is no staff session, so a
+  // stale flag cannot reveal hidden tabs to the next person on this browser.
+  useEffect(() => {
+    if (authStatus !== "loading" && !showAdminTools && isAdminViewOverrideEnabled()) {
+      setAdminViewOverrideEnabled(false);
+    }
+  }, [authStatus, showAdminTools]);
 
   // Get subtitle based on active tab
   const getSubtitle = () => {
@@ -382,6 +400,22 @@ function App() {
                 </div>
               </div>
             )}
+
+            {isSupabaseConfigured && (authStatus === "signed-out" || authSession) && (
+              <div className="header-auth">
+                {authSession ? (
+                  <button type="button" className="header-auth-btn" onClick={handleSignOut} aria-label="Sign out">
+                    <span aria-hidden="true">👤</span>
+                    <span className="header-auth-label">Sign out</span>
+                  </button>
+                ) : (
+                  <button type="button" className="header-auth-btn" onClick={loginPrompt.open} aria-label="Log in">
+                    <span aria-hidden="true">👤</span>
+                    <span className="header-auth-label">Log in</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
@@ -484,6 +518,10 @@ function App() {
           <p>© {new Date().getFullYear()} PUFC — All rights reserved</p>
         </footer>
       </div>
+
+      {loginPrompt.isOpen && authStatus === "signed-out" && (
+        <LoginModal onDismiss={loginPrompt.dismiss} onSignedIn={loginPrompt.close} />
+      )}
     </div>
   );
 }
