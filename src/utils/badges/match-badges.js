@@ -5,7 +5,7 @@ import { entry, makeBadge, rankRows } from "./rank.js";
 
 /**
  * Badges worked out from the match sheets (attendance data): top defender, longest run of weeks
- * played and Utility +. `matchesBySeason` is { "2026": [match, ...] }.
+ * played, Utility + and Every position. `matchesBySeason` is { "2026": [match, ...] }.
  */
 
 /** A defender needs this many defender appearances in a season to win the badge (the tab shows 5). */
@@ -14,6 +14,13 @@ export const DEFENDER_BADGE_MIN_MATCHES = 10;
 export const STREAK_BADGE_MIN_WEEKS = 4;
 /** Appearances with a listed position before Utility + is awarded. */
 export const UTILITY_MIN_APPEARANCES = 10;
+
+/** A position must turn up this often in a season to count as one the season's players could play. */
+export const ALL_POSITIONS_MIN_USES = 5;
+/** Fewer distinct positions than this and the season's sheets are too coarse to judge "every position". */
+export const ALL_POSITIONS_MIN_SET = 6;
+/** Line labels some older sheets use instead of a real position. */
+const GENERIC_POSITIONS = new Set(["MID", "DEF", "FWD", "ATT", "OTHER"]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -99,6 +106,38 @@ const utilityBadges = (matchesBySeason, utilitySeasons, eligibleByLower) => {
   return out;
 };
 
+/**
+ * Every position: in one season, listed at each position the season's sheets use (GK, CB, LB, RB,
+ * CM, LM, RM, ST in 2025 and 2026). Rotating-keeper stints do not count as GK. Sheets that list only
+ * scorers can only undercount, so a player who shows all of them has genuinely played them all.
+ */
+const allRounderBadges = (matchesBySeason, liveSeason) => {
+  const out = [];
+  Object.entries(matchesBySeason).forEach(([season, matches]) => {
+    const uses = new Map(); // position -> times used in the season
+    const byPlayer = new Map(); // name -> Set of positions
+    matches.forEach((match) => {
+      if (!match?.matchPlayed || match.matchCancelled) return;
+      getPlayersFromAttendance(match.attendance).forEach((player) => {
+        const position = String(player.position || "").trim().toUpperCase();
+        if (!position || GENERIC_POSITIONS.has(position) || !isTrackablePlayer(player.name)) return;
+        uses.set(position, (uses.get(position) ?? 0) + 1);
+        if (position === "GK" && player.rotatedGoalie) return;
+        if (!byPlayer.has(player.name)) byPlayer.set(player.name, new Set());
+        byPlayer.get(player.name).add(position);
+      });
+    });
+    const seasonPositions = [...uses].filter(([, count]) => count >= ALL_POSITIONS_MIN_USES).map(([position]) => position);
+    if (seasonPositions.length < ALL_POSITIONS_MIN_SET) return;
+    byPlayer.forEach((played, name) => {
+      if (seasonPositions.every((position) => played.has(position))) {
+        out.push(entry(name, makeBadge("allRounder", { season, value: seasonPositions.length, liveSeason })));
+      }
+    });
+  });
+  return out;
+};
+
 export const buildMatchBadges = ({
   matchesBySeason,
   lineupSeasons = [],
@@ -112,5 +151,6 @@ export const buildMatchBadges = ({
     ...defenderBadges(bySeason, liveSeason, defenderPositions),
     ...streakBadges(bySeason, lineupSeasons, liveSeason),
     ...utilityBadges(bySeason, utilitySeasons, eligibleByLower),
+    ...allRounderBadges(bySeason, liveSeason),
   ];
 };

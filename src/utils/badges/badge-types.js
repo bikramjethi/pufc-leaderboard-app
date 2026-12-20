@@ -107,27 +107,33 @@ export const BADGE_TYPES = {
     label: () => "Utility +",
     describe: (b) => `Plays defence, midfield and attack (${plural(b.value, "appearance")} with a listed position)`,
   },
-  ownGoals: {
+  allRounder: {
     order: 17,
+    icon: "🔄",
+    label: () => "Every position",
+    describe: (b) => `Played all ${b.value} positions in ${b.season}${live(b)}`,
+  },
+  ownGoals: {
+    order: 18,
     icon: "🤦",
     label: () => "Own-goal champion",
     describe: (b) => `Most own goals in ${b.season} (${b.value}${live(b)})`,
   },
   partnerVotes: {
-    order: 18,
+    order: 19,
     icon: "🤝",
     label: () => "Most wanted partner",
     showValue: (b) => `×${b.value}`,
     describe: (b) => `Picked as "partner in crime" by ${plural(b.value, "teammate")}`,
   },
   profileComplete: {
-    order: 19,
+    order: 20,
     icon: "🎨",
     label: () => "Profile complete",
     describe: () => "Filled in every profile question",
   },
   joined: {
-    order: 20,
+    order: 21,
     icon: "🌱",
     label: (b) => (b.value === "rookie" ? "Rookie" : b.value === "veteran" ? "Veteran" : "Joined"),
     describe: (b) =>
