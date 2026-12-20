@@ -70,6 +70,7 @@ function LineChartTooltip({
   showActiveWeeks,
   appearanceMode = false,
   highlightPlayer = null,
+  showMatchesPlayed = true,
 }) {
   if (!active || !payload?.length) return null;
   const hidden = hiddenPlayers ?? new Set();
@@ -105,7 +106,7 @@ function LineChartTooltip({
               : null;
           const matchesPlayedCount = full?.[`__matchesPlayed_${dk}`];
           const matchesPlayedLabel =
-            !appearanceMode && typeof matchesPlayedCount === "number"
+            showMatchesPlayed && !appearanceMode && typeof matchesPlayedCount === "number"
               ? ` (${matchesPlayedCount} ${matchesPlayedCount === 1 ? "match" : "matches"})`
               : null;
           return (
@@ -674,6 +675,10 @@ export function ScorersChart({ memberName = null }) {
     seasonLabel,
     dataSeasons,
   } = built;
+  // Games played come from the lineups on the match sheets. Only seasons whose sheets list every
+  // player are trusted for that (2026 on); earlier sheets list only the scorers, so a count would
+  // undercount (see rosterAbsenceSeasons in the config).
+  const lineupsComplete = (chartCfg.rosterAbsenceSeasons ?? []).map(String).includes(String(scope));
   const isAppearanceView = lineView === LINE_VIEW_APPEARANCE;
   const isEfficiencyView = lineView === LINE_VIEW_EFFICIENCY;
   const legendPlayers = isEfficiencyView ? efficiencyPlayers : topPlayers;
@@ -1006,6 +1011,7 @@ export function ScorersChart({ memberName = null }) {
                     showActiveWeeks={trackActiveWeeks && !isAppearanceView}
                     appearanceMode={isAppearanceView}
                     highlightPlayer={highlightPlayer}
+                    showMatchesPlayed={lineupsComplete}
                   />
                 )}
                 cursor={{
@@ -1075,6 +1081,13 @@ export function ScorersChart({ memberName = null }) {
                   <code>{y}.json</code>
                 </span>
               ))}
+            </>
+          )}
+          {lineupsComplete ? null : (
+            <>
+              {" "}
+              · Games played are not shown for {seasonLabel}: match sheets before 2026 list only
+              the players who scored, so the counts would be too low
             </>
           )}
         </span>
