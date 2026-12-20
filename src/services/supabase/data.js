@@ -291,6 +291,48 @@ export const deletePlayerProfile = async (playerName) => {
   if (error) throw error;
 };
 
+const TABLE_MISSING = "PGRST205";
+const PROFILE_COLUMNS =
+  "player_id,nickname,shirt_number,best_position,favourite_club,football_hero,celebration,superpower,bio";
+
+const explainMissingProfilesTable = (error) => {
+  if (error?.code === TABLE_MISSING) {
+    return new Error("member_profiles is not in the database yet. Run supabase/schema.sql and rls.sql.");
+  }
+  return error;
+};
+
+/** Every member's optional profile, each with the player's name. Public data. */
+export const fetchMemberProfiles = async () => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("member_profiles")
+    .select(`${PROFILE_COLUMNS},players(player_name)`);
+  if (error) throw explainMissingProfilesTable(error);
+  return (data || []).map(({ players, ...row }) => ({ ...row, player_name: players?.player_name ?? "" }));
+};
+
+/** The signed-in member's own profile row, or null if they have not saved one yet. */
+export const fetchMyMemberProfile = async (playerId) => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("member_profiles")
+    .select(PROFILE_COLUMNS)
+    .eq("player_id", playerId)
+    .maybeSingle();
+  if (error) throw explainMissingProfilesTable(error);
+  return data;
+};
+
+/** Create or update a member's profile. `row` uses the database column names (profileToRow). */
+export const saveMemberProfile = async (playerId, row) => {
+  ensureClient();
+  const { error } = await supabase
+    .from("member_profiles")
+    .upsert({ ...row, player_id: playerId, updated_at: new Date().toISOString() }, { onConflict: "player_id" });
+  if (error) throw explainMissingProfilesTable(error);
+};
+
 const FUNCTION_MISSING = "PGRST202";
 
 /** Admin only: every member login with its last sign-in (see get_member_logins() in rls.sql). */

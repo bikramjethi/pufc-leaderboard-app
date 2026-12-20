@@ -46,6 +46,19 @@ export const getMyPlayerName = async (userId) => {
   return data?.players?.player_name ?? null;
 };
 
+/** The signed-in member's own player id and name, or null when the login has no member row. */
+export const getMyPlayer = async (userId) => {
+  if (!isSupabaseConfigured || !supabase || !userId) return null;
+  const { data, error } = await supabase
+    .from("player_accounts")
+    .select("player_id,players(player_name)")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { playerId: data.player_id, playerName: data.players?.player_name ?? null };
+};
+
 /** Calls back with the current session on sign-in, sign-out and token refresh. Returns an unsubscribe. */
 export const onAuthSessionChange = (callback) => {
   if (!isSupabaseConfigured || !supabase) return () => {};
