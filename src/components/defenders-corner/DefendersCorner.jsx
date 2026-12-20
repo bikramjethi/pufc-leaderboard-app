@@ -7,6 +7,14 @@ import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { MemberName } from "../member-highlight";
 import { useIsMember } from "../../context/member-context.js";
+import {
+  buildDefenderStats,
+  getPlayersFromAttendance,
+  getWinningTeam,
+  isDefenderPosition,
+  isTrackablePlayer,
+  isValidTrackerMatch,
+} from "../../utils/defender-stats.js";
 import "./DefendersCorner.css";
 
 // Dynamically import all available match data files
@@ -25,63 +33,11 @@ Object.entries(matchDataModules).forEach(([path, module]) => {
 const getTrackerSeasons = () => config.DEFENDERS_CORNER?.trackerSeasons || ["2024", "2025", "2026"];
 const getDefenderPositions = () => config.DEFENDERS_CORNER?.defenderPositions || ["GK", "CB", "LB", "RB"];
 
-// Helper to check if a position string indicates a defender (exact match for LB, RB, CB, GK only)
-const isDefenderPosition = (positionStr) => {
-  if (!positionStr) return false;
-  const defPositions = getDefenderPositions();
-  // Only exact match for the 4 defensive positions
-  return defPositions.includes(positionStr.toUpperCase().trim());
-};
-
 // Helper to get valid matches (with backfill check for pre-2026 seasons)
 const getValidMatches = (year) => {
   const data = matchDataByYear[year];
   if (!data?.matches) return [];
-  return data.matches.filter(m => {
-    if (!m.matchPlayed || m.matchCancelled) return false;
-    // Skip tournament matches (round-robin days with no individual stats)
-    if (m.isTournament) return false;
-    // For 2024 and 2025, only include backfilled matches
-    if (parseInt(year) < 2026 && !m.isBackfilled) return false;
-    return true;
-  });
-};
-
-// Helper to get winning team
-const getWinningTeam = (scoreline) => {
-  if (!scoreline || typeof scoreline !== 'object') return null;
-  const teams = Object.keys(scoreline);
-  if (teams.length !== 2) return null;
-  const [team1, team2] = teams;
-  const score1 = scoreline[team1] || 0;
-  const score2 = scoreline[team2] || 0;
-  if (score1 > score2) return team1;
-  if (score2 > score1) return team2;
-  return 'DRAW';
-};
-
-// Get players from attendance
-const getPlayersFromAttendance = (attendance) => {
-  if (!attendance || typeof attendance !== 'object') return [];
-  const players = [];
-  Object.entries(attendance).forEach(([team, teamPlayers]) => {
-    if (Array.isArray(teamPlayers)) {
-      teamPlayers.forEach(player => {
-        if (player && player.name) {
-          players.push({ ...player, team });
-        }
-      });
-    }
-  });
-  return players;
-};
-
-// Helper to check if trackable
-const isTrackablePlayer = (name) => {
-  if (!name) return false;
-  if (name === 'Others') return false;
-  if (/\+\d+$/.test(name)) return false;
-  return true;
+  return data.matches.filter((m) => isValidTrackerMatch(m, year));
 };
 
 // Row/card wrapper: adds the member highlight when the row is about the logged-in member's player.
@@ -117,12 +73,7 @@ export const DefendersCorner = () => {
     return seasonsToUse.flatMap((year) => {
       const remote = remoteMatchesBySeason[year];
       if (Array.isArray(remote)) {
-        return remote.filter((m) => {
-          if (!m.matchPlayed || m.matchCancelled) return false;
-          if (m.isTournament) return false;
-          if (parseInt(year) < 2026 && !m.isBackfilled) return false;
-          return true;
-        });
+        return remote.filter((m) => isValidTrackerMatch(m, year));
       }
       return getValidMatches(year);
     });
@@ -130,71 +81,10 @@ export const DefendersCorner = () => {
 
   // Defender stats from tracker data - used for ALL tabs now
   // Only counts a player as defender when they played LB, RB, CB, or GK in that specific match
-  const defenderTrackerStats = useMemo(() => {
-    const playerStats = {};
-
-    allTrackerMatches.forEach(match => {
-      const players = getPlayersFromAttendance(match.attendance);
-      const winningTeam = getWinningTeam(match.scoreline);
-      const isDraw = winningTeam === 'DRAW';
-      
-      players.forEach(player => {
-        if (!isTrackablePlayer(player.name)) return;
-        // Only consider this player if they played a defensive position in THIS match
-        if (!isDefenderPosition(player.position)) return;
-
-        const team = player.team;
-        const oppTeam = Object.keys(match.scoreline).find(t => t !== team);
-        const goalsConceded = oppTeam ? (match.scoreline[oppTeam] || 0) : 0;
-        const isWin = winningTeam === team;
-        const isLoss = !isDraw && !isWin;
-
-        if (!playerStats[player.name]) {
-          playerStats[player.name] = {
-            name: player.name,
-            matches: 0,
-            wins: 0,
-            draws: 0,
-            losses: 0,
-            goals: 0,
-            ownGoals: 0,
-            goalsConceded: 0,
-            positions: {},
-          };
-        }
-
-        playerStats[player.name].matches += 1;
-        playerStats[player.name].goals += player.goals || 0;
-        playerStats[player.name].ownGoals += player.ownGoals || 0;
-        playerStats[player.name].goalsConceded += goalsConceded;
-        if (isWin) playerStats[player.name].wins += 1;
-        if (isDraw) playerStats[player.name].draws += 1;
-        if (isLoss) playerStats[player.name].losses += 1;
-        
-        // Track positions played
-        const pos = player.position?.toUpperCase() || 'DEF';
-        playerStats[player.name].positions[pos] = (playerStats[player.name].positions[pos] || 0) + 1;
-      });
-    });
-
-    return Object.values(playerStats)
-      .filter(p => p.matches >= minMatches)
-      .map(p => {
-        // Get most played position
-        const posEntries = Object.entries(p.positions);
-        const mainPos = posEntries.length > 0 
-          ? posEntries.sort((a, b) => b[1] - a[1])[0][0]
-          : 'DEF';
-        
-        return {
-          ...p,
-          position: mainPos,
-          avgConceded: p.matches > 0 ? (p.goalsConceded / p.matches).toFixed(2) : 0,
-          winPct: p.matches > 0 ? ((p.wins / p.matches) * 100).toFixed(1) : 0,
-          goalsPerMatch: p.matches > 0 ? (p.goals / p.matches).toFixed(2) : 0,
-        };
-      });
-  }, [allTrackerMatches, minMatches]);
+  const defenderTrackerStats = useMemo(
+    () => buildDefenderStats(allTrackerMatches, { minMatches, defenderPositions: getDefenderPositions() }),
+    [allTrackerMatches, minMatches]
+  );
 
   // ==================== DEFENSIVE DUOS FROM TRACKER DATA ====================
   const defensiveDuos = useMemo(() => {
@@ -215,7 +105,7 @@ export const DefendersCorner = () => {
       // For each team, find defender pairs
       Object.entries(teams).forEach(([team, teamPlayers]) => {
         const defenders = teamPlayers.filter(p => 
-          isDefenderPosition(p.position) || p.position?.toUpperCase().includes('B')
+          isDefenderPosition(p.position, getDefenderPositions()) || p.position?.toUpperCase().includes('B')
         );
 
         if (defenders.length < 2) return;
