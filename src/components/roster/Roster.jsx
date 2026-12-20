@@ -105,21 +105,6 @@ export const Roster = ({ type }) => {
         });
     }, [type, playerProfiles]);
 
-    const getTitle = () => {
-        switch (type) {
-            case "midweek":
-                return "Midweek Roster";
-            case "weekend":
-                return "Weekend Roster";
-            case "inactive":
-                return "Inactive Players";
-            case "onloan":
-                return "On Loan Players";
-            default:
-                return "Roster";
-        }
-    };
-
     const getPositionCounts = () => {
         const counts = { GK: 0, DEF: 0, MID: 0, FWD: 0, ALL: 0 };
         filteredPlayers.forEach((player) => {
