@@ -5445,3 +5445,9 @@ button.header-auth-greeting--link:focus-visible {
   background: linear-gradient(90deg, var(--accent-glow) 0%, transparent 100%);
   box-shadow: inset 3px 0 0 var(--gold);
 }
+
+/* Sticky first columns paint their own background; keep the member's row highlight visible there */
+.attendance-table tbody tr.member-row-highlight td.sticky-col {
+  background: color-mix(in srgb, var(--accent-primary) 22%, var(--bg-card));
+  box-shadow: inset 3px 0 0 var(--gold);
+}

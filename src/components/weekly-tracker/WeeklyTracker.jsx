@@ -6,6 +6,8 @@ import { fetchWeeklyTrackerSeason } from "../../services/supabase/data";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { hasRotatingGkPositionConflict } from "../../utils/rotatingGoalkeeper.js";
+import { MemberName } from "../member-highlight";
+import { useIsMember } from "../../context/member-context.js";
 
 const matchDataByYear = {
   2026: matchData2026,
@@ -190,6 +192,12 @@ const renderScoreline = (scoreline) => {
       ))}
     </span>
   );
+};
+
+/** Table row for one player; gets the member highlight when it is the logged-in member's own row. */
+const PlayerTr = ({ name, className, children }) => {
+  const isMe = useIsMember(name);
+  return <tr className={isMe ? `${className} member-row-highlight` : className}>{children}</tr>;
 };
 
 export const WeeklyTracker = () => {
@@ -731,7 +739,7 @@ export const WeeklyTracker = () => {
                 {sortedPlayers.map((player) => {
                   const stats = playerStats.find((s) => s.player === player);
                   return (
-                    <tr key={player} className="player-row">
+                    <PlayerTr key={player} name={player} className="player-row">
                       <td
                         className="player-name sticky-col"
                         title={lastAttendedLabelByPlayer.get(player)}
@@ -741,7 +749,7 @@ export const WeeklyTracker = () => {
                           className="player-snapshot-trigger"
                           onClick={() => setSnapshotPlayer(player)}
                         >
-                          {player}
+                          <MemberName name={player}>{player}</MemberName>
                         </button>
                       </td>
                       <td
@@ -760,7 +768,7 @@ export const WeeklyTracker = () => {
                           {renderCellContent(match, player)}
                         </td>
                       ))}
-                    </tr>
+                    </PlayerTr>
                   );
                 })}
               </tbody>
@@ -839,7 +847,9 @@ export const WeeklyTracker = () => {
             aria-labelledby="player-snapshot-title"
           >
             <div className="player-snapshot-head">
-              <h3 id="player-snapshot-title">{snapshotPlayer} attendance snapshot</h3>
+              <h3 id="player-snapshot-title">
+                <MemberName name={snapshotPlayer}>{snapshotPlayer}</MemberName> attendance snapshot
+              </h3>
               <button
                 type="button"
                 className="player-snapshot-close"

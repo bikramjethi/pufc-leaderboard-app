@@ -1,11 +1,12 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { getDisplayName } from "../../utils/playerDisplayName";
 import attendanceLeaderboardData2025 from "../../data/attendance-data/leaderboard/2025.json";
 import attendanceLeaderboardData2026 from "../../data/attendance-data/leaderboard/2026.json";
 import { config } from "../../leaderboard-config";
 import { fetchAttendanceLeaderboard } from "../../services/supabase/data";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
+import { MemberName } from "../member-highlight";
+import { useIsMember } from "../../context/member-context.js";
 
 const attendanceLeaderboardDataByYear = {
   2025: attendanceLeaderboardData2025,
@@ -36,6 +37,12 @@ const deriveCategoryFromProfile = (playerName, profileCategoryByName) => {
 };
 
 const isOthersPlayer = (name) => NON_PLAYER_NAMES.has(normalizeName(name));
+
+/** Table row for one player; gets the member highlight when it is the logged-in member's own row. */
+const PlayerTr = ({ name, className, children }) => {
+  const isMe = useIsMember(name);
+  return <tr className={isMe ? `${className} member-row-highlight` : className}>{children}</tr>;
+};
 
 export const AttendanceLeaderboard = ({ year = "2025" }) => {
   const playerProfiles = usePlayerProfiles();
@@ -479,8 +486,9 @@ export const AttendanceLeaderboard = ({ year = "2025" }) => {
                         globalRowIndex++;
                         const isEven = (globalRowIndex - 1) % 2 === 0;
                         return (
-                          <tr
+                          <PlayerTr
                             key={`${category}-${player.name}`}
+                            name={player.name}
                             className={`player-row ${isEven ? "even" : "odd"}`}
                           >
                             {idx === 0 && (
@@ -492,7 +500,7 @@ export const AttendanceLeaderboard = ({ year = "2025" }) => {
                               </td>
                             )}
                             <td className="sno-col">{globalRowIndex}</td>
-                            <td className="name-col">{getDisplayName(player.name)}</td>
+                            <td className="name-col"><MemberName name={player.name} /></td>
                             <td className="stat-col">{player.midweekGames}</td>
                             <td className="stat-col">{player.weekendGames}</td>
                             <td className="stat-col">
@@ -553,7 +561,7 @@ export const AttendanceLeaderboard = ({ year = "2025" }) => {
                             >
                               {formatDifference(player)}
                             </td>
-                          </tr>
+                          </PlayerTr>
                         );
                       })}
                     </React.Fragment>
@@ -565,13 +573,14 @@ export const AttendanceLeaderboard = ({ year = "2025" }) => {
               sortedPlayers.map((player, index) => {
                 const isEven = index % 2 === 0;
                 return (
-                  <tr
+                  <PlayerTr
                     key={`${player.category}-${player.name}`}
+                    name={player.name}
                     className={`player-row ${isEven ? "even" : "odd"}`}
                   >
                     <td className="category-col">{player.category}</td>
                     <td className="sno-col">{index + 1}</td>
-                    <td className="name-col">{getDisplayName(player.name)}</td>
+                    <td className="name-col"><MemberName name={player.name} /></td>
                     <td className="stat-col">{player.midweekGames}</td>
                     <td className="stat-col">{player.weekendGames}</td>
                     <td className="stat-col">
@@ -632,7 +641,7 @@ export const AttendanceLeaderboard = ({ year = "2025" }) => {
                     >
                       {formatDifference(player)}
                     </td>
-                  </tr>
+                  </PlayerTr>
                 );
               })
             )}
