@@ -6,6 +6,7 @@ import {
   Cell,
   LabelList,
   ResponsiveContainer,
+  Text,
   Tooltip,
   XAxis,
   YAxis,
@@ -16,6 +17,8 @@ import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js"
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
+import { useIsMember } from "../../context/member-context.js";
+import { MemberName } from "../member-highlight";
 import {
   buildCumulativeOgLeadersData,
   getOgLeaderSeasonKeys,
@@ -36,6 +39,33 @@ const PLAYER_STROKES = [
   "#a3e635",
 ];
 
+/** X-axis label that turns gold for the logged-in member's own bar. */
+function OgAxisTick(props) {
+  const { payload, fill, ...rest } = props;
+  const isMe = useIsMember(payload?.value);
+  return (
+    <Text {...rest} payload={payload} fill={isMe ? "var(--gold)" : fill} fontWeight={isMe ? 700 : undefined}>
+      {getDisplayName(payload?.value)}
+    </Text>
+  );
+}
+
+function OgNameButton({ name, ogs, isActive, onSelect }) {
+  const isMe = useIsMember(name);
+  return (
+    <button
+      type="button"
+      className={`ogl-name-btn${isActive ? " is-active" : ""}${isMe ? " member-row-highlight" : ""}`}
+      onClick={onSelect}
+    >
+      <span>
+        <MemberName name={name} />
+      </span>
+      <span className="ogl-name-btn__count">{ogs}</span>
+    </button>
+  );
+}
+
 function OgBarTooltip({ active, payload, scopeLabel }) {
   if (!active || !payload?.length) return null;
   const row = payload[0];
@@ -43,7 +73,9 @@ function OgBarTooltip({ active, payload, scopeLabel }) {
   if (name == null) return null;
   return (
     <div className="scorers-chart-tooltip scorers-chart-tooltip--bar">
-      <div className="scorers-chart-tooltip__title">{getDisplayName(name)}</div>
+      <div className="scorers-chart-tooltip__title">
+        <MemberName name={name} />
+      </div>
       <p className="scorers-chart-bar-tooltip__stat">
         <span className="scorers-chart-bar-tooltip__value">{row.value}</span>
         <span className="scorers-chart-bar-tooltip__suffix">
@@ -249,10 +281,7 @@ export function OGLeaders() {
             <XAxis
               dataKey="playerKey"
               type="category"
-              tick={{
-                fill: "var(--scorers-chart-axis)",
-                fontSize: 10,
-              }}
+              tick={<OgAxisTick fill="var(--scorers-chart-axis)" fontSize={10} />}
               tickLine={false}
               axisLine={{ stroke: "var(--scorers-chart-axis-line)" }}
               tickFormatter={(v) => getDisplayName(v)}
@@ -327,14 +356,12 @@ export function OGLeaders() {
             const ogs = built.byPlayer.get(name)?.totalOgs ?? 0;
             return (
               <li key={name}>
-                <button
-                  type="button"
-                  className={`ogl-name-btn${selectedPlayer === name ? " is-active" : ""}`}
-                  onClick={() => setSelectedPlayer(name)}
-                >
-                  <span>{getDisplayName(name)}</span>
-                  <span className="ogl-name-btn__count">{ogs}</span>
-                </button>
+                <OgNameButton
+                  name={name}
+                  ogs={ogs}
+                  isActive={selectedPlayer === name}
+                  onSelect={() => setSelectedPlayer(name)}
+                />
               </li>
             );
           })}
@@ -365,7 +392,7 @@ export function OGLeaders() {
             <div className="ogl-modal-head">
               <div>
                 <h2 id="ogl-modal-title" className="ogl-modal-title">
-                  {getDisplayName(selectedPlayer)}
+                  <MemberName name={selectedPlayer} />
                 </h2>
                 <p className="ogl-modal-sub">
                   {selectedRow.totalOgs} own goal{selectedRow.totalOgs === 1 ? "" : "s"}{" "}
