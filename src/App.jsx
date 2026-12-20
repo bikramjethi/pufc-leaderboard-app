@@ -20,6 +20,7 @@ import {
   OGLeaders,
   AnnualAwards,
   MyProfile,
+  Rondo,
   PlayerCards,
 } from "./navigation/lazy-tabs.js";
 import "./App.css";
@@ -47,6 +48,7 @@ import { LoadingShell } from "./components/loading-shell/LoadingShell.jsx";
 import {
   ADMIN_VIEW_OVERRIDE_EVENT,
   ensureAppTabInUrl,
+  getEnabledAppTabIds,
   getNavItems,
   isAdminViewOverrideEnabled,
   resolveAppTabFromLocation,
@@ -302,6 +304,13 @@ function App() {
     () => Boolean(memberName) && Boolean(findMemberPlayer(players, leaderboardSeasonDataMap, memberName)),
     [memberName, players, leaderboardSeasonDataMap]
   );
+
+  // Rondo only suggests pages this visitor can actually open right now.
+  const isRondoTabAvailable = (tabId) => {
+    if (tabId === "my-profile") return Boolean(memberName);
+    if (tabId === "admins-corner") return showAdminTools;
+    return getEnabledAppTabIds({ adminOverride: adminViewOverride }).includes(tabId);
+  };
 
   const handleNavClick = (tabId) => {
     setActiveTab(tabId);
@@ -616,6 +625,15 @@ function App() {
         />
       )}
       {welcomeName && <WelcomeToast name={welcomeName} onDone={clearWelcome} />}
+      <Suspense fallback={null}>
+        <Rondo
+          memberName={memberName}
+          activeTab={activeTab}
+          isTabAvailable={isRondoTabAvailable}
+          onNavigate={handleNavClick}
+          paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName)}
+        />
+      </Suspense>
     </div>
     </MemberContext.Provider>
   );

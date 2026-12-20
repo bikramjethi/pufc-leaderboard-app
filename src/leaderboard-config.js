@@ -278,6 +278,12 @@ export const config = {
     enabled: true,                     // Show/hide the Player Cards tab
   },
 
+  // Rondo, the football buddy that roams the screen and suggests pages to visit. The tips
+  // themselves are managed in Admins Corner (Rondo tab).
+  RONDO: {
+    enabled: true,                     // Show/hide Rondo
+  },
+
   CREATE_LINEUP: {
     enabled: true,                     // Show/hide the Create Lineup tab (admin tool)
   },

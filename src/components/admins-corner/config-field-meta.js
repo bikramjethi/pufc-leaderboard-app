@@ -381,6 +381,7 @@ export const FIELD_META = {
   },
 
   "PLAYER_CARDS.enabled": { label: "Enabled", description: "Show/hide the Player Cards tab." },
+  "RONDO.enabled": { label: "Enabled", description: "Show/hide Rondo, the buddy that suggests pages to visit." },
   "CREATE_LINEUP.enabled": { label: "Enabled", description: "Show/hide the Create Lineup tab (admin tool)." },
 
   "WEEKLY_TEAMS.enabled": { label: "Enabled", description: "Show/hide the Weekly Teams tab." },
@@ -554,6 +555,7 @@ export const SECTION_META = {
   },
   MATCH_ENTRY: { label: "Match Entry", description: "Admin tool for entering and editing match results." },
   PLAYER_CARDS: { label: "Player Cards", description: "Grid of every player's card with the profile details members filled in." },
+  RONDO: { label: "Rondo", description: "The football buddy that roams the screen with suggestions. Edit its tips in the Rondo tab." },
   CREATE_LINEUP: { label: "Create Lineup", description: "Admin tool for building a match-day lineup." },
   WEEKLY_TEAMS: {
     label: "Weekly Teams",
