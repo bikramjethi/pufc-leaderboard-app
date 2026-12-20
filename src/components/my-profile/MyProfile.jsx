@@ -4,7 +4,6 @@ import { fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase
 import {
   EMPTY_PROFILE,
   PROFILE_FIELDS,
-  PROFILE_POSITIONS,
   profileFilledCount,
   profileToRow,
   rowToProfile,
@@ -114,16 +113,7 @@ export const MyProfile = ({ userId }) => {
               <span>
                 <span aria-hidden="true">{field.icon}</span> {field.label}
               </span>
-              {field.type === "position" ? (
-                <select value={profile[field.key]} onChange={(e) => setField(field.key, e.target.value)}>
-                  <option value="">Not set</option>
-                  {PROFILE_POSITIONS.map((position) => (
-                    <option key={position} value={position}>
-                      {position}
-                    </option>
-                  ))}
-                </select>
-              ) : field.multiline ? (
+              {field.multiline ? (
                 <textarea
                   rows={3}
                   maxLength={field.maxLength}

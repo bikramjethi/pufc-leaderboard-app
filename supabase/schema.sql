@@ -653,7 +653,7 @@ create table if not exists public.member_profiles (
   player_id bigint primary key references public.players(id) on delete cascade,
   nickname text check (char_length(nickname) <= 30),
   shirt_number smallint check (shirt_number between 1 and 99),
-  best_position text check (best_position in ('GK', 'CB', 'LB', 'RB', 'CM', 'LM', 'RM', 'ST')),
+  best_position text check (char_length(best_position) <= 30),
   favourite_club text check (char_length(favourite_club) <= 40),
   football_hero text check (char_length(football_hero) <= 40),
   celebration text check (char_length(celebration) <= 40),

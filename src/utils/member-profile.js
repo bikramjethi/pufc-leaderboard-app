@@ -6,19 +6,17 @@
  * To add a question:
  *   1. Add the column to the table (supabase/schema.sql, and run an `alter table ... add column`
  *      in Supabase first, before deploying).
- *   2. Add one entry below. `column` is the database column. Limits (maxLength, number range,
- *      position list) mirror the checks on the table; the form enforces them first.
+ *   2. Add one entry below. `column` is the database column. Limits (maxLength, number range)
+ *      mirror the checks on the table; the form enforces them first.
  *   3. Set `cardLabel` to also list the answer on the player's card; leave it out to collect the
  *      answer without showing it. (Nickname, shirt number, best position and bio have their own
  *      spots on the card and so have no cardLabel.)
  */
 
-export const PROFILE_POSITIONS = ["GK", "CB", "LB", "RB", "CM", "LM", "RM", "ST"];
-
 export const PROFILE_FIELDS = [
   { key: "nickname", column: "nickname", label: "Nickname", icon: "🏷️", placeholder: "What do the lads call you?", maxLength: 30 },
   { key: "shirtNumber", column: "shirt_number", label: "Shirt number", icon: "🔢", placeholder: "1 to 99", type: "number" },
-  { key: "bestPosition", column: "best_position", label: "Best position", icon: "🎯", type: "position" },
+  { key: "bestPosition", column: "best_position", label: "Best position", icon: "🎯", placeholder: "Striker, sweeper, anywhere I'm needed", maxLength: 30 },
   { key: "favouriteClub", column: "favourite_club", label: "Favourite club", icon: "🏟️", placeholder: "Who do you support?", maxLength: 40, cardLabel: "Club" },
   { key: "footballHero", column: "football_hero", label: "Football hero", icon: "🐐", placeholder: "Your all-time idol", maxLength: 40, cardLabel: "Hero" },
   { key: "celebration", column: "celebration", label: "Signature celebration", icon: "🕺", placeholder: "Knee slide? Siuuu?", maxLength: 40, cardLabel: "Celebration" },
@@ -53,9 +51,6 @@ export const validateProfile = (profile) => {
       if (!Number.isInteger(number) || number < 1 || number > 99) {
         return `${field.label} must be a whole number from 1 to 99.`;
       }
-    }
-    if (field.type === "position" && !PROFILE_POSITIONS.includes(value)) {
-      return `${field.label} must be one of ${PROFILE_POSITIONS.join(", ")}.`;
     }
   }
   return "";
