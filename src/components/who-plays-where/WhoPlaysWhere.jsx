@@ -6,7 +6,8 @@ import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import { getDisplayName } from "../../utils/playerDisplayName.js";
-import { useIsMember } from "../../context/member-context.js";
+import { useCurrentMember, useIsMember } from "../../context/member-context.js";
+import { isMemberPlayer } from "../../utils/member-match.js";
 import { MemberName } from "../member-highlight";
 import {
   aggregateLineupStatsForSeason,
@@ -138,6 +139,8 @@ export const WhoPlaysWhere = () => {
     return rows;
   }, [lineupStats]);
 
+  const memberName = useCurrentMember();
+
   const playerRows = useMemo(() => {
     let rows = playerRowsAll;
     if (tagFilter !== "all") {
@@ -150,8 +153,14 @@ export const WhoPlaysWhere = () => {
         return r.name.toLowerCase().includes(q) || display.includes(q);
       });
     }
+    // The logged-in member's own card leads (the sort is stable, so the rest keep A to Z).
+    if (memberName) {
+      rows = [...rows].sort(
+        (a, b) => Number(isMemberPlayer(b, memberName)) - Number(isMemberPlayer(a, memberName))
+      );
+    }
     return rows;
-  }, [playerRowsAll, search, tagFilter]);
+  }, [playerRowsAll, search, tagFilter, memberName]);
 
   if (!cfg?.enabled) return null;
 
