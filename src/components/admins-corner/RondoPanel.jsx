@@ -2,16 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import {
   addRondoSuggestion,
   deleteRondoSuggestion,
-  fetchRondoGreeting,
+  fetchRondoSettings,
   fetchRondoSuggestions,
-  fetchRondoTipGap,
   saveRondoGreeting,
+  saveRondoThemeTip,
   saveRondoTipGap,
   updateRondoSuggestion,
 } from "../../services/supabase/data";
 import { APP_TAB_IDS, APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
 import {
   DEFAULT_RONDO_GREETING,
+  DEFAULT_THEME_TIP,
   DEFAULT_TIP_GAP_SECONDS,
   RONDO_GREETING_MAX,
   RONDO_MESSAGE_MAX,
@@ -22,6 +23,7 @@ import {
   validateGreeting,
   validateTipGapSeconds,
   validateSuggestion,
+  validateThemeTip,
 } from "../../utils/rondo.js";
 
 const TAB_LIST_ID = "rondo-tab-links";
@@ -117,11 +119,11 @@ const GreetingEditor = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetchRondoGreeting()
-      .then((value) => {
+    fetchRondoSettings()
+      .then(({ greeting }) => {
         if (cancelled) return;
-        setSaved(value ?? "");
-        setText(value ?? "");
+        setSaved(greeting ?? "");
+        setText(greeting ?? "");
         setLoaded(true);
       })
       .catch((e) => {
@@ -190,10 +192,10 @@ const TipGapEditor = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetchRondoTipGap()
-      .then((seconds) => {
+    fetchRondoSettings()
+      .then(({ tipGapSeconds }) => {
         if (cancelled) return;
-        const current = seconds ?? DEFAULT_TIP_GAP_SECONDS;
+        const current = tipGapSeconds ?? DEFAULT_TIP_GAP_SECONDS;
         setSaved(current);
         setValue(String(current));
         setLoaded(true);
@@ -262,6 +264,93 @@ const TipGapEditor = () => {
   );
 };
 
+/** The light/dark mode tip: not a page link, tapping it flips the theme, so it lives here and not in the table. */
+const ThemeTipEditor = () => {
+  const [saved, setSaved] = useState({ text: "", enabled: true });
+  const [text, setText] = useState("");
+  const [enabled, setEnabled] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState({ kind: "", text: "" });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchRondoSettings()
+      .then(({ themeTip, themeTipEnabled }) => {
+        if (cancelled) return;
+        setSaved({ text: themeTip ?? "", enabled: themeTipEnabled });
+        setText(themeTip ?? "");
+        setEnabled(themeTipEnabled);
+        setLoaded(true);
+      })
+      .catch((e) => {
+        if (!cancelled) setMessage({ kind: "error", text: e?.message || "Could not load the theme tip." });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const save = async (next) => {
+    const problem = validateThemeTip(next.text);
+    if (problem) return setMessage({ kind: "error", text: problem });
+    setBusy(true);
+    setMessage({ kind: "", text: "" });
+    try {
+      await saveRondoThemeTip(next);
+      const clean = { text: next.text.trim(), enabled: next.enabled };
+      setSaved(clean);
+      setText(clean.text);
+      setMessage({ kind: "info", text: "Saved." });
+    } catch (e) {
+      setMessage({ kind: "error", text: e?.message || "Could not save the theme tip." });
+    } finally {
+      setBusy(false);
+    }
+    return undefined;
+  };
+
+  const dirty = text.trim() !== saved.text || enabled !== saved.enabled;
+
+  return (
+    <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
+      <strong>🌗 Light and dark mode tip</strong>
+      <p className="player-admin-help">
+        Rondo mixes this tip in with the others. Tapping it switches between light and dark mode, so there is no page
+        to pick. <code>{"{name}"}</code> becomes the member's first name. Leave it empty and save to use the built-in
+        text.
+      </p>
+      <label className="player-admin-help">
+        <input type="checkbox" checked={enabled} disabled={!loaded} onChange={(e) => setEnabled(e.target.checked)} /> Show
+        this tip
+      </label>
+      <textarea
+        rows={2}
+        value={text}
+        maxLength={RONDO_MESSAGE_MAX}
+        placeholder={DEFAULT_THEME_TIP}
+        disabled={!loaded}
+        onChange={(e) => setText(e.target.value)}
+        aria-label="Light and dark mode tip"
+      />
+      <div className="player-admin-toolbar">
+        <button className="btn btn-primary" onClick={() => save({ text, enabled })} disabled={busy || !loaded || !dirty}>
+          {busy ? "Saving..." : "Save tip"}
+        </button>
+        <button
+          className="btn btn-secondary"
+          onClick={() => save({ text: "", enabled: true })}
+          disabled={busy || !loaded || (!saved.text && saved.enabled)}
+        >
+          Reset to built-in
+        </button>
+        <span className="player-admin-help">{text.length}/{RONDO_MESSAGE_MAX}</span>
+      </div>
+      {message.text ? <div className={message.kind === "error" ? "error-message" : "info-message"}>{message.text}</div> : null}
+    </div>
+  );
+};
+
 /**
  * Staff tool: Rondo's first hello and the tips it pops up with. Each tip is what Rondo says and the page it opens;
  * the ➕ button adds one, and nothing needs a code change.
@@ -324,6 +413,7 @@ export const RondoPanel = () => {
       <TabLinkOptions />
       <GreetingEditor />
       <TipGapEditor />
+      <ThemeTipEditor />
       <h4>Tips</h4>
       <div className="player-admin-toolbar">
         <button className="btn btn-primary" onClick={() => setAdding((open) => !open)} aria-label="Add a tip" title="Add a tip">
