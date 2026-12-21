@@ -28,7 +28,9 @@ export const ThreadView = ({ thread, userId, playerId, isStaff, onBack, onChange
   const [busy, setBusy] = useState(false);
   const canPost = Boolean(playerId) || isStaff;
   const canReply = canPost && (!meta.locked || isStaff);
-  const canDeleteThread = isStaff || (userId && meta.author_user_id === userId);
+  // An author can delete their thread only while nobody else has replied (the database checks too).
+  const canDeleteThread =
+    isStaff || (Boolean(userId) && meta.author_user_id === userId && messages.every((m) => m.author_user_id === userId));
 
   const load = useCallback(
     async (silent = false) => {
