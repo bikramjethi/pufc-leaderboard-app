@@ -6,14 +6,14 @@ const Svg = ({ children }) => (
 
 /** Round-arrow refresh button; the arrow spins while `loading`. */
 export const RefreshButton = ({ onClick, loading }) => (
-  <button type="button" className="feed__btn feed__btn--ghost" onClick={onClick} disabled={loading} aria-label="Refresh">
+  <button type="button" className="feed__btn feed__btn--ghost" onClick={onClick} disabled={loading} aria-busy={loading} aria-label="Refresh">
     <span className={loading ? "feed__spin" : undefined}>
       <Svg>
         <path d="M21 12a9 9 0 1 1-2.64-6.36" />
         <path d="M21 3v6h-6" />
       </Svg>
     </span>
-    <span className="feed__btn-label">{loading ? "Refreshing" : "Refresh"}</span>
+    <span className="feed__btn-label">Refresh</span>
   </button>
 );
 

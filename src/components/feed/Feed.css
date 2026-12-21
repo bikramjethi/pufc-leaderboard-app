@@ -306,6 +306,11 @@
   transform: none;
 }
 
+/* While refreshing the button is disabled but should still look alive (the arrow is spinning). */
+.feed__btn[aria-busy="true"]:disabled {
+  opacity: 1;
+}
+
 .feed__icon {
   display: block;
 }
