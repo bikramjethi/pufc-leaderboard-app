@@ -3,6 +3,12 @@ import { getPlayerPhotoUrl, removeMemberPhoto, uploadMemberPhoto } from "../../s
 import { getPlayerImage } from "../../utils/playerImages";
 import { resizeToJpeg } from "../../utils/image-resize.js";
 
+const Icon = ({ children }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {children}
+  </svg>
+);
+
 /**
  * Profile photo: pick an image, it is cropped square and shrunk in the browser, then stored as the
  * member's own file. Upload and remove act at once (they are not part of the Save button).
@@ -56,11 +62,24 @@ export const PhotoUpload = ({ playerId, playerName, photo, onChange }) => {
         </p>
         <input ref={inputRef} type="file" accept="image/*" hidden onChange={handleFile} />
         <div className="my-profile__photo-buttons">
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => inputRef.current?.click()}>
+          <button
+            type="button"
+            className="my-profile__btn my-profile__btn--primary"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Icon>
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </Icon>
             {busy ? "Working..." : photo ? "Change photo" : "Upload photo"}
           </button>
           {photo ? (
-            <button type="button" className="btn" disabled={busy} onClick={handleRemove}>
+            <button type="button" className="my-profile__btn my-profile__btn--ghost" disabled={busy} onClick={handleRemove}>
+              <Icon>
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+              </Icon>
               Remove photo
             </button>
           ) : null}
