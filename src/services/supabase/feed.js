@@ -21,8 +21,10 @@ const check = ({ data, error }) => {
   return data;
 };
 
+// The "!..._fkey" hints choose the author link. Without them PostgREST also sees players reachable
+// through the feed_pins / feed_reactions join tables and refuses to guess ("more than one relationship").
 const THREAD_COLUMNS =
-  "id,title,pinned,locked,hidden,created_at,last_activity_at,author_player_id,author_user_id,author:players(player_name),feed_messages(count)";
+  "id,title,pinned,locked,hidden,created_at,last_activity_at,author_player_id,author_user_id,author:players!feed_threads_author_player_id_fkey(player_name),feed_messages(count)";
 
 /** Latest threads (admin-pinned first, then by recent activity). Hidden ones only come back for staff. */
 export const fetchThreads = async (limit = 60) =>
@@ -40,7 +42,7 @@ export const fetchMessages = async (threadId, limit = 300) =>
   check(
     await client()
       .from("feed_messages")
-      .select("id,thread_id,body,hidden,created_at,edited_at,author_player_id,author_user_id,author:players(player_name),feed_reactions(emoji,player_id)")
+      .select("id,thread_id,body,hidden,created_at,edited_at,author_player_id,author_user_id,author:players!feed_messages_author_player_id_fkey(player_name),feed_reactions(emoji,player_id)")
       .eq("thread_id", threadId)
       .order("created_at", { ascending: true })
       .limit(limit)
