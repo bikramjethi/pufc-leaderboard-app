@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { recordMemberVisit } from "../services/supabase/activity.js";
 
-// The database starts a new visit after 30 minutes of quiet, so asking more often is pointless.
-const PING_AFTER_MS = 30 * 60 * 1000;
+// A light heartbeat keeps the member's "last seen" fresh while they use the app. The database starts a
+// new visit only after 30 minutes without a ping, so this never inflates the visit count.
+const HEARTBEAT_MS = 5 * 60 * 1000;
 
 /**
- * Counts a signed-in member's visits: one ping when the app opens in a visible tab, and another when
- * a tab that stayed open comes back to the front after 30 minutes. Does nothing for guests
+ * Counts a signed-in member's visits: one ping when the app opens, one every 5 minutes while the tab
+ * is visible, and one when a hidden tab comes back to the front. Does nothing for guests
  * (`isMember` false), so visitors who are not logged in are never recorded.
  */
 export const useVisitTracking = (userId, isMember) => {
@@ -14,12 +15,16 @@ export const useVisitTracking = (userId, isMember) => {
     if (!userId || !isMember) return undefined;
     let lastPing = 0;
     const ping = () => {
-      if (document.hidden || Date.now() - lastPing < PING_AFTER_MS) return;
+      if (document.hidden || Date.now() - lastPing < HEARTBEAT_MS) return;
       lastPing = Date.now();
       recordMemberVisit();
     };
     ping();
+    const timer = setInterval(ping, HEARTBEAT_MS);
     document.addEventListener("visibilitychange", ping);
-    return () => document.removeEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
   }, [userId, isMember]);
 };
