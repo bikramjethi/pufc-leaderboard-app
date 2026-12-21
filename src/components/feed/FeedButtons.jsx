@@ -28,12 +28,3 @@ export const NewThreadButton = ({ open, onClick }) => (
     <span className="feed__btn-label">{open ? "Close" : "New thread"}</span>
   </button>
 );
-
-export const BackButton = ({ onClick, children }) => (
-  <button type="button" className="feed__btn feed__btn--ghost" onClick={onClick}>
-    <Svg>
-      <path d="M19 12H5M12 19l-7-7 7-7" />
-    </Svg>
-    <span className="feed__btn-label">{children}</span>
-  </button>
-);

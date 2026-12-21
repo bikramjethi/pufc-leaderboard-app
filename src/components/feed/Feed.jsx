@@ -1,83 +1,63 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
-import { fetchMyPins, fetchThreads, pinThread, unpinThread } from "../../services/supabase/feed";
-import { authorName, formatWhen, hasNewActivity, partitionThreads } from "../../utils/feed.js";
+import { fetchMessagesForThreads, fetchMyPins, fetchThreads, pinThread, unpinThread } from "../../services/supabase/feed";
+import { groupMessagesByThread, hasNewActivity, partitionThreads } from "../../utils/feed.js";
+import { loadCollapsed, saveCollapsed, toggleCollapsed } from "../../utils/feed-collapsed.js";
 import { loadSeen, markSeen } from "../../utils/feed-seen.js";
-import { FeedAvatar } from "./FeedAvatar.jsx";
 import { NewThreadButton, RefreshButton } from "./FeedButtons.jsx";
 import { NewThreadForm } from "./NewThreadForm.jsx";
-import { ThreadView } from "./ThreadView.jsx";
+import { ThreadCard } from "./ThreadCard.jsx";
 import "./Feed.css";
 
 const REFRESH_MS = 45000;
-
-const ThreadRow = ({ thread, isNew, pinnedByMe, canPin, onOpen, onTogglePin }) => (
-  <li className={`feed__row${isNew ? " feed__row--new" : ""}${thread.hidden ? " feed__row--hidden" : ""}`}>
-    <button className="feed__row-main" onClick={() => onOpen(thread)}>
-      <FeedAvatar row={thread} size={40} />
-      <span className="feed__row-text">
-        <span className="feed__row-title">
-          {thread.pinned ? "📌 " : ""}
-          {thread.locked ? "🔒 " : ""}
-          {thread.title}
-          {isNew ? <span className="feed__new">NEW</span> : null}
-          {thread.hidden ? <span className="feed__tag">hidden</span> : null}
-        </span>
-        <span className="feed__muted">
-          Started by <strong>{authorName(thread)}</strong> · {thread.messageCount} message
-          {thread.messageCount === 1 ? "" : "s"} · active {formatWhen(thread.last_activity_at)}
-        </span>
-      </span>
-    </button>
-    {canPin ? (
-      <button
-        className={`feed__pin${pinnedByMe ? " feed__pin--on" : ""}`}
-        onClick={() => onTogglePin(thread)}
-        aria-pressed={pinnedByMe}
-        title={pinnedByMe ? "Unpin (only you see your pins)" : "Pin for me (only you see your pins)"}
-        aria-label={pinnedByMe ? "Unpin this thread" : "Pin this thread for me"}
-      >
-        {pinnedByMe ? "📍" : "📌"}
-      </button>
-    ) : null}
-  </li>
-);
+const NO_MESSAGES = [];
 
 /**
- * The Feed tab: text-only threads. Everyone can read; signed-in members start threads, reply and
- * react; admins and editors also pin announcements and moderate. Props: userId (the login, or
+ * The Feed tab: text-only threads, every one shown expanded (messages and reply box inline) unless
+ * the visitor collapsed it on this device. Everyone can read; signed-in members start threads, reply
+ * and react; admins and editors also pin announcements and moderate. Props: userId (the login, or
  * null), isStaff.
  */
 export const Feed = ({ userId = null, isStaff = false }) => {
   const [playerId, setPlayerId] = useState(null);
   const [threads, setThreads] = useState([]);
+  const [messages, setMessages] = useState(() => new Map());
   const [pins, setPins] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState(null); // the thread being read
   const [composing, setComposing] = useState(false);
-  const [seen, setSeen] = useState(() => loadSeen());
+  const [collapsed, setCollapsed] = useState(() => loadCollapsed());
+  // NEW badges compare against what was seen when the page opened (or at the last own action), while
+  // seenRef records everything shown since, so a reload does not bring the badges back.
+  const [badgeSeen, setBadgeSeen] = useState(() => loadSeen());
+  const seenRef = useRef(badgeSeen);
+  const latestLoad = useRef(0);
   const canPost = Boolean(playerId) || isStaff;
 
   const load = useCallback(async (silent = false) => {
+    const ticket = ++latestLoad.current;
     if (!silent) setLoading(true);
     try {
-      setThreads(await fetchThreads());
+      const rows = await fetchThreads();
+      const grouped = groupMessagesByThread(await fetchMessagesForThreads(rows.map((row) => row.id)));
+      if (ticket !== latestLoad.current) return; // a newer load is already on its way
+      setThreads(rows);
+      setMessages(grouped);
       if (!silent) setError("");
     } catch (e) {
       if (!silent) setError(e?.message || "Could not load the feed.");
     } finally {
-      setLoading(false);
+      if (ticket === latestLoad.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     load();
     const timer = setInterval(() => {
-      if (!document.hidden && !open) load(true);
+      if (!document.hidden) load(true);
     }, REFRESH_MS);
     return () => clearInterval(timer);
-  }, [load, open]);
+  }, [load]);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,17 +77,26 @@ export const Feed = ({ userId = null, isStaff = false }) => {
     };
   }, [userId]);
 
+  // A thread counts as seen once its expanded card has been shown.
+  useEffect(() => {
+    threads.forEach((thread) => {
+      if (!collapsed.has(thread.id)) seenRef.current = markSeen(seenRef.current, thread.id, thread.last_activity_at);
+    });
+  }, [threads, collapsed]);
+
   const { mine, announcements, rest } = useMemo(() => partitionThreads(threads, pins), [threads, pins]);
 
-  const openThread = (thread) => {
-    setSeen((state) => markSeen(state, thread.id, thread.last_activity_at));
-    setOpen(thread);
-  };
+  const toggleCard = (id) =>
+    setCollapsed((current) => {
+      const next = toggleCollapsed(current, id);
+      saveCollapsed(next);
+      return next;
+    });
 
-  const closeThread = (latestSeen) => {
-    if (open && latestSeen) setSeen((state) => markSeen(state, open.id, latestSeen));
-    setOpen(null);
-    load();
+  /** After the visitor's own change: reload and clear the NEW badges of what they have been looking at. */
+  const reloadAfterAction = async () => {
+    await load(true);
+    setBadgeSeen(seenRef.current);
   };
 
   const togglePin = async (thread) => {
@@ -127,22 +116,6 @@ export const Feed = ({ userId = null, isStaff = false }) => {
     }
   };
 
-  if (open) {
-    return (
-      <div className="feed">
-        <ThreadView
-          thread={open}
-          userId={userId}
-          playerId={playerId}
-          isStaff={isStaff}
-          onBack={closeThread}
-          onChanged={(patch) => setOpen((prev) => ({ ...prev, ...patch }))}
-          onDeleted={() => closeThread(null)}
-        />
-      </div>
-    );
-  }
-
   const renderSection = (title, rows, hint) =>
     rows.length === 0 ? null : (
       <section className="feed__section" key={title}>
@@ -150,14 +123,20 @@ export const Feed = ({ userId = null, isStaff = false }) => {
         {hint ? <p className="feed__muted">{hint}</p> : null}
         <ul className="feed__list">
           {rows.map((thread) => (
-            <ThreadRow
+            <ThreadCard
               key={thread.id}
               thread={thread}
-              isNew={hasNewActivity(thread, seen.seen, seen.firstVisit)}
+              messages={messages.get(thread.id) ?? NO_MESSAGES}
+              userId={userId}
+              playerId={playerId}
+              isStaff={isStaff}
+              isNew={hasNewActivity(thread, badgeSeen.seen, badgeSeen.firstVisit)}
+              collapsed={collapsed.has(thread.id)}
+              onToggleCollapsed={() => toggleCard(thread.id)}
               pinnedByMe={pins.has(thread.id)}
               canPin={Boolean(playerId)}
-              onOpen={openThread}
               onTogglePin={togglePin}
+              onReload={reloadAfterAction}
             />
           ))}
         </ul>

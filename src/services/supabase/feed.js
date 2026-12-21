@@ -37,16 +37,25 @@ export const fetchThreads = async (limit = 60) =>
       .limit(limit)
   ).map(({ feed_messages: counts, ...thread }) => ({ ...thread, messageCount: counts?.[0]?.count ?? 0 }));
 
-/** One thread's messages, oldest first, with who reacted how. */
-export const fetchMessages = async (threadId, limit = 300) =>
-  check(
-    await client()
-      .from("feed_messages")
-      .select("id,thread_id,body,hidden,created_at,edited_at,author_player_id,author_user_id,author:players!feed_messages_author_player_id_fkey(player_name,member_profiles(photo_path,photo_updated_at)),feed_reactions(emoji,player_id)")
-      .eq("thread_id", threadId)
-      .order("created_at", { ascending: true })
-      .limit(limit)
-  );
+const MESSAGE_COLUMNS =
+  "id,thread_id,body,hidden,created_at,edited_at,author_player_id,author_user_id,author:players!feed_messages_author_player_id_fkey(player_name,member_profiles(photo_path,photo_updated_at)),feed_reactions(emoji,player_id)";
+
+/**
+ * The messages of many threads in one request, oldest first, with who reacted how. One request for
+ * the whole list lets every thread show expanded without a request per thread. If more than `limit`
+ * exist, the newest `limit` are kept. Returns [] for an empty list of ids.
+ */
+export const fetchMessagesForThreads = async (threadIds, limit = 1500) =>
+  threadIds.length === 0
+    ? []
+    : check(
+        await client()
+          .from("feed_messages")
+          .select(MESSAGE_COLUMNS)
+          .in("thread_id", threadIds)
+          .order("created_at", { ascending: false })
+          .limit(limit)
+      ).reverse();
 
 /** Creates the thread and its opening message together. Returns the new thread id. */
 export const startThread = async ({ title, body }) =>

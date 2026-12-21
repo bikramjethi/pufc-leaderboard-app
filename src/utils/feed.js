@@ -49,6 +49,28 @@ export const partitionThreads = (threads, myPinnedIds = new Set()) => {
   return { mine, announcements, rest };
 };
 
+/** Message rows (oldest first, any threads mixed) as a Map from thread id to that thread's messages. */
+export const groupMessagesByThread = (rows) => {
+  const byThread = new Map();
+  (rows ?? []).forEach((row) => {
+    if (!byThread.has(row.thread_id)) byThread.set(row.thread_id, []);
+    byThread.get(row.thread_id).push(row);
+  });
+  return byThread;
+};
+
+/**
+ * What an expanded thread shows: the opening message always, then the latest replies, so a long
+ * thread does not push everything else off the page. `earlier` is how many in between are folded
+ * away behind a "show earlier" button.
+ */
+export const visibleMessages = (messages, showAll = false, maxShown = 10) => {
+  const list = messages ?? [];
+  if (showAll || list.length <= maxShown) return { shown: list, earlier: 0 };
+  const tail = list.slice(list.length - (maxShown - 1));
+  return { shown: [list[0], ...tail], earlier: list.length - maxShown };
+};
+
 /** "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", then a short date. */
 export const formatWhen = (timestamp, now = Date.now()) => {
   const then = new Date(timestamp).getTime();
