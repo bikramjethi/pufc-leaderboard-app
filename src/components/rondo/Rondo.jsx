@@ -340,7 +340,7 @@ export const Rondo = ({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onDoubleClick={pinned ? letRoam : undefined}
-        title={pinned ? "Drag me anywhere. Double-click to let me roam again." : "Drag me anywhere!"}
+        title={pinned ? `Drag me anywhere. Double-click: ${labels.roam}` : "Drag me anywhere!"}
         aria-label="Rondo, your PUFC buddy. Activate for a suggestion, or drag to move."
       >
         <RondoFace />
