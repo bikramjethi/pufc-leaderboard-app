@@ -496,6 +496,10 @@ begin
     raise exception 'Only moderators can hide a message.' using errcode = '42501';
   end if;
   if new.body is distinct from old.body then
+    -- Staff can hide or delete a message but never put words in someone else's mouth.
+    if old.author_user_id is distinct from auth.uid() then
+      raise exception 'Only the author can edit a message.' using errcode = '42501';
+    end if;
     new.edited_at := now();
   end if;
   return new;
@@ -530,6 +534,25 @@ drop trigger if exists feed_pins_before_insert on public.feed_pins;
 create trigger feed_pins_before_insert
   before insert on public.feed_pins
   for each row execute function public.feed_pins_before_insert();
+
+-- True when somebody other than the caller has a message in the thread (hidden ones included, which
+-- is why this runs as the owner). A member may delete their own thread only while it is just theirs,
+-- because deleting a thread also deletes every reply in it.
+create or replace function public.feed_thread_has_other_authors(p_thread_id bigint)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.feed_messages
+    where thread_id = p_thread_id and author_user_id is distinct from auth.uid()
+  );
+$$;
+
+revoke all on function public.feed_thread_has_other_authors(bigint) from public;
+grant execute on function public.feed_thread_has_other_authors(bigint) to authenticated;
 
 -- Start a thread and its opening message in one step, so a failed message never leaves an empty
 -- thread behind. Runs as the caller, so the policies and limits above all apply.
@@ -577,7 +600,10 @@ drop policy if exists "authors and staff delete feed threads" on public.feed_thr
 create policy "authors and staff delete feed threads"
   on public.feed_threads for delete
   to authenticated
-  using (author_user_id = auth.uid() or public.is_feed_staff());
+  using (
+    public.is_feed_staff()
+    or (author_user_id = auth.uid() and not public.feed_thread_has_other_authors(id))
+  );
 
 drop policy if exists "read visible feed messages" on public.feed_messages;
 create policy "read visible feed messages"
