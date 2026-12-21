@@ -72,8 +72,8 @@ async function main() {
 
   // Get year from command line argument
   const year = process.argv[2];
-  if (!year) {
-    console.error('❌ Please provide a year as an argument');
+  if (!/^\d{4}$/.test(year ?? '')) {
+    console.error('❌ Please provide a four-digit year as an argument');
     console.log('   Usage: node scripts/update-match.js 2026');
     rl.close();
     process.exit(1);
@@ -325,9 +325,10 @@ async function main() {
   const runSync = await getYesNo('\n🔄 Run sync-stats to update leaderboards? (y/n): ');
   if (runSync) {
     console.log('\n📊 Running sync-stats...\n');
-    const { execSync } = await import('child_process');
+    const { execFileSync } = await import('child_process');
     try {
-      execSync(`node ${path.join(__dirname, 'sync-stats.js')} ${year}`, { stdio: 'inherit' });
+      // No shell: the year is passed as a plain argument, never as part of a command line.
+      execFileSync(process.execPath, [path.join(__dirname, 'sync-stats.js'), year], { stdio: 'inherit' });
     } catch (error) {
       console.error('❌ Error running sync-stats:', error.message);
     }
