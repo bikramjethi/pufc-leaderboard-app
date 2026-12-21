@@ -278,6 +278,11 @@ export const config = {
     enabled: true,                     // Show/hide the Player Cards tab
   },
 
+  // Feed tab: text-only threads where members chat. Moderation happens inside the tab.
+  FEED: {
+    enabled: true,                     // Show/hide the Feed tab
+  },
+
   // Rondo, the football buddy that roams the screen and suggests pages to visit. The tips
   // themselves are managed in Admins Corner (Rondo tab).
   RONDO: {

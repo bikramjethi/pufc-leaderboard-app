@@ -22,6 +22,7 @@ import {
   MyProfile,
   Rondo,
   PlayerCards,
+  Feed,
 } from "./navigation/lazy-tabs.js";
 import "./App.css";
 import "./components/fun-stats/FunStats.css";
@@ -216,6 +217,7 @@ function App() {
       "inactive-players": "Inactive Players",
       "onloan-roster": "On Loan Players",
       "player-cards": "Player Cards",
+      feed: "Threads from the squad",
       "my-profile": "My Profile",
       "admins-corner": "Admin tools",
       "create-lineup": "Create Lineup",
@@ -595,6 +597,8 @@ function App() {
               extraNames={HALL_OF_FAME_NAMES}
               onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
             />
+          ) : activeTab === "feed" ? (
+            <Feed userId={authSession?.user?.id ?? null} isStaff={showAdminTools} />
           ) : activeTab === "my-profile" ? (
             authSession ? <MyProfile userId={authSession.user.id} players={players} seasonDataMap={seasonDataMap} /> : null
           ) : activeTab === "admins-corner" ? (

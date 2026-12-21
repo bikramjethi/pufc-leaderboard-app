@@ -2,6 +2,7 @@
 export const APP_TAB_IDS = [
   "leaderboard",
   "player-cards",
+  "feed",
   "my-profile",
   "insights",
   "scoring-trends",
@@ -29,6 +30,7 @@ export const APP_TAB_IDS = [
 export const APP_TAB_LABELS = {
   leaderboard: "Leaderboard",
   "player-cards": "Player Cards",
+  feed: "Feed",
   "my-profile": "My Profile",
   insights: "Insights",
   "scoring-trends": "Trends",
