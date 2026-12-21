@@ -797,4 +797,39 @@ create table if not exists public.feed_pins (
   primary key (player_id, thread_id)
 );
 
+-- FIFA-style cards, rated by teammates. One row per rater and rated player: re-rating overwrites it.
+-- Votes are private (see rls.sql): members only ever see their own, the cards use averages.
+-- Rows are written through rate_player() so the rater is always the signed-in member.
+create table if not exists public.player_rating_votes (
+  rater_player_id bigint not null references public.players(id) on delete cascade,
+  player_id bigint not null references public.players(id) on delete cascade,
+  position text not null
+    check (position in ('GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'SS', 'ST')),
+  -- Outfield: pace, shooting, passing, dribbling, defending, physical.
+  -- Goalkeepers reuse the same six columns in this order: diving, handling, kicking, reflexes,
+  -- speed, positioning (labels and weights live in src/utils/fifa-cards.js).
+  pac smallint not null check (pac between 1 and 99),
+  sho smallint not null check (sho between 1 and 99),
+  pas smallint not null check (pas between 1 and 99),
+  dri smallint not null check (dri between 1 and 99),
+  def smallint not null check (def between 1 and 99),
+  phy smallint not null check (phy between 1 and 99),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (rater_player_id, player_id),
+  check (rater_player_id <> player_id)
+);
+
+create index if not exists player_rating_votes_player_idx
+  on public.player_rating_votes (player_id);
+
+-- Staff can pin a card's position when the teammates' vote is tied or clearly off.
+create table if not exists public.player_card_overrides (
+  player_id bigint primary key references public.players(id) on delete cascade,
+  position text not null
+    check (position in ('GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'SS', 'ST')),
+  updated_by uuid default auth.uid(),
+  updated_at timestamptz not null default now()
+);
+
 notify pgrst, 'reload schema';

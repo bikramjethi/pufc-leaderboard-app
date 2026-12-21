@@ -675,4 +675,219 @@ revoke execute on function public.feed_start_thread(text, text) from anon;
 revoke execute on function public.current_player_id() from anon;
 revoke execute on function public.feed_thread_has_other_authors(bigint) from anon;
 
+-- ---------------------------------------------------------------------------------------------
+-- FIFA-style cards (teammate ratings)
+--
+-- Who may do what:
+--   * a member (active login with a player) rates teammates through rate_player(); a rating can be
+--     changed or removed later, and nobody can rate themselves;
+--   * votes are private: a member can read only their own, and not even staff can read the rest.
+--     The card numbers come from get_fifa_cards(), which returns averages only;
+--   * a card shows only once 3 or more teammates have rated the player (hard-coded below and in
+--     src/utils/fifa-cards.js: keep both in step);
+--   * staff (admin/editor) can set a card's position (player_card_overrides) and can clear all the
+--     votes of one rater through staff_clear_rating_votes() if someone is clearly gaming it.
+-- Nothing writes to the votes table directly: the insert and update privileges are revoked, so
+-- every change goes through rate_player() and the rater is always the caller.
+-- ---------------------------------------------------------------------------------------------
+
+alter table public.player_rating_votes enable row level security;
+alter table public.player_card_overrides enable row level security;
+
+drop policy if exists "members read own rating votes" on public.player_rating_votes;
+create policy "members read own rating votes"
+  on public.player_rating_votes for select
+  to authenticated
+  using (rater_player_id = public.current_player_id());
+
+drop policy if exists "members remove own rating votes" on public.player_rating_votes;
+create policy "members remove own rating votes"
+  on public.player_rating_votes for delete
+  to authenticated
+  using (rater_player_id = public.current_player_id());
+
+drop policy if exists "staff manage card positions" on public.player_card_overrides;
+create policy "staff manage card positions"
+  on public.player_card_overrides for all
+  to authenticated
+  using (public.is_feed_staff())
+  with check (public.is_feed_staff());
+
+revoke all on public.player_rating_votes from anon;
+revoke all on public.player_card_overrides from anon;
+revoke insert, update, truncate, references, trigger on public.player_rating_votes from authenticated;
+
+-- Add or change the caller's rating of one teammate. Returns nothing; raises a readable error when
+-- refused. The caller is the rater (current_player_id), so the browser never sends a rater.
+create or replace function public.rate_player(
+  p_player_id bigint,
+  p_position text,
+  p_pac int,
+  p_sho int,
+  p_pas int,
+  p_dri int,
+  p_def int,
+  p_phy int
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me bigint := public.current_player_id();
+begin
+  if me is null then
+    raise exception 'Sign in as a member to rate teammates.' using errcode = '42501';
+  end if;
+  if p_player_id is null or not exists (select 1 from public.players where id = p_player_id) then
+    raise exception 'That player does not exist.' using errcode = 'P0001';
+  end if;
+  if p_player_id = me then
+    raise exception 'You cannot rate yourself.' using errcode = 'P0001';
+  end if;
+  if p_position is null or p_position not in ('GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'SS', 'ST') then
+    raise exception 'Pick a position first.' using errcode = 'P0001';
+  end if;
+  if least(p_pac, p_sho, p_pas, p_dri, p_def, p_phy) < 1
+     or greatest(p_pac, p_sho, p_pas, p_dri, p_def, p_phy) > 99
+     or p_pac is null or p_sho is null or p_pas is null or p_dri is null or p_def is null or p_phy is null then
+    raise exception 'Every rating must be a whole number from 1 to 99.' using errcode = 'P0001';
+  end if;
+
+  insert into public.player_rating_votes as v
+    (rater_player_id, player_id, position, pac, sho, pas, dri, def, phy)
+  values
+    (me, p_player_id, p_position, p_pac, p_sho, p_pas, p_dri, p_def, p_phy)
+  on conflict (rater_player_id, player_id) do update
+    set position = excluded.position,
+        pac = excluded.pac, sho = excluded.sho, pas = excluded.pas,
+        dri = excluded.dri, def = excluded.def, phy = excluded.phy,
+        updated_at = now();
+end;
+$$;
+
+revoke all on function public.rate_player(bigint, text, int, int, int, int, int, int) from public;
+revoke execute on function public.rate_player(bigint, text, int, int, int, int, int, int) from anon;
+grant execute on function public.rate_player(bigint, text, int, int, int, int, int, int) to authenticated;
+
+-- Staff moderation: delete every vote cast by one rater (optionally only about one player).
+-- Returns how many votes were removed. Staff never get to read the votes themselves.
+create or replace function public.staff_clear_rating_votes(p_rater_player_id bigint, p_player_id bigint default null)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  removed int;
+begin
+  if not public.is_feed_staff() then
+    raise exception 'Only admins and editors can do that.' using errcode = '42501';
+  end if;
+  delete from public.player_rating_votes
+  where rater_player_id = p_rater_player_id
+    and (p_player_id is null or player_id = p_player_id);
+  get diagnostics removed = row_count;
+  return removed;
+end;
+$$;
+
+revoke all on function public.staff_clear_rating_votes(bigint, bigint) from public;
+revoke execute on function public.staff_clear_rating_votes(bigint, bigint) from anon;
+grant execute on function public.staff_clear_rating_votes(bigint, bigint) to authenticated;
+
+-- The cards everyone can see: one row per player with 3 or more teammate votes.
+--   * goalkeeper votes and outfield votes are never mixed (the six stats mean different things):
+--     the side with more votes wins, a tie goes to outfield, and a staff position override picks
+--     its own side;
+--   * stats are the plain average of that side's votes, rounded to a whole number;
+--   * position is the most-voted one on that side (ties go to the earlier one in the list), or the
+--     staff override;
+--   * raters is how many votes were counted, and a player needs at least 3 of them.
+-- Runs as the owner so it can average votes the caller may not read; it returns no single vote.
+create or replace function public.get_fifa_cards()
+returns table (
+  player_id bigint,
+  player_name text,
+  position text,
+  pac int,
+  sho int,
+  pas int,
+  dri int,
+  def int,
+  phy int,
+  raters int,
+  photo_path text,
+  photo_updated_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with votes as (
+    select v.*, (v.position = 'GK') as is_gk from public.player_rating_votes v
+  ),
+  sides as (
+    select votes.player_id, votes.is_gk, count(*) as n from votes group by votes.player_id, votes.is_gk
+  ),
+  winner as (
+    select distinct on (sides.player_id) sides.player_id, sides.is_gk
+    from sides
+    order by sides.player_id, sides.n desc, sides.is_gk asc
+  ),
+  chosen as (
+    select w.player_id, coalesce(o.position = 'GK', w.is_gk) as is_gk, o.position as override_position
+    from winner w
+    left join public.player_card_overrides o on o.player_id = w.player_id
+  ),
+  counted as (
+    select
+      v.player_id,
+      count(*)::int as raters,
+      round(avg(v.pac))::int as pac,
+      round(avg(v.sho))::int as sho,
+      round(avg(v.pas))::int as pas,
+      round(avg(v.dri))::int as dri,
+      round(avg(v.def))::int as def,
+      round(avg(v.phy))::int as phy
+    from votes v
+    join chosen c on c.player_id = v.player_id and c.is_gk = v.is_gk
+    group by v.player_id
+  ),
+  position_counts as (
+    select v.player_id, v.position, count(*) as n
+    from votes v
+    join chosen c on c.player_id = v.player_id and c.is_gk = v.is_gk
+    group by v.player_id, v.position
+  ),
+  top_position as (
+    select distinct on (pc.player_id) pc.player_id, pc.position
+    from position_counts pc
+    order by
+      pc.player_id,
+      pc.n desc,
+      array_position(array['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'SS', 'ST'], pc.position)
+  )
+  select
+    p.id,
+    p.player_name,
+    coalesce(c.override_position, t.position),
+    k.pac, k.sho, k.pas, k.dri, k.def, k.phy,
+    k.raters,
+    mp.photo_path,
+    mp.photo_updated_at
+  from counted k
+  join chosen c on c.player_id = k.player_id
+  join top_position t on t.player_id = k.player_id
+  join public.players p on p.id = k.player_id
+  left join public.member_profiles mp on mp.player_id = p.id
+  where k.raters >= 3
+  order by p.player_name;
+$$;
+
+revoke all on function public.get_fifa_cards() from public;
+grant execute on function public.get_fifa_cards() to anon, authenticated;
+
 notify pgrst, 'reload schema';
