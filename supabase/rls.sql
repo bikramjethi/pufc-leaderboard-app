@@ -671,7 +671,6 @@ create policy "members manage own feed pins"
 revoke insert, update, delete, truncate, references, trigger
   on public.feed_threads, public.feed_messages, public.feed_reactions from anon;
 revoke all on public.feed_pins from anon;
-revoke all on sequence public.feed_threads_id_seq, public.feed_messages_id_seq from anon;
 revoke execute on function public.feed_start_thread(text, text) from anon;
 revoke execute on function public.current_player_id() from anon;
 revoke execute on function public.feed_thread_has_other_authors(bigint) from anon;
