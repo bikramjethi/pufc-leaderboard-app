@@ -1,3 +1,5 @@
+import { photoFromRow } from "./member-profile.js";
+
 /** Rules and small helpers for the Feed (text-only threads). The database enforces the same limits. */
 
 export const FEED_TITLE_MAX = 80;
@@ -75,3 +77,26 @@ export const hasNewActivity = (thread, seen = {}, firstVisit = null) => {
 
 /** The name to show for an author: the player's name, or a label for staff without a player. */
 export const authorName = (row) => row?.author?.player_name || "PUFC admin";
+
+/**
+ * { path, version } of the author's profile photo, or null. The nested profile can come back as an
+ * object or as a one-item list depending on how the relationship is read, so both are handled.
+ */
+export const authorPhoto = (row) => {
+  const nested = row?.author?.member_profiles;
+  return photoFromRow(Array.isArray(nested) ? nested[0] : nested);
+};
+
+/** Up to two capital letters for an avatar without a photo: "Jethi Kumar" -> "JK", "Amy" -> "A". */
+export const initials = (name) =>
+  String(name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join("") || "?";
+
+/** A stable hue (0-359) for a name, so each person keeps the same avatar colour. */
+export const avatarHue = (name) =>
+  [...String(name ?? "")].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 360, 7);

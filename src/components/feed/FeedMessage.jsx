@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FeedAvatar } from "./FeedAvatar.jsx";
 import { FEED_BODY_MAX, FEED_REACTIONS, authorName, formatWhen, groupReactions, validateMessage } from "../../utils/feed.js";
 
 /**
@@ -23,6 +24,8 @@ export const FeedMessage = ({ message, mine, isStaff, playerId, onReact, onEdit,
 
   return (
     <li className={`feed__message${message.hidden ? " feed__message--hidden" : ""}${mine ? " feed__message--mine" : ""}`}>
+      <FeedAvatar row={message} size={36} />
+      <div className="feed__message-main">
       <div className="feed__message-head">
         <strong>{authorName(message)}</strong>
         <span className="feed__muted">
@@ -89,6 +92,7 @@ export const FeedMessage = ({ message, mine, isStaff, playerId, onReact, onEdit,
         {isStaff ? (
           <button className="feed__link" onClick={onToggleHidden}>{message.hidden ? "Show" : "Hide"}</button>
         ) : null}
+      </div>
       </div>
     </li>
   );

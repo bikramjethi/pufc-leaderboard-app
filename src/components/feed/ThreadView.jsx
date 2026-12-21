@@ -10,6 +10,7 @@ import {
   toggleReaction,
 } from "../../services/supabase/feed";
 import { FEED_BODY_MAX, authorName, formatWhen, validateMessage } from "../../utils/feed.js";
+import { FeedAvatar } from "./FeedAvatar.jsx";
 import { FeedMessage } from "./FeedMessage.jsx";
 
 const REFRESH_MS = 30000;
@@ -108,10 +109,13 @@ export const ThreadView = ({ thread, userId, playerId, isStaff, onBack, onChange
         {meta.locked ? "🔒 " : ""}
         {meta.title}
       </h3>
-      <p className="feed__muted">
-        Started by {authorName(meta)} · {formatWhen(meta.created_at)}
-        {meta.hidden ? " · hidden from members" : ""}
-      </p>
+      <div className="feed__started">
+        <FeedAvatar row={meta} size={32} />
+        <span className="feed__muted">
+          Started by <strong>{authorName(meta)}</strong> · {formatWhen(meta.created_at)}
+          {meta.hidden ? " · hidden from members" : ""}
+        </span>
+      </div>
 
       {isStaff || canDeleteThread ? (
         <div className="feed__mod">

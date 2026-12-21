@@ -3,6 +3,7 @@ import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchMyPins, fetchThreads, pinThread, unpinThread } from "../../services/supabase/feed";
 import { authorName, formatWhen, hasNewActivity, partitionThreads } from "../../utils/feed.js";
 import { loadSeen, markSeen } from "../../utils/feed-seen.js";
+import { FeedAvatar } from "./FeedAvatar.jsx";
 import { NewThreadForm } from "./NewThreadForm.jsx";
 import { ThreadView } from "./ThreadView.jsx";
 import "./Feed.css";
@@ -12,16 +13,19 @@ const REFRESH_MS = 45000;
 const ThreadRow = ({ thread, isNew, pinnedByMe, canPin, onOpen, onTogglePin }) => (
   <li className={`feed__row${isNew ? " feed__row--new" : ""}${thread.hidden ? " feed__row--hidden" : ""}`}>
     <button className="feed__row-main" onClick={() => onOpen(thread)}>
-      <span className="feed__row-title">
-        {thread.pinned ? "📌 " : ""}
-        {thread.locked ? "🔒 " : ""}
-        {thread.title}
-        {isNew ? <span className="feed__new">NEW</span> : null}
-        {thread.hidden ? <span className="feed__tag">hidden</span> : null}
-      </span>
-      <span className="feed__muted">
-        {authorName(thread)} · {thread.messageCount} message{thread.messageCount === 1 ? "" : "s"} · active{" "}
-        {formatWhen(thread.last_activity_at)}
+      <FeedAvatar row={thread} size={40} />
+      <span className="feed__row-text">
+        <span className="feed__row-title">
+          {thread.pinned ? "📌 " : ""}
+          {thread.locked ? "🔒 " : ""}
+          {thread.title}
+          {isNew ? <span className="feed__new">NEW</span> : null}
+          {thread.hidden ? <span className="feed__tag">hidden</span> : null}
+        </span>
+        <span className="feed__muted">
+          Started by <strong>{authorName(thread)}</strong> · {thread.messageCount} message
+          {thread.messageCount === 1 ? "" : "s"} · active {formatWhen(thread.last_activity_at)}
+        </span>
       </span>
     </button>
     {canPin ? (
