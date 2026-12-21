@@ -2,16 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { config } from "../../leaderboard-config.js";
 import { useRondoContent } from "../../hooks/useRondoContent.js";
 import {
-  RONDO_TIMING,
   buildGreeting,
   clampSpot,
   fillName,
-  nextGapMs,
   parseSavedRatio,
   parseTabLink,
   pickSuggestion,
   ratioToSpot,
   spotToRatio,
+  timingMs,
 } from "../../utils/rondo.js";
 import "./Rondo.css";
 
@@ -134,7 +133,7 @@ export const Rondo = ({
   onToggleTheme,
   paused = false,
 }) => {
-  const { suggestions, greeting, tipGapSeconds } = useRondoContent();
+  const { ready, suggestions, greeting, labels, firstDelaySeconds, tipGapSeconds, bubbleSeconds } = useRondoContent();
   const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
   // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
@@ -150,7 +149,7 @@ export const Rondo = ({
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { suggestions, greeting, tipGapSeconds, memberName, activeTab, isTabAvailable, onToggleTheme };
+    latest.current = { suggestions, greeting, memberName, activeTab, isTabAvailable, onToggleTheme };
   });
 
   const showNext = useCallback(() => {
@@ -180,22 +179,23 @@ export const Rondo = ({
   // that cannot be shown (page in the background, no usable tip) simply waits for the next gap.
   const [ticks, setTicks] = useState(0);
   useEffect(() => {
-    if (hidden || paused || bubble || config.RONDO?.enabled === false) return undefined;
+    // Wait for the saved timing, so a changed first delay or gap applies from the very first bubble.
+    if (!ready || hidden || paused || bubble || config.RONDO?.enabled === false) return undefined;
     const greeted = readFlag(window.sessionStorage, GREETED_KEY);
-    const delay = greeted ? nextGapMs(latest.current.tipGapSeconds) : RONDO_TIMING.firstDelay;
+    const delay = timingMs(greeted ? "tipGapSeconds" : "firstDelaySeconds", greeted ? tipGapSeconds : firstDelaySeconds);
     const timer = setTimeout(() => {
       if (!document.hidden) showNext();
       setTicks((n) => n + 1);
     }, delay);
     return () => clearTimeout(timer);
-  }, [hidden, paused, bubble, ticks, showNext]);
+  }, [ready, hidden, paused, bubble, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
 
   // A bubble fades by itself after a while.
   useEffect(() => {
     if (!bubble) return undefined;
-    const timer = setTimeout(() => setBubble(null), RONDO_TIMING.bubbleLife);
+    const timer = setTimeout(() => setBubble(null), timingMs("bubbleSeconds", bubbleSeconds));
     return () => clearTimeout(timer);
-  }, [bubble]);
+  }, [bubble, bubbleSeconds]);
 
   // Wander to a new spot every so often while idle.
   useEffect(() => {
@@ -290,7 +290,7 @@ export const Rondo = ({
   if (hidden) {
     return (
       <button type="button" className="rondo-bring-back" onClick={show} aria-label="Bring back Rondo, your PUFC buddy">
-        ⚽ Rondo
+        {labels.bringBack}
       </button>
     );
   }
@@ -318,11 +318,11 @@ export const Rondo = ({
           <div className="rondo__links">
             {pinned ? (
               <button type="button" className="rondo__hide" onClick={letRoam}>
-                Let me roam again
+                {labels.roam}
               </button>
             ) : null}
             <button type="button" className="rondo__hide" onClick={hide}>
-              Hide Rondo
+              {labels.hide}
             </button>
           </div>
         </div>

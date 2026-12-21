@@ -14,15 +14,54 @@ export const DEFAULT_THEME_TIP =
   "Psst {name}, did you know there is a light mode and a dark mode? Tap here and I will flip it for you! 🌗";
 export const THEME_TIP_ID = "theme";
 
-/** Seconds between tips, counted from when a bubble closes. Staff can change it in Admins Corner. */
-export const DEFAULT_TIP_GAP_SECONDS = 35;
-export const TIP_GAP_SECONDS_MIN = 10;
-export const TIP_GAP_SECONDS_MAX = 600;
+/**
+ * The timing staff can change, in whole seconds, with the allowed range and the built-in value.
+ * tipGapSeconds counts from when a bubble closes; firstDelaySeconds is the wait before the first hello.
+ */
+export const RONDO_TIMING_SETTINGS = {
+  firstDelaySeconds: { label: "Wait before the first hello", min: 0, max: 120, fallback: 8 },
+  tipGapSeconds: { label: "Time between tips", min: 10, max: 600, fallback: 35 },
+  bubbleSeconds: { label: "How long a bubble stays on screen", min: 5, max: 60, fallback: 14 },
+};
 
-/** Milliseconds: the first hello and how long a bubble stays. */
-export const RONDO_TIMING = {
-  firstDelay: 8000,
-  bubbleLife: 14000,
+/** A whole number of seconds inside the setting's range, or null for anything else (empty, text, 12.5, out of range). */
+export const parseTimingSeconds = (key, raw) => {
+  const { min, max } = RONDO_TIMING_SETTINGS[key];
+  if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+
+/** First problem with a timing value being saved, or "" when it is fine. */
+export const validateTimingSeconds = (key, raw) => {
+  const { label, min, max } = RONDO_TIMING_SETTINGS[key];
+  return parseTimingSeconds(key, raw) === null ? `${label}: use a whole number of seconds from ${min} to ${max}.` : "";
+};
+
+/** The wait in ms; a missing or invalid setting falls back to the built-in value. */
+export const timingMs = (key, seconds) => (parseTimingSeconds(key, seconds) ?? RONDO_TIMING_SETTINGS[key].fallback) * 1000;
+
+/** The text on Rondo's small buttons. Staff can reword them (empty means the built-in text). */
+export const RONDO_LABEL_MAX = 30;
+export const DEFAULT_RONDO_LABELS = {
+  roam: "Let me roam again",
+  hide: "Hide Rondo",
+  bringBack: "⚽ Rondo",
+};
+
+/** The labels to show: each saved label (trimmed, within the limit) over the built-in one. */
+export const resolveLabels = (saved) =>
+  Object.fromEntries(
+    Object.entries(DEFAULT_RONDO_LABELS).map(([key, fallback]) => {
+      const text = typeof saved?.[key] === "string" ? saved[key].trim() : "";
+      return [key, text && text.length <= RONDO_LABEL_MAX ? text : fallback];
+    })
+  );
+
+/** First problem with the labels being saved, or "" when they are fine (empty ones reset to built-in). */
+export const validateLabels = (labels) => {
+  const tooLong = Object.keys(DEFAULT_RONDO_LABELS).find((key) => String(labels?.[key] ?? "").trim().length > RONDO_LABEL_MAX);
+  return tooLong ? `Keep each button text to ${RONDO_LABEL_MAX} characters or fewer.` : "";
 };
 
 /** Used when the database is not available; mirrors the starter tips seeded in schema.sql. */
@@ -104,14 +143,23 @@ export const validateThemeTip = (text) =>
 
 /**
  * Everything staff can set about Rondo, from the saved app_config value (anything may be missing or
- * malformed): { greeting, tipGapSeconds, themeTip, themeTipEnabled }. Missing values are null so
- * the built-in ones are used; the theme tip is on unless staff switched it off.
+ * malformed): { greeting, firstDelaySeconds, tipGapSeconds, bubbleSeconds, labels, themeTip,
+ * themeTipEnabled }. Missing values are null (labels: "") so the built-in ones are used; the theme
+ * tip is on unless staff switched it off.
  */
 export const parseRondoSettings = (value) => {
   const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
   return {
     greeting: text(value?.greeting),
-    tipGapSeconds: parseTipGapSeconds(value?.tipGapSeconds),
+    firstDelaySeconds: parseTimingSeconds("firstDelaySeconds", value?.firstDelaySeconds),
+    tipGapSeconds: parseTimingSeconds("tipGapSeconds", value?.tipGapSeconds),
+    bubbleSeconds: parseTimingSeconds("bubbleSeconds", value?.bubbleSeconds),
+    labels: Object.fromEntries(
+      Object.keys(DEFAULT_RONDO_LABELS).map((key) => {
+        const saved = typeof value?.labels?.[key] === "string" ? value.labels[key].trim() : "";
+        return [key, saved.length <= RONDO_LABEL_MAX ? saved : ""];
+      })
+    ),
     themeTip: text(value?.themeTip),
     themeTipEnabled: value?.themeTipEnabled !== false,
   };
@@ -122,22 +170,6 @@ export const withThemeTip = (suggestions, { themeTip, themeTipEnabled }) =>
   themeTipEnabled
     ? [...(suggestions ?? []), { id: THEME_TIP_ID, message: themeTip || DEFAULT_THEME_TIP, action: "theme" }]
     : suggestions ?? [];
-
-/** A whole number of seconds within the allowed range, or null for anything else (empty, text, 12.5, 5). */
-export const parseTipGapSeconds = (raw) => {
-  if (raw === null || raw === undefined || String(raw).trim() === "") return null;
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= TIP_GAP_SECONDS_MIN && n <= TIP_GAP_SECONDS_MAX ? n : null;
-};
-
-/** First problem with a gap being saved, or "" when it is fine. */
-export const validateTipGapSeconds = (raw) =>
-  parseTipGapSeconds(raw) === null
-    ? `Use a whole number of seconds from ${TIP_GAP_SECONDS_MIN} to ${TIP_GAP_SECONDS_MAX}.`
-    : "";
-
-/** The wait before the next tip in ms; a missing or invalid setting falls back to the default. */
-export const nextGapMs = (seconds) => (parseTipGapSeconds(seconds) ?? DEFAULT_TIP_GAP_SECONDS) * 1000;
 
 // ---- Where Rondo sits on screen (drag and drop, remembered between visits) ----
 

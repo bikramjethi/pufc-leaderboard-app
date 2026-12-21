@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
 import { PROFILE_COLUMNS } from "../../utils/member-profile.js";
-import { parseRondoSettings, parseTipGapSeconds } from "../../utils/rondo.js";
+import { DEFAULT_RONDO_LABELS, RONDO_TIMING_SETTINGS, parseRondoSettings, parseTimingSeconds } from "../../utils/rondo.js";
 import {
   normalizeAttendancePlayer,
   normalizeAttendanceSummary,
@@ -446,8 +446,29 @@ const updateRondoSettings = async (patch) => {
 export const saveRondoGreeting = (greeting) =>
   updateRondoSettings({ greeting: String(greeting ?? "").trim() || null });
 
-/** Save the gap between tips; an invalid or null value removes it so the built-in gap is used. */
-export const saveRondoTipGap = (seconds) => updateRondoSettings({ tipGapSeconds: parseTipGapSeconds(seconds) });
+/**
+ * Save the timing values ({ firstDelaySeconds, tipGapSeconds, bubbleSeconds }); a missing, invalid or
+ * built-in-equal value is removed so the built-in one is used.
+ */
+export const saveRondoTiming = (timing) =>
+  updateRondoSettings(
+    Object.fromEntries(
+      Object.entries(RONDO_TIMING_SETTINGS).map(([key, { fallback }]) => {
+        const seconds = parseTimingSeconds(key, timing?.[key]);
+        return [key, seconds === null || seconds === fallback ? null : seconds];
+      })
+    )
+  );
+
+/** Save the button texts ({ roam, hide, bringBack }); empty ones are removed (built-in text). */
+export const saveRondoLabels = (labels) => {
+  const saved = Object.fromEntries(
+    Object.keys(DEFAULT_RONDO_LABELS)
+      .map((key) => [key, String(labels?.[key] ?? "").trim()])
+      .filter(([, text]) => text)
+  );
+  return updateRondoSettings({ labels: Object.keys(saved).length ? saved : null });
+};
 
 /** Save the theme tip's text (empty = built-in) and whether Rondo shows it at all. */
 export const saveRondoThemeTip = ({ text, enabled }) =>
