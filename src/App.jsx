@@ -608,7 +608,7 @@ function App() {
           ) : activeTab === "fifa-cards" ? (
             <FifaCards
               userId={authSession?.user?.id ?? null}
-              onRate={memberName ? () => handleNavClick("rate-teammates") : null}
+              onRate={memberName && isRondoTabAvailable("rate-teammates") ? () => handleNavClick("rate-teammates") : null}
             />
           ) : activeTab === "rate-teammates" ? (
             authSession ? (

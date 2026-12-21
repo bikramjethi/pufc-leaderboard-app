@@ -49,11 +49,11 @@ export function getNavItems({ adminOverride = false } = {}) {
           icon: "📊",
           enabled: isEnabled(config.STATS_LEADERBOARD?.enabled !== false),
         },
-        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(config.PLAYER_CARDS?.enabled !== false) },
-        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(config.FIFA_CARDS?.enabled !== false) },
+        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(Boolean(config.PLAYER_CARDS?.enabled)) },
+        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(Boolean(config.FIFA_CARDS?.enabled)) },
         // Members only: App.jsx hides it unless a member is logged in.
-        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(config.FIFA_CARDS?.enabled !== false) },
-        { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(config.FEED?.enabled !== false) },
+        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },
+        { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(Boolean(config.FEED?.enabled)) },
         // Members only: App.jsx hides it unless a member is logged in.
         { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
         { id: "insights", label: "Insights", icon: "📈", enabled: isEnabled(config.INSIGHTS?.enabled) },

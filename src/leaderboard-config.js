@@ -273,19 +273,26 @@ export const config = {
   },
 
   // Create Lineup Admin Tool
+  // New member pages. All four are hidden until an admin switches them on (Admins Corner > Config);
+  // an admin can still preview them with "Admin view (show all tabs)".
   // Profile Cards tab: a grid of every player's card with the profile details members filled in
   PLAYER_CARDS: {
-    enabled: true,                     // Show/hide the Profile Cards tab
+    enabled: false,                    // Show/hide the Profile Cards tab
   },
 
-  // FIFA Cards and Rate Teammates tabs: FIFA-style cards built from teammates' ratings
+  // FIFA Cards tab: FIFA-style cards, the average of what teammates rated each player
   FIFA_CARDS: {
-    enabled: true,                     // Show/hide both tabs
+    enabled: false,                    // Show/hide the FIFA Cards tab
+  },
+
+  // Rate Teammates tab: members rate each other to build the FIFA cards (members only)
+  RATE_TEAMMATES: {
+    enabled: false,                    // Show/hide the Rate Teammates tab
   },
 
   // Feed tab: text-only threads where members chat. Moderation happens inside the tab.
   FEED: {
-    enabled: true,                     // Show/hide the Feed tab
+    enabled: false,                    // Show/hide the Feed tab
   },
 
   // Rondo, the football buddy that roams the screen and suggests pages to visit. The tips
