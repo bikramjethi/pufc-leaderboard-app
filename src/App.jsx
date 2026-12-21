@@ -628,6 +628,8 @@ function App() {
       <Suspense fallback={null}>
         <Rondo
           memberName={memberName}
+          userId={authSession?.user?.id ?? null}
+          players={players}
           activeTab={activeTab}
           isTabAvailable={isRondoTabAvailable}
           onNavigate={handleNavClick}

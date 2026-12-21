@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { config } from "../../leaderboard-config.js";
 import { useRondoContent } from "../../hooks/useRondoContent.js";
+import { useRondoMemberFacts } from "../../hooks/useRondoMemberFacts.js";
+import { buildBirthdayTip, dayKey, pickContextTip } from "../../utils/rondo-context.js";
 import {
   buildGreeting,
   clampSpot,
@@ -17,6 +19,7 @@ import "./Rondo.css";
 const HIDDEN_KEY = "pufc-rondo-hidden";
 const GREETED_KEY = "pufc-rondo-greeted"; // sessionStorage: say hello once per visit
 const POSITION_KEY = "pufc-rondo-position"; // where the visitor dropped Rondo (fractions of the screen)
+const BIRTHDAY_KEY = "pufc-rondo-birthday"; // localStorage: the day the birthday wish was last shown
 const DRAG_THRESHOLD_PX = 5; // less movement than this is a click, not a drag
 
 const BALL_SIZE = 80;
@@ -122,18 +125,23 @@ const RondoFace = () => (
  * opens a page of the app. Timers stay quiet while `paused` (a modal is open) or the tab is in the
  * background. Visitors can hide Rondo; that is remembered until they bring it back.
  *
- * Props: memberName (to greet by name), activeTab, isTabAvailable(tabId), onNavigate(tabId),
- * onToggleTheme (for the light/dark mode tip), paused.
+ * Props: memberName (to greet by name), userId (the signed-in login, for birthday and profile tips),
+ * players (the leaderboard rows, for the catch-up tip), activeTab, isTabAvailable(tabId),
+ * onNavigate(tabId), onToggleTheme (for the light/dark mode tip), paused.
  */
 export const Rondo = ({
   memberName = null,
+  userId = null,
+  players = [],
   activeTab = null,
   isTabAvailable = () => true,
   onNavigate,
   onToggleTheme,
   paused = false,
 }) => {
-  const { ready, suggestions, greeting, labels, firstDelaySeconds, tipGapSeconds, bubbleSeconds } = useRondoContent();
+  const { ready, suggestions, greeting, labels, smartTips, firstDelaySeconds, tipGapSeconds, bubbleSeconds } =
+    useRondoContent();
+  const facts = useRondoMemberFacts({ userId, activeTab });
   const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
   // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
@@ -144,19 +152,66 @@ export const Rondo = ({
   const drag = useRef(null); // { startX, startY, originX, originY, moved } while a pointer is down
   const justDragged = useRef(false); // swallows the click that follows a drag
   const lastTipId = useRef(null);
+  const shownContextTips = useRef([]); // page-specific tips already shown this visit
   const reduceMotion = useRef(prefersReducedMotion());
 
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { suggestions, greeting, memberName, activeTab, isTabAvailable, onToggleTheme };
+    latest.current = { suggestions, greeting, smartTips, facts, players, memberName, activeTab, isTabAvailable, onToggleTheme };
   });
 
   const showNext = useCallback(() => {
-    const { suggestions: tips, greeting: hello, memberName: who, activeTab: tab, isTabAvailable: available } = latest.current;
+    const {
+      suggestions: tips,
+      greeting: hello,
+      smartTips: smart,
+      facts: memberFacts,
+      players: board,
+      memberName: who,
+      activeTab: tab,
+      isTabAvailable: available,
+    } = latest.current;
     if (!readFlag(window.sessionStorage, GREETED_KEY)) {
       writeFlag(window.sessionStorage, GREETED_KEY, true);
+      // On a member's birthday the first words are the birthday wish (once a day), not the hello.
+      let lastShownDay = null;
+      try {
+        lastShownDay = window.localStorage.getItem(BIRTHDAY_KEY);
+      } catch {
+        // storage unavailable: the wish may repeat on each visit that day
+      }
+      const birthday = buildBirthdayTip({
+        memberName: who,
+        dateOfBirth: memberFacts?.dateOfBirth,
+        smartTips: smart,
+        lastShownDay,
+      });
+      if (birthday) {
+        try {
+          window.localStorage.setItem(BIRTHDAY_KEY, dayKey());
+        } catch {
+          // see above
+        }
+        setBubble({ key: "birthday", text: birthday.text, tabId: null });
+        return;
+      }
       setBubble({ key: "greeting", text: buildGreeting(who, hello), tabId: null });
+      return;
+    }
+    // A tip that belongs to the page the visitor is on (empty profile, someone to catch) comes first.
+    const contextTip = pickContextTip({
+      tab,
+      memberName: who,
+      facts: memberFacts,
+      players: board,
+      smartTips: smart,
+      shown: shownContextTips.current,
+      isTabAvailable: available,
+    });
+    if (contextTip) {
+      shownContextTips.current = [...shownContextTips.current, contextTip.id];
+      setBubble({ key: `context-${contextTip.id}-${Date.now()}`, text: contextTip.text, tabId: contextTip.tabId, action: null });
       return;
     }
     const tip = pickSuggestion(tips, {
@@ -180,7 +235,8 @@ export const Rondo = ({
   const [ticks, setTicks] = useState(0);
   useEffect(() => {
     // Wait for the saved timing, so a changed first delay or gap applies from the very first bubble.
-    if (!ready || hidden || paused || bubble || config.RONDO?.enabled === false) return undefined;
+    // (and for the member's birthday lookup, so the birthday wish is not missed).
+    if (!ready || !facts.ready || hidden || paused || bubble || config.RONDO?.enabled === false) return undefined;
     const greeted = readFlag(window.sessionStorage, GREETED_KEY);
     const delay = timingMs(greeted ? "tipGapSeconds" : "firstDelaySeconds", greeted ? tipGapSeconds : firstDelaySeconds);
     const timer = setTimeout(() => {
@@ -188,7 +244,7 @@ export const Rondo = ({
       setTicks((n) => n + 1);
     }, delay);
     return () => clearTimeout(timer);
-  }, [ready, hidden, paused, bubble, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
+  }, [ready, facts.ready, hidden, paused, bubble, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
 
   // A bubble fades by itself after a while.
   useEffect(() => {
