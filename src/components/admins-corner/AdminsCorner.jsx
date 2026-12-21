@@ -15,6 +15,7 @@ import { PlayerAdminPanel } from "./PlayerAdminPanel";
 import { MemberLoginsPanel } from "./MemberLoginsPanel";
 import { RondoPanel } from "./RondoPanel";
 import { RatingsAdminPanel } from "./RatingsAdminPanel";
+import { RatingInsightsPanel } from "./RatingInsightsPanel";
 import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
 import "./AdminsCorner.css";
 
@@ -174,6 +175,14 @@ export const AdminsCorner = () => {
           </button>
           {role === "admin" && (
             <button
+              className={`stats-view-tab ${activeTab === "rating-insights" ? "active" : ""}`}
+              onClick={() => setActiveTab("rating-insights")}
+            >
+              📊 Rating Insights
+            </button>
+          )}
+          {role === "admin" && (
+            <button
               className={`stats-view-tab ${activeTab === "member-logins" ? "active" : ""}`}
               onClick={() => setActiveTab("member-logins")}
             >
@@ -208,6 +217,8 @@ export const AdminsCorner = () => {
         <RondoPanel />
       ) : activeTab === "fifa-ratings" ? (
         <RatingsAdminPanel />
+      ) : activeTab === "rating-insights" && role === "admin" ? (
+        <RatingInsightsPanel />
       ) : activeTab === "member-logins" && role === "admin" ? (
         <MemberLoginsPanel />
       ) : (

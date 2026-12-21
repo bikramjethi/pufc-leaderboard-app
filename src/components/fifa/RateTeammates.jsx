@@ -143,8 +143,9 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
   return (
     <div className="fifa">
       <p className="fifa__muted">
-        Rate your teammates out of 99. Your ratings are private: the cards everyone sees are the averages, and a
-        card appears once 3 teammates have rated a player. You can change a rating any time.
+        Rate your teammates out of 99. Other members never see your individual ratings, only the averages on the
+        cards (an admin can see who rated whom). A card appears once 3 teammates have rated a player. You can
+        change a rating any time.
       </p>
 
       <form className="fifa-rate" onSubmit={save} ref={formRef}>

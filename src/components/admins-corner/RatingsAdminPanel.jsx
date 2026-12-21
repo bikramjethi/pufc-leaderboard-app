@@ -81,8 +81,8 @@ export const RatingsAdminPanel = () => {
     <div className="player-admin-panel">
       <h3>FIFA card ratings</h3>
       <p className="player-admin-help">
-        Ratings are private: nobody, staff included, can see who rated what. These tools fix a card or remove a
-        rater who is clearly gaming it.
+        Members cannot see each other's ratings. These tools fix a card or remove a rater who is clearly gaming it.
+        To see who rated whom, use Rating Insights (admins only).
       </p>
 
       <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>

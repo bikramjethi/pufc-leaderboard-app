@@ -84,3 +84,13 @@ export const setCardPositionOverride = async (playerId, position) =>
 /** Staff: delete every vote one rater cast (or only the ones about `playerId`). Resolves to how many were removed. */
 export const staffClearVotes = async (raterPlayerId, playerId = null) =>
   check(await client().rpc("staff_clear_rating_votes", { p_rater_player_id: raterPlayerId, p_player_id: playerId }));
+
+/** Admin only: every member with a login and how many players they have rated (fresh on every call). */
+export const fetchRatingRaters = async () => check(await client().rpc("admin_rating_raters")) ?? [];
+
+/** Admin only: every rating one member has given, as rows with the rated player's name and photo. */
+export const fetchRaterVotes = async (raterPlayerId) =>
+  (check(await client().rpc("admin_rating_votes", { p_rater_player_id: raterPlayerId })) ?? []).map((row) => ({
+    ...row,
+    photo: photoFromRow(row),
+  }));
