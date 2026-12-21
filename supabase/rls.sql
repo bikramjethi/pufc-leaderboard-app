@@ -811,7 +811,7 @@ create or replace function public.get_fifa_cards()
 returns table (
   player_id bigint,
   player_name text,
-  position text,
+  "position" text,
   pac int,
   sho int,
   pas int,
@@ -933,7 +933,7 @@ create or replace function public.admin_rating_votes(p_rater_player_id bigint)
 returns table (
   player_id bigint,
   player_name text,
-  position text,
+  "position" text,
   pac int,
   sho int,
   pas int,
