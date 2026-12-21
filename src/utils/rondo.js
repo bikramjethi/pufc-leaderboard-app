@@ -45,8 +45,6 @@ export const timingMs = (key, seconds) => (parseTimingSeconds(key, seconds) ?? R
 export const RONDO_LABEL_MAX = 30;
 export const DEFAULT_RONDO_LABELS = {
   roam: "Let me roam again",
-  hide: "Hide Rondo",
-  bringBack: "⚽ Rondo",
 };
 
 /** The labels to show: each saved label (trimmed, within the limit) over the built-in one. */

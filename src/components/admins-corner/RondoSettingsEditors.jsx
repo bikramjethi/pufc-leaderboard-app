@@ -270,15 +270,13 @@ export const ThemeTipEditor = () => {
 };
 
 const LABEL_FIELDS = [
-  { key: "hide", title: "Hide button", help: "in the bubble, hides Rondo" },
   { key: "roam", title: "Roam button", help: "in the bubble after Rondo was dragged somewhere" },
-  { key: "bringBack", title: "Bring-back button", help: "the small button that appears once Rondo is hidden" },
 ];
 
 /** The small button texts. Empty and saved means the built-in text. */
 export const LabelsEditor = () => {
-  const [saved, setSaved] = useState({ hide: "", roam: "", bringBack: "" });
-  const [values, setValues] = useState({ hide: "", roam: "", bringBack: "" });
+  const [saved, setSaved] = useState({ roam: "" });
+  const [values, setValues] = useState({ roam: "" });
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
@@ -346,7 +344,7 @@ export const LabelsEditor = () => {
         </button>
         <button
           className="btn btn-secondary"
-          onClick={() => save({ hide: "", roam: "", bringBack: "" })}
+          onClick={() => save({ roam: "" })}
           disabled={busy || !loaded || !anySaved}
         >
           Reset to built-in

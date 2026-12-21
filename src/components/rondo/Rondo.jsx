@@ -123,7 +123,7 @@ const RondoFace = () => (
 /**
  * Rondo: a football buddy that roams the bottom of the screen and now and then offers a tip that
  * opens a page of the app. Timers stay quiet while `paused` (a modal is open) or the tab is in the
- * background. Visitors can hide Rondo; that is remembered until they bring it back.
+ * background. Rondo cannot be hidden by visitors (only an admin can switch it off in config).
  *
  * Props: memberName (to greet by name), userId (the signed-in login, for birthday and profile tips),
  * players (the leaderboard rows, for the catch-up tip), activeTab, isTabAvailable(tabId),
@@ -142,7 +142,8 @@ export const Rondo = ({
   const { ready, suggestions, greeting, labels, smartTips, firstDelaySeconds, tipGapSeconds, bubbleSeconds } =
     useRondoContent();
   const facts = useRondoMemberFacts({ userId, activeTab });
-  const [hidden, setHidden] = useState(() => readFlag(window.localStorage, HIDDEN_KEY));
+  // Rondo used to be hideable: forget any old "hidden" choice so those visitors get Rondo back.
+  useEffect(() => writeFlag(window.localStorage, HIDDEN_KEY, false), []);
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
   // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
   const [pinned, setPinned] = useState(() => readPinnedSpot() !== null);
@@ -238,7 +239,7 @@ export const Rondo = ({
   useEffect(() => {
     // Wait for the saved timing, so a changed first delay or gap applies from the very first bubble.
     // (and for the member's birthday lookup, so the birthday wish is not missed).
-    if (!ready || !facts.ready || hidden || paused || bubble || config.RONDO?.enabled === false) return undefined;
+    if (!ready || !facts.ready || paused || bubble || config.RONDO?.enabled === false) return undefined;
     const greeted = readFlag(window.sessionStorage, GREETED_KEY);
     const delay = timingMs(greeted ? "tipGapSeconds" : "firstDelaySeconds", greeted ? tipGapSeconds : firstDelaySeconds);
     const timer = setTimeout(() => {
@@ -246,7 +247,7 @@ export const Rondo = ({
       setTicks((n) => n + 1);
     }, delay);
     return () => clearTimeout(timer);
-  }, [ready, facts.ready, hidden, paused, bubble, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
+  }, [ready, facts.ready, paused, bubble, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
 
   // A bubble fades by itself after a while.
   useEffect(() => {
@@ -257,13 +258,13 @@ export const Rondo = ({
 
   // Wander to a new spot every so often while idle.
   useEffect(() => {
-    if (hidden || bubble || paused || pinned || dragging || reduceMotion.current) return undefined;
+    if (bubble || paused || pinned || dragging || reduceMotion.current) return undefined;
     const hopTimer = setTimeout(() => {
       setSpot(randomSpot());
       setMoving(true);
     }, MIN_HOP_MS + Math.random() * (MAX_HOP_MS - MIN_HOP_MS));
     return () => clearTimeout(hopTimer);
-  }, [hidden, bubble, paused, pinned, dragging, spot]);
+  }, [bubble, paused, pinned, dragging, spot]);
 
   // The ball rolls while it travels, then settles.
   useEffect(() => {
@@ -327,16 +328,6 @@ export const Rondo = ({
     else showNext();
   };
 
-  const hide = () => {
-    writeFlag(window.localStorage, HIDDEN_KEY, true);
-    setBubble(null);
-    setHidden(true);
-  };
-  const show = () => {
-    writeFlag(window.localStorage, HIDDEN_KEY, false);
-    setHidden(false);
-  };
-
   const openTip = () => {
     if (bubble?.action === "theme") onToggleTheme?.();
     else if (bubble?.tabId && onNavigate) onNavigate(bubble.tabId);
@@ -344,14 +335,6 @@ export const Rondo = ({
   };
 
   if (config.RONDO?.enabled === false) return null;
-
-  if (hidden) {
-    return (
-      <button type="button" className="rondo-bring-back" onClick={show} aria-label="Bring back Rondo, your PUFC buddy">
-        {labels.bringBack}
-      </button>
-    );
-  }
 
   const onRight = spot.x > window.innerWidth / 2;
   const onTop = spot.y < 210;
@@ -373,16 +356,13 @@ export const Rondo = ({
           ) : (
             <p className="rondo__message">{bubble.text}</p>
           )}
-          <div className="rondo__links">
-            {pinned ? (
+          {pinned ? (
+            <div className="rondo__links">
               <button type="button" className="rondo__hide" onClick={letRoam}>
                 {labels.roam}
               </button>
-            ) : null}
-            <button type="button" className="rondo__hide" onClick={hide}>
-              {labels.hide}
-            </button>
-          </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
       <span className="rondo__spark rondo__spark--1" aria-hidden="true">✦</span>

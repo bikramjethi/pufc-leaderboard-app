@@ -203,26 +203,6 @@
   text-decoration: underline;
 }
 
-.rondo-bring-back {
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  z-index: 900;
-  padding: 0.3rem 0.7rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--text-secondary);
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  opacity: 0.8;
-}
-
-.rondo-bring-back:hover {
-  opacity: 1;
-}
-
 @keyframes rondo-bob {
   0%, 100% { translate: 0 0; scale: 1.04 0.96; }
   50% { translate: 0 -9px; scale: 0.98 1.03; }

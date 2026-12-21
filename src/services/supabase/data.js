@@ -461,7 +461,7 @@ export const saveRondoTiming = (timing) =>
     )
   );
 
-/** Save the button texts ({ roam, hide, bringBack }); empty ones are removed (built-in text). */
+/** Save the button texts ({ roam }); empty ones are removed (built-in text). */
 export const saveRondoLabels = (labels) => {
   const saved = Object.fromEntries(
     Object.keys(DEFAULT_RONDO_LABELS)
