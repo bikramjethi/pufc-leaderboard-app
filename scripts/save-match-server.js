@@ -25,6 +25,10 @@ const supabaseAdmin =
 app.use(cors());
 app.use(express.json());
 
+// The year ends up in file paths (src/data/.../<year>.json), so only four digits are accepted.
+// Anything else, such as "../../secret", is refused before it can reach the file system.
+const isFourDigitYear = (value) => /^\d{4}$/.test(String(value ?? ""));
+
 const readJsonSafe = (filePath, fallback = null) => {
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -97,6 +101,10 @@ app.post('/api/save-match', (req, res) => {
 
     if (!year || !matchData) {
       return res.status(400).json({ error: 'Year and matchData are required' });
+    }
+
+    if (!isFourDigitYear(year)) {
+      return res.status(400).json({ error: 'Year must be four digits, like 2026' });
     }
 
     if (!matchData.id) {
@@ -186,6 +194,9 @@ app.post('/api/save-match', (req, res) => {
 app.get('/api/matches/:year', (req, res) => {
   try {
     const { year } = req.params;
+    if (!isFourDigitYear(year)) {
+      return res.status(400).json({ error: 'Year must be four digits, like 2026' });
+    }
     const trackerPath = path.join(__dirname, `../src/data/attendance-data/${year}.json`);
     
     if (!fs.existsSync(trackerPath)) {
@@ -221,8 +232,8 @@ app.post('/api/backfill-from-supabase', async (req, res) => {
     }
 
     const season = Number(req.body?.season);
-    if (!Number.isFinite(season)) {
-      return res.status(400).json({ error: "Valid numeric season is required." });
+    if (!isFourDigitYear(req.body?.season) || !Number.isInteger(season)) {
+      return res.status(400).json({ error: "A four-digit season, like 2026, is required." });
     }
 
     const seasonRowRes = await supabaseAdmin
