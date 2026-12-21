@@ -9,7 +9,7 @@ import { isMemberPlayer } from "./member-match.js";
 export const SMART_TIPS = {
   birthday: {
     title: "🎂 Birthday wish",
-    help: "Replaces the first hello on the member's birthday (once a day). Uses {name}.",
+    help: "Shown as the next bubble on the member's birthday, once a day on each device, and counts as the hello. Uses {name}.",
     text: "Happy birthday {name}! 🎂🎉 The whole PUFC squad is cheering for you today. Have a cracking one!",
   },
   profile: {

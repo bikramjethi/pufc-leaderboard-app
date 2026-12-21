@@ -172,30 +172,32 @@ export const Rondo = ({
       activeTab: tab,
       isTabAvailable: available,
     } = latest.current;
+    // On a member's birthday the next bubble is the birthday wish (once a day per device), whether or
+    // not Rondo has said hello yet: a visitor who signs in later still gets it.
+    let lastShownDay = null;
+    try {
+      lastShownDay = window.localStorage.getItem(BIRTHDAY_KEY);
+    } catch {
+      // storage unavailable: the wish may repeat on each visit that day
+    }
+    const birthday = buildBirthdayTip({
+      memberName: who,
+      dateOfBirth: memberFacts?.dateOfBirth,
+      smartTips: smart,
+      lastShownDay,
+    });
+    if (birthday) {
+      try {
+        window.localStorage.setItem(BIRTHDAY_KEY, dayKey());
+      } catch {
+        // see above
+      }
+      writeFlag(window.sessionStorage, GREETED_KEY, true); // the wish counts as the hello
+      setBubble({ key: "birthday", text: birthday.text, tabId: null });
+      return;
+    }
     if (!readFlag(window.sessionStorage, GREETED_KEY)) {
       writeFlag(window.sessionStorage, GREETED_KEY, true);
-      // On a member's birthday the first words are the birthday wish (once a day), not the hello.
-      let lastShownDay = null;
-      try {
-        lastShownDay = window.localStorage.getItem(BIRTHDAY_KEY);
-      } catch {
-        // storage unavailable: the wish may repeat on each visit that day
-      }
-      const birthday = buildBirthdayTip({
-        memberName: who,
-        dateOfBirth: memberFacts?.dateOfBirth,
-        smartTips: smart,
-        lastShownDay,
-      });
-      if (birthday) {
-        try {
-          window.localStorage.setItem(BIRTHDAY_KEY, dayKey());
-        } catch {
-          // see above
-        }
-        setBubble({ key: "birthday", text: birthday.text, tabId: null });
-        return;
-      }
       setBubble({ key: "greeting", text: buildGreeting(who, hello), tabId: null });
       return;
     }
