@@ -8,6 +8,7 @@ import {
 import { APP_TAB_IDS, APP_TAB_LABELS } from "../../navigation/app-tab-ids.js";
 import { RONDO_MESSAGE_MAX, toCanonicalLink, validateSuggestion } from "../../utils/rondo.js";
 import { GreetingEditor, LabelsEditor, ThemeTipEditor, TimingEditor } from "./RondoSettingsEditors.jsx";
+import { SmartTipsEditor } from "./RondoSmartTipsEditor.jsx";
 
 const TAB_LIST_ID = "rondo-tab-links";
 
@@ -155,6 +156,7 @@ export const RondoPanel = () => {
       <GreetingEditor />
       <TimingEditor />
       <ThemeTipEditor />
+      <SmartTipsEditor />
       <LabelsEditor />
       <h4>Tips</h4>
       <div className="player-admin-toolbar">
