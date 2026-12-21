@@ -799,11 +799,10 @@ grant execute on function public.staff_clear_rating_votes(bigint, bigint) to aut
 
 -- The cards everyone can see: one row per player with 3 or more teammate votes.
 --   * goalkeeper votes and outfield votes are never mixed (the six stats mean different things):
---     the side with more votes wins, a tie goes to outfield, and a staff position override picks
---     its own side;
+--     the side with more votes wins and a tie goes to outfield;
 --   * stats are the plain average of that side's votes, rounded to a whole number;
 --   * position is the most-voted one on that side (ties go to the earlier one in the list), or the
---     staff override;
+--     staff override when it is on the same side (goalkeeper or outfield) as the votes;
 --   * raters is how many votes were counted, and a player needs at least 3 of them.
 -- Runs as the owner so it can average votes the caller may not read; it returns no single vote.
 create or replace function public.get_fifa_cards()
@@ -837,8 +836,13 @@ as $$
     from sides
     order by sides.player_id, sides.n desc, sides.is_gk asc
   ),
+  -- A staff position only counts on the side the teammates chose (a GK override on a player rated as an
+  -- outfielder would leave no votes to average), so one from the other side is ignored.
   chosen as (
-    select w.player_id, coalesce(o.position = 'GK', w.is_gk) as is_gk, o.position as override_position
+    select
+      w.player_id,
+      w.is_gk,
+      case when (o.position = 'GK') = w.is_gk then o.position end as override_position
     from winner w
     left join public.player_card_overrides o on o.player_id = w.player_id
   ),
