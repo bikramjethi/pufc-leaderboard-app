@@ -335,3 +335,307 @@ create policy "editors can mutate rondo suggestions"
   to authenticated
   using (public.current_user_role() in ('admin', 'editor'))
   with check (public.current_user_role() in ('admin', 'editor'));
+
+-- ---------------------------------------------------------------------------------------------
+-- Feed (threads, messages, reactions, personal pins)
+--
+-- Who may do what:
+--   * everyone (even signed out) can read threads and messages that are not hidden;
+--   * a member (active login with a player) can start threads, reply, edit or delete their own,
+--     react, and keep up to 10 private pins; staff (admin/editor) can also pin, lock and hide
+--     threads, hide messages, and delete anything;
+--   * the author columns are set here by triggers from the caller's login, so nobody can post as
+--     someone else, and members cannot change the moderation columns (RLS cannot limit columns,
+--     so the guard trigger does).
+-- Limits (non-staff): 5 new threads and 100 messages per 24 hours, one message per 10 seconds,
+-- nothing in a locked thread. The pin cap is app_config key 'feed' -> {"maxPins": n}, default 10.
+-- ---------------------------------------------------------------------------------------------
+
+-- The caller's player (from an active member login), or null for visitors and staff-only logins.
+create or replace function public.current_player_id()
+returns bigint
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select player_id from public.player_accounts where user_id = auth.uid() and is_active;
+$$;
+
+revoke all on function public.current_player_id() from public;
+grant execute on function public.current_player_id() to authenticated;
+
+create or replace function public.is_feed_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(public.get_my_role() in ('admin', 'editor'), false);
+$$;
+
+revoke all on function public.is_feed_staff() from public;
+grant execute on function public.is_feed_staff() to anon, authenticated;
+
+create or replace function public.feed_threads_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in to start a thread.' using errcode = '42501';
+  end if;
+  new.author_user_id := auth.uid();
+  new.author_player_id := public.current_player_id();
+  new.created_at := now();
+  new.last_activity_at := now();
+  if not public.is_feed_staff() then
+    new.pinned := false;
+    new.locked := false;
+    new.hidden := false;
+    if (
+      select count(*) from public.feed_threads
+      where author_user_id = auth.uid() and created_at > now() - interval '24 hours'
+    ) >= 5 then
+      raise exception 'You can start 5 threads a day. Try again tomorrow.' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_threads_before_insert on public.feed_threads;
+create trigger feed_threads_before_insert
+  before insert on public.feed_threads
+  for each row execute function public.feed_threads_before_insert();
+
+create or replace function public.feed_messages_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  t public.feed_threads%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in to join the conversation.' using errcode = '42501';
+  end if;
+  select * into t from public.feed_threads where id = new.thread_id;
+  if not found or (t.hidden and not public.is_feed_staff()) then
+    raise exception 'That thread is not available.' using errcode = 'P0001';
+  end if;
+  new.author_user_id := auth.uid();
+  new.author_player_id := public.current_player_id();
+  new.created_at := now();
+  new.edited_at := null;
+  if not public.is_feed_staff() then
+    new.hidden := false;
+    if t.locked then
+      raise exception 'This thread is locked.' using errcode = 'P0001';
+    end if;
+    if exists (
+      select 1 from public.feed_messages
+      where author_user_id = auth.uid() and created_at > now() - interval '10 seconds'
+    ) then
+      raise exception 'Slow down a little. You can post again in a few seconds.' using errcode = 'P0001';
+    end if;
+    if (
+      select count(*) from public.feed_messages
+      where author_user_id = auth.uid() and created_at > now() - interval '24 hours'
+    ) >= 100 then
+      raise exception 'You have reached today''s limit of 100 messages.' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_messages_before_insert on public.feed_messages;
+create trigger feed_messages_before_insert
+  before insert on public.feed_messages
+  for each row execute function public.feed_messages_before_insert();
+
+-- A new message moves its thread to the top. Members cannot update threads, so this runs as the owner.
+create or replace function public.feed_messages_after_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.feed_threads set last_activity_at = now() where id = new.thread_id;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_messages_after_insert on public.feed_messages;
+create trigger feed_messages_after_insert
+  after insert on public.feed_messages
+  for each row execute function public.feed_messages_after_insert();
+
+-- Editing: the author columns never change, only staff can hide a message, and a changed body is
+-- marked as edited.
+create or replace function public.feed_messages_before_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.thread_id is distinct from old.thread_id
+     or new.author_user_id is distinct from old.author_user_id
+     or new.author_player_id is distinct from old.author_player_id
+     or new.created_at is distinct from old.created_at then
+    raise exception 'That part of a message cannot be changed.' using errcode = '42501';
+  end if;
+  if new.hidden is distinct from old.hidden and not public.is_feed_staff() then
+    raise exception 'Only moderators can hide a message.' using errcode = '42501';
+  end if;
+  if new.body is distinct from old.body then
+    new.edited_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_messages_before_update on public.feed_messages;
+create trigger feed_messages_before_update
+  before update on public.feed_messages
+  for each row execute function public.feed_messages_before_update();
+
+create or replace function public.feed_pins_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  cap int;
+begin
+  select case when value->>'maxPins' ~ '^[0-9]{1,3}$' then (value->>'maxPins')::int end
+    into cap from public.app_config where key = 'feed';
+  cap := coalesce(cap, 10);
+  if (select count(*) from public.feed_pins where player_id = new.player_id) >= cap then
+    raise exception 'You can pin up to % threads. Unpin one first.', cap using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_pins_before_insert on public.feed_pins;
+create trigger feed_pins_before_insert
+  before insert on public.feed_pins
+  for each row execute function public.feed_pins_before_insert();
+
+-- Start a thread and its opening message in one step, so a failed message never leaves an empty
+-- thread behind. Runs as the caller, so the policies and limits above all apply.
+create or replace function public.feed_start_thread(p_title text, p_body text)
+returns bigint
+language plpgsql
+as $$
+declare
+  new_id bigint;
+begin
+  insert into public.feed_threads (title) values (btrim(p_title)) returning id into new_id;
+  insert into public.feed_messages (thread_id, body) values (new_id, btrim(p_body));
+  return new_id;
+end;
+$$;
+
+revoke all on function public.feed_start_thread(text, text) from public;
+grant execute on function public.feed_start_thread(text, text) to authenticated;
+
+alter table public.feed_threads enable row level security;
+alter table public.feed_messages enable row level security;
+alter table public.feed_reactions enable row level security;
+alter table public.feed_pins enable row level security;
+
+drop policy if exists "read visible feed threads" on public.feed_threads;
+create policy "read visible feed threads"
+  on public.feed_threads for select
+  to anon, authenticated
+  using (not hidden or public.is_feed_staff());
+
+drop policy if exists "members and staff start feed threads" on public.feed_threads;
+create policy "members and staff start feed threads"
+  on public.feed_threads for insert
+  to authenticated
+  with check (public.current_player_id() is not null or public.is_feed_staff());
+
+drop policy if exists "staff moderate feed threads" on public.feed_threads;
+create policy "staff moderate feed threads"
+  on public.feed_threads for update
+  to authenticated
+  using (public.is_feed_staff())
+  with check (public.is_feed_staff());
+
+drop policy if exists "authors and staff delete feed threads" on public.feed_threads;
+create policy "authors and staff delete feed threads"
+  on public.feed_threads for delete
+  to authenticated
+  using (author_user_id = auth.uid() or public.is_feed_staff());
+
+drop policy if exists "read visible feed messages" on public.feed_messages;
+create policy "read visible feed messages"
+  on public.feed_messages for select
+  to anon, authenticated
+  using (
+    (not hidden or public.is_feed_staff())
+    and exists (select 1 from public.feed_threads t where t.id = feed_messages.thread_id)
+  );
+
+drop policy if exists "members and staff post feed messages" on public.feed_messages;
+create policy "members and staff post feed messages"
+  on public.feed_messages for insert
+  to authenticated
+  with check (public.current_player_id() is not null or public.is_feed_staff());
+
+drop policy if exists "authors and staff edit feed messages" on public.feed_messages;
+create policy "authors and staff edit feed messages"
+  on public.feed_messages for update
+  to authenticated
+  using (author_user_id = auth.uid() or public.is_feed_staff())
+  with check (author_user_id = auth.uid() or public.is_feed_staff());
+
+drop policy if exists "authors and staff delete feed messages" on public.feed_messages;
+create policy "authors and staff delete feed messages"
+  on public.feed_messages for delete
+  to authenticated
+  using (author_user_id = auth.uid() or public.is_feed_staff());
+
+drop policy if exists "read feed reactions" on public.feed_reactions;
+create policy "read feed reactions"
+  on public.feed_reactions for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "members add own feed reactions" on public.feed_reactions;
+create policy "members add own feed reactions"
+  on public.feed_reactions for insert
+  to authenticated
+  with check (
+    player_id = public.current_player_id()
+    and exists (select 1 from public.feed_messages m where m.id = feed_reactions.message_id)
+  );
+
+drop policy if exists "members remove own feed reactions" on public.feed_reactions;
+create policy "members remove own feed reactions"
+  on public.feed_reactions for delete
+  to authenticated
+  using (player_id = public.current_player_id());
+
+drop policy if exists "members manage own feed pins" on public.feed_pins;
+create policy "members manage own feed pins"
+  on public.feed_pins for all
+  to authenticated
+  using (player_id = public.current_player_id())
+  with check (
+    player_id = public.current_player_id()
+    and exists (select 1 from public.feed_threads t where t.id = feed_pins.thread_id)
+  );
+
+notify pgrst, 'reload schema';
