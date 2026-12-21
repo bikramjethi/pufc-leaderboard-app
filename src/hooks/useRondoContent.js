@@ -5,17 +5,17 @@ import {
   DEFAULT_RONDO_GREETING,
   DEFAULT_RONDO_SUGGESTIONS,
   RONDO_TIMING_SETTINGS,
-  parseRondoSettings,
   resolveLabels,
   withThemeTip,
 } from "../utils/rondo.js";
+import { parseAllRondoSettings } from "../utils/rondo-context.js";
 
 /** How long to wait for the saved settings before using the built-in ones, so a slow request cannot keep Rondo away. */
 const SETTINGS_WAIT_MS = 4000;
 
 /**
  * What Rondo says and how it behaves, as staff keep it in Admins Corner:
- * { ready, greeting, suggestions, labels, firstDelaySeconds, tipGapSeconds, bubbleSeconds }.
+ * { ready, greeting, suggestions, labels, smartTips, firstDelaySeconds, tipGapSeconds, bubbleSeconds }.
  * `suggestions` already includes the light/dark mode tip unless staff switched it off. If Supabase
  * is not set up, nothing is saved yet, or a request fails, the built-in values are used so the buddy
  * always has something to say. `ready` turns true once the saved settings have loaded (or failed,
@@ -23,7 +23,7 @@ const SETTINGS_WAIT_MS = 4000;
  */
 export const useRondoContent = () => {
   const [tips, setTips] = useState(DEFAULT_RONDO_SUGGESTIONS);
-  const [settings, setSettings] = useState(() => parseRondoSettings(null));
+  const [settings, setSettings] = useState(() => parseAllRondoSettings(null));
   const [ready, setReady] = useState(!isSupabaseConfigured);
 
   useEffect(() => {
@@ -58,6 +58,7 @@ export const useRondoContent = () => {
     ready,
     suggestions,
     labels,
+    smartTips: settings.smartTips,
     greeting: settings.greeting ?? DEFAULT_RONDO_GREETING,
     firstDelaySeconds: timing("firstDelaySeconds"),
     tipGapSeconds: timing("tipGapSeconds"),
