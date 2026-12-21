@@ -1,0 +1,239 @@
+.feed {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.feed__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.feed__intro {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.feed__muted {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.feed__section-title {
+  margin: 0.4rem 0 0.35rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.feed__list,
+.feed__messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.feed__row {
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.feed__row--new {
+  border-color: var(--accent-primary);
+}
+
+.feed__row--hidden,
+.feed__message--hidden {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.feed__row-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: none;
+  border: 0;
+}
+
+.feed__row-main:hover {
+  background: rgba(34, 197, 94, 0.07);
+}
+
+.feed__row-title {
+  font-weight: 600;
+}
+
+.feed__new,
+.feed__tag {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--accent-primary);
+}
+
+.feed__tag {
+  background: var(--text-muted);
+}
+
+.feed__pin {
+  padding: 0 0.8rem;
+  font-size: 1rem;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--border-color);
+  opacity: 0.45;
+}
+
+.feed__pin:hover,
+.feed__pin--on {
+  opacity: 1;
+}
+
+.feed__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.feed__form input,
+.feed__form textarea,
+.feed__edit textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+}
+
+.feed__form-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.feed__counter {
+  margin-right: auto;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.feed__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.feed__thread-top,
+.feed__mod {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.feed__thread-title {
+  margin: 0.3rem 0 0;
+  color: var(--text-primary);
+}
+
+.feed__message {
+  padding: 0.7rem 0.9rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.feed__message--mine {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.feed__message-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.feed__body {
+  margin: 0.35rem 0 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.feed__message-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.feed__spacer {
+  flex: 1;
+}
+
+.feed__picker {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.feed__reaction {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+}
+
+.feed__reaction:disabled {
+  cursor: default;
+}
+
+.feed__reaction--on {
+  border-color: var(--accent-primary);
+  background: rgba(34, 197, 94, 0.15);
+}
+
+.feed__link {
+  padding: 0;
+  font-size: 0.75rem;
+  cursor: pointer;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+}
+
+.feed__link:hover {
+  color: var(--text-primary);
+}
