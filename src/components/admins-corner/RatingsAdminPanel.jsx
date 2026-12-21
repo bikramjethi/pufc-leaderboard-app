@@ -87,7 +87,7 @@ export const RatingsAdminPanel = () => {
 
       <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
         <strong>📌 Set a card's position</strong>
-        <p className="player-admin-help">Overrides the teammates' most-voted position. Choose "Teammates' vote" to undo.</p>
+        <p className="player-admin-help">Overrides the teammates' most-voted position, but only within the side they chose (goalkeeper or outfield). Choose "Teammates' vote" to undo.</p>
         <PlayerSelect players={players} value={cardPlayer} onChange={setCardPlayer} placeholder="Choose a player..." label="Player" />
         <select value={cardPosition} onChange={(e) => setCardPosition(e.target.value)} aria-label="Position">
           <option value="">Teammates' vote</option>

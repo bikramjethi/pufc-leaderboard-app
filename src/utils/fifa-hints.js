@@ -8,12 +8,12 @@
 
 export const MIN_MATCHES = 5;
 
-const perGame = (value, matches) => (matches > 0 ? Number(value) / matches : 0);
+const perGame = (value, matches) => (matches > 0 ? (Number(value) || 0) / matches : 0);
 
 const HINTS = [
-  { key: "sho", measure: (p) => perGame(p.goals, p.matches), text: (v) => `${v.toFixed(2)} goals a game` },
-  { key: "def", measure: (p) => perGame(p.cleanSheets, p.matches), text: (v) => `${Math.round(v * 100)}% clean sheets` },
-  { key: "phy", measure: (p) => Number(p.matches) || 0, text: (v) => `${v} games played` },
+  { key: "sho", needs: "goals", measure: (p) => perGame(p.goals, p.matches), text: (v) => `${v.toFixed(2)} goals a game` },
+  { key: "def", needs: "cleanSheets", measure: (p) => perGame(p.cleanSheets, p.matches), text: (v) => `${Math.round(v * 100)}% clean sheets` },
+  { key: "phy", needs: "matches", measure: (p) => Number(p.matches) || 0, text: (v) => `${v} games played` },
 ];
 
 // Which hints make sense for which positions (goalkeepers get none: the match data says nothing about them).
@@ -41,7 +41,7 @@ export const buildRatingHints = (player, allPlayers) => {
   const squad = (allPlayers ?? []).filter((p) => p?.name !== "Others" && (Number(p?.matches) || 0) >= MIN_MATCHES);
   if (squad.length < 3) return {};
   return Object.fromEntries(
-    HINTS.map(({ key, measure, text }) => {
+    HINTS.filter(({ needs }) => player[needs] !== undefined && player[needs] !== null).map(({ key, measure, text }) => {
       const value = measure(player);
       const ahead = percentAhead(value, squad.map(measure));
       return [key, `${text(value)}, ahead of ${ahead}% of the squad`];
