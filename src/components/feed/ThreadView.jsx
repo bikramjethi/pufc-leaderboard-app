@@ -11,6 +11,7 @@ import {
 } from "../../services/supabase/feed";
 import { FEED_BODY_MAX, authorName, formatWhen, validateMessage } from "../../utils/feed.js";
 import { FeedAvatar } from "./FeedAvatar.jsx";
+import { BackButton, RefreshButton } from "./FeedButtons.jsx";
 import { FeedMessage } from "./FeedMessage.jsx";
 
 const REFRESH_MS = 30000;
@@ -100,8 +101,8 @@ export const ThreadView = ({ thread, userId, playerId, isStaff, onBack, onChange
   return (
     <div className="feed__thread">
       <div className="feed__thread-top">
-        <button className="btn btn-secondary" onClick={() => onBack(newest)}>← All threads</button>
-        <button className="btn btn-secondary" onClick={() => load()} disabled={loading}>Refresh</button>
+        <BackButton onClick={() => onBack(newest)}>All threads</BackButton>
+        <RefreshButton onClick={() => load()} loading={loading} />
       </div>
 
       <h3 className="feed__thread-title">
@@ -121,19 +122,19 @@ export const ThreadView = ({ thread, userId, playerId, isStaff, onBack, onChange
         <div className="feed__mod">
           {isStaff ? (
             <>
-              <button className="btn btn-secondary" onClick={() => changeFlags({ pinned: !meta.pinned })}>
+              <button className="feed__btn feed__btn--ghost" onClick={() => changeFlags({ pinned: !meta.pinned })}>
                 {meta.pinned ? "Unpin announcement" : "Pin as announcement"}
               </button>
-              <button className="btn btn-secondary" onClick={() => changeFlags({ locked: !meta.locked })}>
+              <button className="feed__btn feed__btn--ghost" onClick={() => changeFlags({ locked: !meta.locked })}>
                 {meta.locked ? "Unlock" : "Lock"}
               </button>
-              <button className="btn btn-secondary" onClick={() => changeFlags({ hidden: !meta.hidden })}>
+              <button className="feed__btn feed__btn--ghost" onClick={() => changeFlags({ hidden: !meta.hidden })}>
                 {meta.hidden ? "Show thread" : "Hide thread"}
               </button>
             </>
           ) : null}
           {canDeleteThread ? (
-            <button className="btn btn-secondary" onClick={removeThread}>Delete thread</button>
+            <button className="feed__btn feed__btn--ghost" onClick={removeThread}>Delete thread</button>
           ) : null}
         </div>
       ) : null}
@@ -171,7 +172,7 @@ export const ThreadView = ({ thread, userId, playerId, isStaff, onBack, onChange
           />
           <div className="feed__form-row">
             <span className="feed__counter">{reply.length}/{FEED_BODY_MAX}</span>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
+            <button type="submit" className="feed__btn feed__btn--primary" disabled={busy}>
               {busy ? "Posting..." : "Reply"}
             </button>
           </div>

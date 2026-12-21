@@ -4,6 +4,7 @@ import { fetchMyPins, fetchThreads, pinThread, unpinThread } from "../../service
 import { authorName, formatWhen, hasNewActivity, partitionThreads } from "../../utils/feed.js";
 import { loadSeen, markSeen } from "../../utils/feed-seen.js";
 import { FeedAvatar } from "./FeedAvatar.jsx";
+import { NewThreadButton, RefreshButton } from "./FeedButtons.jsx";
 import { NewThreadForm } from "./NewThreadForm.jsx";
 import { ThreadView } from "./ThreadView.jsx";
 import "./Feed.css";
@@ -169,14 +170,8 @@ export const Feed = ({ userId = null, isStaff = false }) => {
         <p className="feed__muted feed__intro">
           Chat about the games, the table, anything PUFC. Text only, keep it friendly.
         </p>
-        <button className="btn btn-secondary" onClick={() => load()} disabled={loading}>
-          {loading ? "Loading..." : "Refresh"}
-        </button>
-        {canPost ? (
-          <button className="btn btn-primary" onClick={() => setComposing((value) => !value)}>
-            {composing ? "Close" : "➕ New thread"}
-          </button>
-        ) : null}
+        <RefreshButton onClick={() => load()} loading={loading} />
+        {canPost ? <NewThreadButton open={composing} onClick={() => setComposing((value) => !value)} /> : null}
       </div>
       {!canPost ? (
         <p className="feed__muted">

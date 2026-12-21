@@ -46,10 +46,10 @@ export const NewThreadForm = ({ onCreated, onCancel }) => {
       />
       <div className="feed__form-row">
         <span className="feed__counter">{body.length}/{FEED_BODY_MAX}</span>
-        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
+        <button type="button" className="feed__btn feed__btn--ghost" onClick={onCancel} disabled={busy}>
           Cancel
         </button>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="feed__btn feed__btn--primary" disabled={busy}>
           {busy ? "Posting..." : "Start thread"}
         </button>
       </div>

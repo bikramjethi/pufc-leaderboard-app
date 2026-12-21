@@ -40,8 +40,8 @@ export const FeedMessage = ({ message, mine, isStaff, playerId, onReact, onEdit,
           <textarea rows={3} value={draft} maxLength={FEED_BODY_MAX} onChange={(e) => setDraft(e.target.value)} aria-label="Edit message" />
           {problem ? <div className="error-message">{problem}</div> : null}
           <div className="feed__form-row">
-            <button className="btn btn-secondary" onClick={() => setEditing(false)}>Cancel</button>
-            <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+            <button className="feed__btn feed__btn--ghost" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="feed__btn feed__btn--primary" onClick={saveEdit}>Save</button>
           </div>
         </div>
       ) : (
