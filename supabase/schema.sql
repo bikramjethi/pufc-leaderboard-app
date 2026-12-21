@@ -833,4 +833,16 @@ create table if not exists public.player_card_overrides (
   updated_at timestamptz not null default now()
 );
 
+-- How often signed-in members use the app: one row per member per day (UTC), written only by
+-- record_member_visit() in rls.sql and read only by admins. Guests are never recorded. `visits` counts
+-- sessions (a new one starts after 30 minutes without activity), `last_seen` is the latest ping.
+create table if not exists public.member_activity (
+  player_id bigint not null references public.players(id) on delete cascade,
+  day date not null,
+  visits int not null default 1 check (visits >= 1),
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  primary key (player_id, day)
+);
+
 notify pgrst, 'reload schema';

@@ -974,4 +974,87 @@ revoke all on function public.admin_rating_votes(bigint) from public;
 revoke execute on function public.admin_rating_votes(bigint) from anon;
 grant execute on function public.admin_rating_votes(bigint) to authenticated;
 
+-- ---------------------------------------------------------------------------------------------
+-- Member activity (how often signed-in members visit)
+--
+-- The app calls record_member_visit() when a signed-in member opens it (and again when a tab that
+-- stayed open comes back after a while). It only ever records the caller's own player: guests cannot
+-- call it, and a staff login with no player is ignored. One row per member per day (UTC); `visits`
+-- goes up only when the last ping was more than 30 minutes ago, so reloads do not inflate it.
+-- Nobody can read or write member_activity directly: admins read it through admin_member_activity().
+-- ---------------------------------------------------------------------------------------------
+
+alter table public.member_activity enable row level security;
+revoke all on public.member_activity from anon, authenticated;
+
+create or replace function public.record_member_visit()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me bigint := public.current_player_id();
+begin
+  if me is null then
+    return;
+  end if;
+  insert into public.member_activity as a (player_id, day, visits, first_seen, last_seen)
+  values (me, (now() at time zone 'utc')::date, 1, now(), now())
+  on conflict (player_id, day) do update
+    set visits = a.visits + case when now() - a.last_seen > interval '30 minutes' then 1 else 0 end,
+        last_seen = now();
+end;
+$$;
+
+revoke all on function public.record_member_visit() from public;
+revoke execute on function public.record_member_visit() from anon;
+grant execute on function public.record_member_visit() to authenticated;
+
+-- Admin only: per member with a login, visits and active days over the last 7 and 30 days, all-time
+-- totals and the last time they were seen. Members who were never seen come back with zeros.
+create or replace function public.admin_member_activity()
+returns table (
+  player_name text,
+  visits_7d int,
+  visits_30d int,
+  active_days_30d int,
+  total_visits int,
+  active_days int,
+  first_seen timestamptz,
+  last_seen timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  today date := (now() at time zone 'utc')::date;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select
+      p.player_name,
+      coalesce(sum(m.visits) filter (where m.day > today - 7), 0)::int,
+      coalesce(sum(m.visits) filter (where m.day > today - 30), 0)::int,
+      (count(m.day) filter (where m.day > today - 30))::int,
+      coalesce(sum(m.visits), 0)::int,
+      count(m.day)::int,
+      min(m.first_seen),
+      max(m.last_seen)
+    from public.player_accounts a
+    join public.players p on p.id = a.player_id
+    left join public.member_activity m on m.player_id = p.id
+    group by p.id, p.player_name
+    order by p.player_name;
+end;
+$$;
+
+revoke all on function public.admin_member_activity() from public;
+revoke execute on function public.admin_member_activity() from anon;
+grant execute on function public.admin_member_activity() to authenticated;
+
 notify pgrst, 'reload schema';
