@@ -49,7 +49,10 @@ export function getNavItems({ adminOverride = false } = {}) {
           icon: "📊",
           enabled: isEnabled(config.STATS_LEADERBOARD?.enabled !== false),
         },
-        { id: "player-cards", label: "Player Cards", icon: "🃏", enabled: isEnabled(config.PLAYER_CARDS?.enabled !== false) },
+        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(config.PLAYER_CARDS?.enabled !== false) },
+        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(config.FIFA_CARDS?.enabled !== false) },
+        // Members only: App.jsx hides it unless a member is logged in.
+        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(config.FIFA_CARDS?.enabled !== false) },
         { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(config.FEED?.enabled !== false) },
         // Members only: App.jsx hides it unless a member is logged in.
         { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },

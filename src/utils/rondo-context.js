@@ -14,7 +14,7 @@ export const SMART_TIPS = {
   },
   profile: {
     title: "✍️ Empty profile nudge",
-    help: "On the Player Cards page, when the member has not answered any profile question. Opens My Profile. Uses {name}.",
+    help: "On the Profile Cards page, when the member has not answered any profile question. Opens My Profile. Uses {name}.",
     text: "{name}, your player card is still empty. Tell us about yourself in My Profile, it takes two minutes! ✍️",
   },
   overtake: {

@@ -22,6 +22,8 @@ import {
   MyProfile,
   Rondo,
   PlayerCards,
+  FifaCards,
+  RateTeammates,
   Feed,
 } from "./navigation/lazy-tabs.js";
 import "./App.css";
@@ -59,6 +61,9 @@ import {
 import hallOfFameData from "./components/hall-of-fame/hall-of-fame.json";
 
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
+
+// Tabs that only make sense for a signed-in member.
+const MEMBER_ONLY_TABS = new Set(["my-profile", "rate-teammates"]);
 // Hall of Fame members get a player card (with their badge) even without season stats.
 const HALL_OF_FAME_NAMES = hallOfFameData.map((member) => member.name);
 
@@ -164,7 +169,7 @@ function App() {
       ...group,
       items: group.items.filter(
         (item) =>
-          (showAdminTools || item.id !== "admins-corner") && (memberName || item.id !== "my-profile")
+          (showAdminTools || item.id !== "admins-corner") && (memberName || !MEMBER_ONLY_TABS.has(item.id))
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -178,9 +183,10 @@ function App() {
     }
   }, [showAdminTools, authStatus, activeTab, adminViewOverride]);
 
-  // My Profile needs a login: signed-out visitors on that tab (saved link, sign-out) are moved off it.
+  // My Profile and Rate Teammates need a login: signed-out visitors on those tabs (saved link,
+  // sign-out) are moved off them.
   useEffect(() => {
-    if (activeTab === "my-profile" && authStatus !== "loading" && !authSession) {
+    if (MEMBER_ONLY_TABS.has(activeTab) && authStatus !== "loading" && !authSession) {
       setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
     }
   }, [activeTab, authStatus, authSession, adminViewOverride]);
@@ -216,7 +222,9 @@ function App() {
       "weekend-roster": "Weekend Roster",
       "inactive-players": "Inactive Players",
       "onloan-roster": "On Loan Players",
-      "player-cards": "Player Cards",
+      "player-cards": "Profile Cards",
+      "fifa-cards": "FIFA Cards, rated by teammates",
+      "rate-teammates": "Rate your teammates",
       feed: "Threads from the squad",
       "my-profile": "My Profile",
       "admins-corner": "Admin tools",
@@ -309,7 +317,7 @@ function App() {
 
   // Rondo only suggests pages this visitor can actually open right now.
   const isRondoTabAvailable = (tabId) => {
-    if (tabId === "my-profile") return Boolean(memberName);
+    if (MEMBER_ONLY_TABS.has(tabId)) return Boolean(memberName);
     if (tabId === "admins-corner") return showAdminTools;
     return getEnabledAppTabIds({ adminOverride: adminViewOverride }).includes(tabId);
   };
@@ -597,6 +605,19 @@ function App() {
               extraNames={HALL_OF_FAME_NAMES}
               onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
             />
+          ) : activeTab === "fifa-cards" ? (
+            <FifaCards
+              userId={authSession?.user?.id ?? null}
+              onRate={memberName ? () => handleNavClick("rate-teammates") : null}
+            />
+          ) : activeTab === "rate-teammates" ? (
+            authSession ? (
+              <RateTeammates
+                userId={authSession.user.id}
+                players={players}
+                seasonLabel={selectedYear === "all-time" ? "all-time" : `${selectedYear}`}
+              />
+            ) : null
           ) : activeTab === "feed" ? (
             <Feed userId={authSession?.user?.id ?? null} isStaff={showAdminTools} />
           ) : activeTab === "my-profile" ? (

@@ -129,7 +129,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
       <header className="my-profile__header">
         <h2>My profile</h2>
         <p className="my-profile__hint">
-          Everything here is optional. Whatever you fill in shows on your card on the Player Cards tab,
+          Everything here is optional. Whatever you fill in shows on your card on the Profile Cards tab,
           which everyone can see. Clear a box and save to remove it.
         </p>
       </header>

@@ -273,9 +273,14 @@ export const config = {
   },
 
   // Create Lineup Admin Tool
-  // Player Cards tab: a grid of every player's card with the profile details members filled in
+  // Profile Cards tab: a grid of every player's card with the profile details members filled in
   PLAYER_CARDS: {
-    enabled: true,                     // Show/hide the Player Cards tab
+    enabled: true,                     // Show/hide the Profile Cards tab
+  },
+
+  // FIFA Cards and Rate Teammates tabs: FIFA-style cards built from teammates' ratings
+  FIFA_CARDS: {
+    enabled: true,                     // Show/hide both tabs
   },
 
   // Feed tab: text-only threads where members chat. Moderation happens inside the tab.
