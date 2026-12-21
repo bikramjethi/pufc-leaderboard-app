@@ -70,3 +70,17 @@ export const ratePlayer = async ({ playerId, position, stats }) =>
 /** Removes my rating of one teammate (row-level security only lets me remove my own). */
 export const removeMyVote = async (playerId) =>
   check(await client().from("player_rating_votes").delete().eq("player_id", playerId));
+
+/** Staff: the card positions that were set by hand, as { player_id, position } rows. */
+export const fetchCardOverrides = async () =>
+  check(await client().from("player_card_overrides").select("player_id,position").order("player_id"));
+
+/** Staff: pin a card's position, or pass null to go back to the teammates' vote. */
+export const setCardPositionOverride = async (playerId, position) =>
+  position
+    ? check(await client().from("player_card_overrides").upsert({ player_id: playerId, position, updated_at: new Date().toISOString() }))
+    : check(await client().from("player_card_overrides").delete().eq("player_id", playerId));
+
+/** Staff: delete every vote one rater cast (or only the ones about `playerId`). Resolves to how many were removed. */
+export const staffClearVotes = async (raterPlayerId, playerId = null) =>
+  check(await client().rpc("staff_clear_rating_votes", { p_rater_player_id: raterPlayerId, p_player_id: playerId }));
