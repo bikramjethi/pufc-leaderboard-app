@@ -664,4 +664,16 @@ create policy "members manage own feed pins"
     and exists (select 1 from public.feed_threads t where t.id = feed_pins.thread_id)
   );
 
+-- Guests (the anon role) may only read threads, messages and reactions. Row-level security already
+-- refuses their writes, because every write policy above is "to authenticated"; these revokes take
+-- the privileges away as well, so a slip in a policy later could still not let a guest push data in.
+-- Pins are private, so guests get no access to them at all.
+revoke insert, update, delete, truncate, references, trigger
+  on public.feed_threads, public.feed_messages, public.feed_reactions from anon;
+revoke all on public.feed_pins from anon;
+revoke all on sequence public.feed_threads_id_seq, public.feed_messages_id_seq from anon;
+revoke execute on function public.feed_start_thread(text, text) from anon;
+revoke execute on function public.current_player_id() from anon;
+revoke execute on function public.feed_thread_has_other_authors(bigint) from anon;
+
 notify pgrst, 'reload schema';
