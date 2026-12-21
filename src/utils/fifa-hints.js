@@ -16,6 +16,17 @@ const HINTS = [
   { key: "phy", measure: (p) => Number(p.matches) || 0, text: (v) => `${v} games played` },
 ];
 
+// Which hints make sense for which positions (goalkeepers get none: the match data says nothing about them).
+const HINT_POSITIONS = {
+  sho: ["ST", "SS", "LW", "RW", "CAM", "LM", "RM", "CM"],
+  def: ["CB", "LB", "RB", "CDM", "CM"],
+  phy: ["CB", "LB", "RB", "CDM", "CM", "LM", "RM", "CAM", "LW", "RW", "SS", "ST"],
+};
+
+/** Only the hints that matter for `position`. */
+export const hintsForPosition = (position, hints) =>
+  Object.fromEntries(Object.entries(hints ?? {}).filter(([key]) => HINT_POSITIONS[key]?.includes(position)));
+
 /** Share of `values` that are lower than `value`, as a whole percent (0-99). */
 const percentAhead = (value, values) =>
   Math.min(99, Math.round((values.filter((other) => other < value).length / Math.max(values.length, 1)) * 100));

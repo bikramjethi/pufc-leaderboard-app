@@ -1,0 +1,72 @@
+import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
+import { photoFromRow } from "../../utils/member-profile.js";
+import { withOverall } from "../../utils/fifa-cards.js";
+
+const TABLE_MISSING = "PGRST205";
+const FUNCTION_MISSING = "PGRST202";
+
+const client = () => {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Player ratings need Supabase to be set up.");
+  return supabase;
+};
+
+/** Setup problems get a clear hint; rule messages from the database (like "You cannot rate yourself.") pass through. */
+const explain = (error) => {
+  if (error?.code === TABLE_MISSING || error?.code === FUNCTION_MISSING) {
+    return new Error("Player ratings are not in the database yet. Run supabase/schema.sql and then supabase/rls.sql.");
+  }
+  return new Error(error?.message || "Something went wrong with the ratings.");
+};
+
+const check = ({ data, error }) => {
+  if (error) throw explain(error);
+  return data;
+};
+
+/** Every card with 3 or more raters (averaged), each with its overall rating and photo. Open to guests. */
+export const fetchFifaCards = async () =>
+  (check(await client().rpc("get_fifa_cards")) ?? []).map((row) => ({
+    ...withOverall(row),
+    photo: photoFromRow(row),
+  }));
+
+/** The players a member can rate: everyone tracked, with their profile photo. Names sorted A-Z. */
+export const fetchRatablePlayers = async () =>
+  check(
+    await client()
+      .from("players")
+      .select("id,player_name,member_profiles(photo_path,photo_updated_at)")
+      .eq("is_tracked", true)
+      .order("player_name", { ascending: true })
+  ).map((row) => {
+    const profile = Array.isArray(row.member_profiles) ? row.member_profiles[0] : row.member_profiles;
+    return { id: row.id, name: row.player_name, photo: photoFromRow(profile) };
+  });
+
+/** The signed-in member's own votes (the database returns nobody else's), as plain rows. */
+export const fetchMyVotes = async () =>
+  check(
+    await client()
+      .from("player_rating_votes")
+      .select("player_id,position,pac,sho,pas,dri,def,phy,updated_at")
+      .order("updated_at", { ascending: false })
+  );
+
+/** Saves (or changes) my rating of one teammate. `stats` is { pac, sho, pas, dri, def, phy } as numbers. */
+export const ratePlayer = async ({ playerId, position, stats }) =>
+  check(
+    await client().rpc("rate_player", {
+      p_player_id: playerId,
+      p_position: position,
+      p_pac: stats.pac,
+      p_sho: stats.sho,
+      p_pas: stats.pas,
+      p_dri: stats.dri,
+      p_def: stats.def,
+      p_phy: stats.phy,
+    })
+  );
+
+/** Removes my rating of one teammate (row-level security only lets me remove my own). */
+export const removeMyVote = async (playerId) =>
+  check(await client().from("player_rating_votes").delete().eq("player_id", playerId));
