@@ -798,7 +798,8 @@ create table if not exists public.feed_pins (
 );
 
 -- FIFA-style cards, rated by teammates. One row per rater and rated player: re-rating overwrites it.
--- Votes are private (see rls.sql): members only ever see their own, the cards use averages.
+-- Votes are private from other members (see rls.sql): members only ever see their own, the cards use
+-- averages, and only an admin can see who rated whom.
 -- Rows are written through rate_player() so the rater is always the signed-in member.
 create table if not exists public.player_rating_votes (
   rater_player_id bigint not null references public.players(id) on delete cascade,

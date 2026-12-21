@@ -681,8 +681,10 @@ revoke execute on function public.feed_thread_has_other_authors(bigint) from ano
 -- Who may do what:
 --   * a member (active login with a player) rates teammates through rate_player(); a rating can be
 --     changed or removed later, and nobody can rate themselves;
---   * votes are private: a member can read only their own, and not even staff can read the rest.
---     The card numbers come from get_fifa_cards(), which returns averages only;
+--   * votes are private from other members: a member can read only their own, and staff cannot read
+--     the table either. The card numbers come from get_fifa_cards(), which returns averages only.
+--     Only an admin can see who rated whom, through admin_rating_raters() / admin_rating_votes()
+--     (the Rating Insights tab), and the app says so to members;
 --   * a card shows only once 3 or more teammates have rated the player (hard-coded below and in
 --     src/utils/fifa-cards.js: keep both in step);
 --   * staff (admin/editor) can set a card's position (player_card_overrides) and can clear all the
@@ -893,5 +895,83 @@ $$;
 
 revoke all on function public.get_fifa_cards() from public;
 grant execute on function public.get_fifa_cards() to anon, authenticated;
+
+-- Admins Corner "Rating Insights": which members rated whom, and what they gave. Admin only (not
+-- editors): members rate on the understanding that other members cannot see individual ratings, and
+-- the app tells them an admin can. Both functions return nothing to anyone else.
+-- Every member with a login (a player_accounts row), with how many players they have rated. It is
+-- computed on every call, so a login added later shows up straight away.
+create or replace function public.admin_rating_raters()
+returns table (player_id bigint, player_name text, is_active boolean, ratings_given int)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select
+      p.id,
+      p.player_name,
+      a.is_active,
+      (select count(*)::int from public.player_rating_votes v where v.rater_player_id = p.id)
+    from public.player_accounts a
+    join public.players p on p.id = a.player_id
+    order by p.player_name;
+end;
+$$;
+
+revoke all on function public.admin_rating_raters() from public;
+revoke execute on function public.admin_rating_raters() from anon;
+grant execute on function public.admin_rating_raters() to authenticated;
+
+-- Every rating one member has given, with the rated player's name and photo.
+create or replace function public.admin_rating_votes(p_rater_player_id bigint)
+returns table (
+  player_id bigint,
+  player_name text,
+  position text,
+  pac int,
+  sho int,
+  pas int,
+  dri int,
+  def int,
+  phy int,
+  updated_at timestamptz,
+  photo_path text,
+  photo_updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select
+      p.id,
+      p.player_name,
+      v.position,
+      v.pac::int, v.sho::int, v.pas::int, v.dri::int, v.def::int, v.phy::int,
+      v.updated_at,
+      mp.photo_path,
+      mp.photo_updated_at
+    from public.player_rating_votes v
+    join public.players p on p.id = v.player_id
+    left join public.member_profiles mp on mp.player_id = p.id
+    where v.rater_player_id = p_rater_player_id
+    order by p.player_name;
+end;
+$$;
+
+revoke all on function public.admin_rating_votes(bigint) from public;
+revoke execute on function public.admin_rating_votes(bigint) from anon;
+grant execute on function public.admin_rating_votes(bigint) to authenticated;
 
 notify pgrst, 'reload schema';
