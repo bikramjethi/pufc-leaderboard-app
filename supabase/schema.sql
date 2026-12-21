@@ -747,4 +747,54 @@ from (values
 ) as starter(message, url)
 where not exists (select 1 from public.rondo_suggestions);
 
+-- Feed: text-only threads. A thread is a title plus messages (the first message is the opening
+-- post); replies are flat. The author columns are filled by triggers in rls.sql, never by the
+-- client. `pinned` is the admin pin (announcements); a member's own pins live in feed_pins and
+-- only they can see them. `hidden` and `locked` are moderation switches.
+create table if not exists public.feed_threads (
+  id bigint generated always as identity primary key,
+  title text not null check (char_length(btrim(title)) between 1 and 80),
+  author_user_id uuid references auth.users(id) on delete set null,
+  author_player_id bigint references public.players(id) on delete set null,
+  pinned boolean not null default false,
+  locked boolean not null default false,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now(),
+  last_activity_at timestamptz not null default now()
+);
+
+create index if not exists feed_threads_order_idx
+  on public.feed_threads (pinned desc, last_activity_at desc);
+
+create table if not exists public.feed_messages (
+  id bigint generated always as identity primary key,
+  thread_id bigint not null references public.feed_threads(id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 500),
+  author_user_id uuid references auth.users(id) on delete set null,
+  author_player_id bigint references public.players(id) on delete set null,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+
+create index if not exists feed_messages_thread_idx
+  on public.feed_messages (thread_id, created_at);
+
+-- One row per member, message and emoji. The emoji set is fixed so this cannot be used to store text.
+create table if not exists public.feed_reactions (
+  message_id bigint not null references public.feed_messages(id) on delete cascade,
+  player_id bigint not null references public.players(id) on delete cascade,
+  emoji text not null check (emoji in ('🔥', '👏', '😂', '❤️', '👍')),
+  created_at timestamptz not null default now(),
+  primary key (message_id, player_id, emoji)
+);
+
+-- A member's private pins: only they can read them (see rls.sql).
+create table if not exists public.feed_pins (
+  player_id bigint not null references public.players(id) on delete cascade,
+  thread_id bigint not null references public.feed_threads(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (player_id, thread_id)
+);
+
 notify pgrst, 'reload schema';
