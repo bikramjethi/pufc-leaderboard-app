@@ -1,3 +1,5 @@
+import { PROFILE_FIELDS, photoFromRow, profileFilledCount, rowToProfile } from "../../utils/member-profile.js";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "has_login" false = flagged but no login created yet; never = login exists, never signed in. */
@@ -24,6 +26,43 @@ export const summarizeMemberLogins = (rows) => {
   });
   return counts;
 };
+
+const nameKey = (name) => String(name ?? "").trim().toLowerCase();
+
+/**
+ * Adds profile progress to each login row, matched on player name: `profileFilled` of
+ * `profileTotal` questions answered, and `hasPhoto`. A member with no saved profile is 0 of the
+ * total with no photo. `profileRows` is null when profiles could not be loaded, so the columns
+ * show "unknown" (profileFilled null) instead of a misleading 0.
+ */
+export const withProfileProgress = (loginRows, profileRows) => {
+  const byName = new Map((profileRows ?? []).map((row) => [nameKey(row.player_name), row]));
+  return loginRows.map((row) => {
+    if (profileRows === null) return { ...row, profileFilled: null, profileTotal: PROFILE_FIELDS.length, hasPhoto: null };
+    const profile = byName.get(nameKey(row.player_name));
+    return {
+      ...row,
+      profileFilled: profile ? profileFilledCount(rowToProfile(profile)) : 0,
+      profileTotal: PROFILE_FIELDS.length,
+      hasPhoto: Boolean(photoFromRow(profile)),
+    };
+  });
+};
+
+/** Among members who have a login (the only ones who can fill a profile): how many have started, finished, added a photo. */
+export const summarizeProfiles = (rows) => {
+  const members = rows.filter((row) => row.has_login && row.profileFilled !== null);
+  return {
+    members: members.length,
+    started: members.filter((row) => row.profileFilled > 0).length,
+    complete: members.filter((row) => row.profileFilled === row.profileTotal).length,
+    withPhoto: members.filter((row) => row.hasPhoto).length,
+  };
+};
+
+/** Names of members with a login whose profile has no answers yet, for chasing them up. */
+export const namesToChase = (rows) =>
+  rows.filter((row) => row.has_login && row.profileFilled === 0).map((row) => row.player_name);
 
 export const formatLastLogin = (timestamp, now = Date.now()) => {
   if (!timestamp) return "Never";

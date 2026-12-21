@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchMemberLogins } from "../../services/supabase/data";
+import { fetchMemberLogins, fetchMemberProfiles } from "../../services/supabase/data";
 import {
   formatLastLogin,
   getLoginState,
+  namesToChase,
   sortMemberLogins,
   summarizeMemberLogins,
+  summarizeProfiles,
+  withProfileProgress,
 } from "./member-logins-utils.js";
 
 const STATE_LABELS = {
@@ -18,12 +21,19 @@ export const MemberLoginsPanel = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profilesUnavailable, setProfilesUnavailable] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    setCopied(false);
     try {
-      setRows(await fetchMemberLogins());
+      const logins = await fetchMemberLogins();
+      // Profile progress is a bonus: if profiles cannot be read, still show the logins.
+      const profiles = await fetchMemberProfiles().catch(() => null);
+      setProfilesUnavailable(profiles === null);
+      setRows(withProfileProgress(logins, profiles));
     } catch (e) {
       setError(e?.message || "Could not load member logins.");
     } finally {
@@ -37,6 +47,17 @@ export const MemberLoginsPanel = () => {
 
   const sorted = useMemo(() => sortMemberLogins(rows), [rows]);
   const summary = useMemo(() => summarizeMemberLogins(rows), [rows]);
+  const profileSummary = useMemo(() => summarizeProfiles(rows), [rows]);
+  const toChase = useMemo(() => namesToChase(rows), [rows]);
+
+  const copyToChase = async () => {
+    try {
+      await navigator.clipboard.writeText(toChase.join(", "));
+      setCopied(true);
+    } catch {
+      setError("Could not copy. Select the names in the table instead.");
+    }
+  };
 
   return (
     <div className="player-admin-panel">
@@ -58,6 +79,20 @@ export const MemberLoginsPanel = () => {
           </span>
         ) : null}
       </div>
+      {!loading && !error && !profilesUnavailable && profileSummary.members > 0 ? (
+        <div className="player-admin-toolbar">
+          <span className="player-admin-help">
+            Profiles: {profileSummary.started} of {profileSummary.members} members with a login have answered at least
+            one question · {profileSummary.complete} complete · {profileSummary.withPhoto} added a photo
+          </span>
+          <button className="btn btn-secondary" onClick={copyToChase} disabled={toChase.length === 0}>
+            {copied ? "Copied" : `Copy names with an empty profile (${toChase.length})`}
+          </button>
+        </div>
+      ) : null}
+      {profilesUnavailable && !loading ? (
+        <p className="player-admin-help">Profile progress is unavailable (could not load member profiles).</p>
+      ) : null}
       {error ? <div className="error-message">{error}</div> : null}
       {!error && !loading && rows.length === 0 ? (
         <p className="player-admin-help">No members yet. Mark players "Needs login" first.</p>
@@ -71,6 +106,8 @@ export const MemberLoginsPanel = () => {
                 <th>Member ID</th>
                 <th>Status</th>
                 <th>Last login</th>
+                <th>Profile</th>
+                <th>Photo</th>
               </tr>
             </thead>
             <tbody>
@@ -85,6 +122,8 @@ export const MemberLoginsPanel = () => {
                   <td title={row.last_sign_in_at ? new Date(row.last_sign_in_at).toLocaleString() : ""}>
                     {formatLastLogin(row.last_sign_in_at)}
                   </td>
+                  <td>{row.has_login && row.profileFilled !== null ? `${row.profileFilled}/${row.profileTotal}` : "—"}</td>
+                  <td>{row.has_login && row.hasPhoto !== null ? (row.hasPhoto ? "✓" : "—") : "—"}</td>
                 </tr>
               ))}
             </tbody>
