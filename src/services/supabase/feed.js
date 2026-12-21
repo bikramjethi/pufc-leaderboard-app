@@ -45,7 +45,7 @@ const MESSAGE_COLUMNS =
  * the whole list lets every thread show expanded without a request per thread. If more than `limit`
  * exist, the newest `limit` are kept. Returns [] for an empty list of ids.
  */
-export const fetchMessagesForThreads = async (threadIds, limit = 1500) =>
+export const fetchMessagesForThreads = async (threadIds, limit = 1000) =>
   threadIds.length === 0
     ? []
     : check(

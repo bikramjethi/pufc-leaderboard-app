@@ -40,12 +40,14 @@ export const Feed = ({ userId = null, isStaff = false }) => {
     try {
       const rows = await fetchThreads();
       const grouped = groupMessagesByThread(await fetchMessagesForThreads(rows.map((row) => row.id)));
-      if (ticket !== latestLoad.current) return; // a newer load is already on its way
+      if (ticket !== latestLoad.current) return null; // a newer load is already on its way
       setThreads(rows);
       setMessages(grouped);
       if (!silent) setError("");
+      return rows;
     } catch (e) {
       if (!silent) setError(e?.message || "Could not load the feed.");
+      return null;
     } finally {
       if (ticket === latestLoad.current) setLoading(false);
     }
@@ -77,12 +79,16 @@ export const Feed = ({ userId = null, isStaff = false }) => {
     };
   }, [userId]);
 
-  // A thread counts as seen once its expanded card has been shown.
-  useEffect(() => {
-    threads.forEach((thread) => {
-      if (!collapsed.has(thread.id)) seenRef.current = markSeen(seenRef.current, thread.id, thread.last_activity_at);
-    });
-  }, [threads, collapsed]);
+  /** A thread counts as seen once its expanded card has been shown. */
+  const markShownSeen = useCallback(
+    (rows) =>
+      rows.forEach((thread) => {
+        if (!collapsed.has(thread.id)) seenRef.current = markSeen(seenRef.current, thread.id, thread.last_activity_at);
+      }),
+    [collapsed]
+  );
+
+  useEffect(() => markShownSeen(threads), [threads, markShownSeen]);
 
   const { mine, announcements, rest } = useMemo(() => partitionThreads(threads, pins), [threads, pins]);
 
@@ -95,7 +101,8 @@ export const Feed = ({ userId = null, isStaff = false }) => {
 
   /** After the visitor's own change: reload and clear the NEW badges of what they have been looking at. */
   const reloadAfterAction = async () => {
-    await load(true);
+    const rows = await load(true);
+    if (rows) markShownSeen(rows);
     setBadgeSeen(seenRef.current);
   };
 
@@ -163,7 +170,7 @@ export const Feed = ({ userId = null, isStaff = false }) => {
           onCancel={() => setComposing(false)}
           onCreated={async () => {
             setComposing(false);
-            await load();
+            await reloadAfterAction();
           }}
         />
       ) : null}

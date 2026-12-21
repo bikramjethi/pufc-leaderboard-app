@@ -41,7 +41,7 @@ export const ThreadCard = ({
   const canDeleteThread =
     isStaff || (Boolean(userId) && thread.author_user_id === userId && messages.every((m) => m.author_user_id === userId));
   const { shown, earlier } = visibleMessages(messages, showAll);
-  const count = messages.length || thread.messageCount;
+  const count = thread.messageCount;
 
   /** Runs a database change, shows its error if refused, then reloads. Returns true on success. */
   const run = async (action) => {
