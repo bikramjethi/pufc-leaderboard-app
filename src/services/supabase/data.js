@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
 import { PROFILE_COLUMNS } from "../../utils/member-profile.js";
-import { DEFAULT_RONDO_LABELS, RONDO_TIMING_SETTINGS, parseRondoSettings, parseTimingSeconds } from "../../utils/rondo.js";
+import { DEFAULT_RONDO_LABELS, RONDO_TIMING_SETTINGS, parseTimingSeconds } from "../../utils/rondo.js";
+import { SMART_TIP_KEYS, parseAllRondoSettings } from "../../utils/rondo-context.js";
 import {
   normalizeAttendancePlayer,
   normalizeAttendanceSummary,
@@ -427,7 +428,7 @@ const explainMissingRondoTable = (error) =>
 const RONDO_CONFIG_KEY = "rondo";
 
 /** Everything staff set about Rondo (hello, gap between tips, theme tip), parsed; missing means built-in. */
-export const fetchRondoSettings = async () => parseRondoSettings(await fetchAppConfig(RONDO_CONFIG_KEY));
+export const fetchRondoSettings = async () => parseAllRondoSettings(await fetchAppConfig(RONDO_CONFIG_KEY));
 
 /**
  * Change some of Rondo's settings without touching the others (they share one app_config row).
@@ -468,6 +469,20 @@ export const saveRondoLabels = (labels) => {
       .filter(([, text]) => text)
   );
   return updateRondoSettings({ labels: Object.keys(saved).length ? saved : null });
+};
+
+/**
+ * Save the smart tips ({ birthday, profile, overtake }, each { text, enabled }). Only what differs from
+ * the built-in is stored: custom text, or enabled false.
+ */
+export const saveRondoSmartTips = (tips) => {
+  const saved = {};
+  SMART_TIP_KEYS.forEach((key) => {
+    const text = String(tips?.[key]?.text ?? "").trim();
+    const entry = { ...(text ? { text } : {}), ...(tips?.[key]?.enabled === false ? { enabled: false } : {}) };
+    if (Object.keys(entry).length) saved[key] = entry;
+  });
+  return updateRondoSettings({ smartTips: Object.keys(saved).length ? saved : null });
 };
 
 /** Save the theme tip's text (empty = built-in) and whether Rondo shows it at all. */
