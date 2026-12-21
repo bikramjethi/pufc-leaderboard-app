@@ -38,6 +38,7 @@ import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
 import { useAuthRole } from "./hooks/useAuthRole.js";
 import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
+import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
 import { LoginModal, WelcomeToast } from "./components/login";
 import { MemberContext } from "./context/member-context.js";
@@ -139,6 +140,8 @@ function App() {
   // "Hi <name>" in the header for a signed-in member, plus a one-off thank-you toast right after
   // they log in (not when an existing session is restored on page load).
   const memberName = useMemberName(authSession);
+  // Visit counts are kept for signed-in members only; guests are never recorded.
+  useVisitTracking(authSession?.user?.id ?? null, Boolean(memberName));
   const [welcomePending, setWelcomePending] = useState(false);
   const [welcomeName, setWelcomeName] = useState(null);
   useEffect(() => {

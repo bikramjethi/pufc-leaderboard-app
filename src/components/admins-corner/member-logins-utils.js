@@ -49,6 +49,30 @@ export const withProfileProgress = (loginRows, profileRows) => {
   });
 };
 
+/**
+ * Adds visit counts to each login row, matched on player name: visits7d, visits30d, activeDays30d and
+ * lastSeen. `activityRows` is null when the numbers could not be loaded (visits stay null, shown as
+ * "unknown"); a member with no recorded visit gets zeros and a null lastSeen.
+ */
+export const withActivity = (loginRows, activityRows) => {
+  const byName = new Map((activityRows ?? []).map((row) => [nameKey(row.player_name), row]));
+  return loginRows.map((row) => {
+    if (activityRows === null) return { ...row, visits7d: null, visits30d: null, activeDays30d: null, lastSeen: null };
+    const activity = byName.get(nameKey(row.player_name));
+    return {
+      ...row,
+      visits7d: activity?.visits_7d ?? 0,
+      visits30d: activity?.visits_30d ?? 0,
+      activeDays30d: activity?.active_days_30d ?? 0,
+      lastSeen: activity?.last_seen ?? null,
+    };
+  });
+};
+
+/** Members with a login seen in the last `days` days (needs withActivity first). */
+export const countSeenWithin = (rows, days, now = Date.now()) =>
+  rows.filter((row) => row.has_login && row.lastSeen && now - new Date(row.lastSeen).getTime() < days * DAY_MS).length;
+
 /** Among members who have a login (the only ones who can fill a profile): how many have started, finished, added a photo. */
 export const summarizeProfiles = (rows) => {
   const members = rows.filter((row) => row.has_login && row.profileFilled !== null);

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchMemberLogins, fetchMemberProfiles } from "../../services/supabase/data";
+import { fetchMemberActivity } from "../../services/supabase/activity";
 import {
+  countSeenWithin,
   formatLastLogin,
   getLoginState,
   namesToChase,
   sortMemberLogins,
   summarizeMemberLogins,
   summarizeProfiles,
+  withActivity,
   withProfileProgress,
 } from "./member-logins-utils.js";
 
@@ -22,6 +25,7 @@ export const MemberLoginsPanel = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profilesUnavailable, setProfilesUnavailable] = useState(false);
+  const [activityUnavailable, setActivityUnavailable] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
@@ -33,7 +37,10 @@ export const MemberLoginsPanel = () => {
       // Profile progress is a bonus: if profiles cannot be read, still show the logins.
       const profiles = await fetchMemberProfiles().catch(() => null);
       setProfilesUnavailable(profiles === null);
-      setRows(withProfileProgress(logins, profiles));
+      // Visit counts are a bonus too (they need the activity functions from rls.sql).
+      const activity = await fetchMemberActivity().catch(() => null);
+      setActivityUnavailable(activity === null);
+      setRows(withActivity(withProfileProgress(logins, profiles), activity));
     } catch (e) {
       setError(e?.message || "Could not load member logins.");
     } finally {
@@ -63,8 +70,11 @@ export const MemberLoginsPanel = () => {
     <div className="player-admin-panel">
       <h3>Member logins</h3>
       <p className="player-admin-help">
-        Last login is the last time the member typed their password. A session the browser keeps
-        open does not update it, so it shows when they last logged in, not when they last visited.
+        Last login is the last time the member typed their password. Last seen and the visit counts come
+        from visit tracking, which records only signed-in members (never guests) and works even when the
+        browser keeps a session open. A visit is a session: it starts when a member opens the app, and a
+        tab left open counts again after 30 minutes away. Counting starts once the activity SQL is run, so
+        earlier visits are not included.
         Players marked "Needs login" with no login yet are created with{" "}
         <code>npm run create-members</code>.
       </p>
@@ -79,6 +89,15 @@ export const MemberLoginsPanel = () => {
           </span>
         ) : null}
       </div>
+      {!loading && !error && !activityUnavailable ? (
+        <p className="player-admin-help">
+          Seen in the last 7 days: {countSeenWithin(rows, 7)} of {summary.total - summary["no-login"]} members with a
+          login · last 30 days: {countSeenWithin(rows, 30)}
+        </p>
+      ) : null}
+      {activityUnavailable && !loading && !error ? (
+        <p className="player-admin-help">Visit counts are unavailable (run supabase/schema.sql and rls.sql to turn on visit tracking).</p>
+      ) : null}
       {!loading && !error && !profilesUnavailable && profileSummary.members > 0 ? (
         <div className="player-admin-toolbar">
           <span className="player-admin-help">
@@ -106,6 +125,14 @@ export const MemberLoginsPanel = () => {
                 <th>Member ID</th>
                 <th>Status</th>
                 <th>Last login</th>
+                {activityUnavailable ? null : (
+                  <>
+                    <th title="Sessions in the last 7 days">Visits 7d</th>
+                    <th title="Sessions in the last 30 days">Visits 30d</th>
+                    <th title="Different days with a visit in the last 30 days">Days active 30d</th>
+                    <th>Last seen</th>
+                  </>
+                )}
                 <th>Profile</th>
                 <th>Photo</th>
               </tr>
@@ -122,6 +149,16 @@ export const MemberLoginsPanel = () => {
                   <td title={row.last_sign_in_at ? new Date(row.last_sign_in_at).toLocaleString() : ""}>
                     {formatLastLogin(row.last_sign_in_at)}
                   </td>
+                  {activityUnavailable ? null : (
+                    <>
+                      <td>{row.has_login ? row.visits7d : "—"}</td>
+                      <td>{row.has_login ? row.visits30d : "—"}</td>
+                      <td>{row.has_login ? row.activeDays30d : "—"}</td>
+                      <td title={row.lastSeen ? new Date(row.lastSeen).toLocaleString() : ""}>
+                        {row.has_login ? formatLastLogin(row.lastSeen) : "—"}
+                      </td>
+                    </>
+                  )}
                   <td>{row.has_login && row.profileFilled !== null ? `${row.profileFilled}/${row.profileTotal}` : "—"}</td>
                   <td>{row.has_login && row.hasPhoto !== null ? (row.hasPhoto ? "✓" : "—") : "—"}</td>
                 </tr>
