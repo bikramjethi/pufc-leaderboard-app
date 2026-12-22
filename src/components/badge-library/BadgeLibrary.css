@@ -37,9 +37,12 @@
   border-radius: 0.9rem;
 }
 
+/* Earned: a golden outline and glow, a golden ring round the icon. */
 .badge-lib__card--earned {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 1px var(--accent-primary);
+  position: relative;
+  border-color: #e0a800;
+  background: linear-gradient(160deg, rgba(255, 214, 90, 0.16), transparent 55%), var(--bg-card);
+  box-shadow: 0 0 0 1px #e0a800, 0 4px 18px rgba(255, 179, 0, 0.28);
 }
 
 .badge-lib__head {
@@ -48,9 +51,34 @@
   gap: 0.5rem;
 }
 
+.badge-lib__medal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  background: var(--bg-secondary);
+  border: 2px dashed var(--border-color);
+  border-radius: 50%;
+}
+
 .badge-lib__icon {
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.badge-lib__card--earned .badge-lib__medal {
+  background: radial-gradient(circle at 35% 30%, #fff6c9, #ffd24d 70%);
+  border: 2px solid #e0a800;
+  box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.3), 0 0 12px rgba(255, 179, 0, 0.6);
+}
+
+.badge-lib__card--earned .badge-lib__icon {
+  filter: none;
+  opacity: 1;
 }
 
 .badge-lib__title {
@@ -64,8 +92,8 @@
   padding: 0.1rem 0.5rem;
   font-size: 0.68rem;
   font-weight: 800;
-  color: #fff;
-  background: var(--accent-primary);
+  color: #3b2a00;
+  background: linear-gradient(135deg, #ffe27a, #ffb300);
   border-radius: 999px;
 }
 
@@ -110,4 +138,19 @@
 
 .badge-lib__message strong {
   color: var(--text-primary);
+}
+
+.badge-lib__collection {
+  height: 0.6rem;
+  overflow: hidden;
+  background: var(--border-color);
+  border-radius: 999px;
+}
+
+.badge-lib__collection-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffb300, #ffe27a);
+  border-radius: 999px;
+  transition: width 0.5s ease;
 }

@@ -33,9 +33,11 @@ const BadgeCard = ({ badge }) => {
   return (
     <li className={`badge-lib__card${earned ? " badge-lib__card--earned" : ""}`}>
       <div className="badge-lib__head">
-        <span className="badge-lib__icon" aria-hidden="true">{badge.icon}</span>
+        <span className="badge-lib__medal" aria-hidden="true">
+          <span className="badge-lib__icon">{badge.icon}</span>
+        </span>
         <h4 className="badge-lib__title">{badge.title}</h4>
-        {earned ? <span className="badge-lib__tag">Earned</span> : null}
+        {earned ? <span className="badge-lib__tag">✓ Earned</span> : null}
       </div>
       <p className="badge-lib__how">{badge.howToEarn}</p>
       {earned ? <PlayerBadges badges={badge.earned} /> : null}
@@ -97,9 +99,14 @@ export const BadgeLibrary = ({ memberName = null, players = [], seasonDataMap = 
     <div className="badge-lib">
       <p className="badge-lib__intro">
         {playerName
-          ? `You have earned ${earnedCount} of the ${all.length} badges. Pick one you are close to and go and get it.`
+          ? `You have earned ${earnedCount} of the ${all.length} badges. Gold ones are yours; pick one you are close to and go and get it.`
           : "Every badge the squad can earn and what it takes. Log in as a member to see your own badges and track your progress."}
       </p>
+      {playerName ? (
+        <div className="badge-lib__collection" role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={earnedCount} aria-label="Badges earned">
+          <span className="badge-lib__collection-fill" style={{ width: `${all.length ? Math.round((earnedCount / all.length) * 100) : 0}%` }} />
+        </div>
+      ) : null}
       {sections.map((section) => (
         <section key={section.id} className="badge-lib__section">
           <h3 className="badge-lib__section-title">{section.title}</h3>
