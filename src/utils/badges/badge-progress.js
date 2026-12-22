@@ -1,0 +1,243 @@
+import { normalizeName } from "../member-match.js";
+import { PROFILE_FIELDS, profileFilledCount, rowToProfile } from "../member-profile.js";
+import { BADGE_TYPES, describeBadge } from "./badge-types.js";
+import {
+  ATTENDANCE_BADGE_TOP,
+  CENTURY_TIERS,
+  EVER_PRESENT_TIERS,
+  HAT_TRICK_TIERS,
+  IRON_MAN_MIN_SEASON_GAMES,
+  IRON_MAN_MIN_SHARE,
+  PARTNER_BADGE_MIN_VOTES,
+  RATE_BADGE_MIN_MATCHES,
+  SCORER_BADGE_TOP,
+  STREAK_BADGE_MIN_WEEKS,
+} from "./badge-rules.js";
+import { longestWeekStreaks } from "./match-badges.js";
+import { partnerPickCounts } from "./profile-badges.js";
+import { rankRows, round3 } from "./rank.js";
+
+/**
+ * The Badge Library: every badge type, how to earn it, and (for a signed-in member) how far along
+ * they are. Pure functions: the page feeds in data it already loaded.
+ *
+ * A progress object is { ratio 0..1, label ("12 / 20 matches"), message, done }, or null when there
+ * is nothing to track (awarded badges, or ones worked out from match sheets with no simple counter).
+ */
+
+/** Badge types per section, in display order. */
+export const LIBRARY_SECTIONS = [
+  { id: "rating", title: "Rating", blurb: "Rate your teammates to build the FIFA cards.", types: ["ratedCount", "topRater"] },
+  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "efficiency", "hatTricks", "century", "ownGoals"] },
+  {
+    id: "playing",
+    title: "Playing time",
+    blurb: "Turn up, week after week.",
+    types: ["attendance", "ironMan", "midweek", "weekend", "streak", "everPresent"],
+  },
+  { id: "winning", title: "Winning and defending", blurb: "Results and clean defending.", types: ["winner", "defender"] },
+  { id: "versatility", title: "Versatility", blurb: "Play anywhere.", types: ["utility", "allRounder"] },
+  { id: "community", title: "Profile and community", blurb: "Be part of the squad.", types: ["profileComplete", "partnerVotes", "joined"] },
+  { id: "recognition", title: "Recognition", blurb: "Given by the group.", types: ["hallOfFame", "ballonDor"] },
+];
+
+/** Badges that are about one season and so only have a live race while a season is being played. */
+const SEASON_TYPES = new Set(["topScorer", "attendance", "efficiency", "winner", "ironMan", "midweek", "weekend", "streak"]);
+/** Types with no counter to show: decided by the group, or worked out from the match sheets. */
+const AWARDED = new Set(["hallOfFame", "ballonDor"]);
+const AUTOMATIC_NOTE = {
+  joined: "Comes automatically with your first season.",
+  ownGoals: "Nobody is chasing this one. It is simply recorded.",
+  defender: "Worked out automatically from the match sheets.",
+  utility: "Worked out automatically from the match sheets.",
+  allRounder: "Worked out automatically from the match sheets.",
+};
+
+const fmtInt = (n) => String(Math.round(Number(n) || 0));
+/** "goals" -> "goal" for a count of one. */
+const unitFor = (n, unit) => (Number(n) === 1 ? unit.replace(/^(\S+?)s\b/, "$1") : unit);
+const pctText = (v) => `${Math.round(v * 1000) / 10}%`;
+
+const make = (current, target, unit, message, { done = false, format = fmtInt } = {}) => ({
+  ratio: target > 0 ? Math.min(1, Math.max(0, current / target)) : 0,
+  label: done ? "" : `${format(current)} / ${format(target)} ${unit}`.trim(),
+  message,
+  done,
+});
+const message = (text) => ({ ratio: 0, label: "", message: text, done: false });
+
+const findByName = (rows, key) => (rows ?? []).find((row) => normalizeName(row?.name) === key) ?? null;
+
+/** Place in a season ranking: say where you are, or how far you are from the cut-off. */
+const rankProgress = ({ rows, key, getValue, top, minValue = 1, unit }) => {
+  const ranked = rankRows(rows, getValue, { minValue });
+  const me = ranked.find((row) => normalizeName(row.name) === key);
+  if (me && me.rank <= top) {
+    return make(me.value, me.value, unit, top === 1 ? `You are leading with ${fmtInt(me.value)} ${unit}.` : `You are #${me.rank} with ${fmtInt(me.value)} ${unit}.`, { done: true });
+  }
+  const mine = findByName(rows, key);
+  const value = Number(mine ? getValue(mine) : 0) || 0;
+  const cutoff = ranked.filter((row) => row.rank <= top).pop();
+  if (!cutoff) return make(value, minValue, unit, `Nobody is on the board yet. Be the first to ${minValue} ${unit}.`);
+  const gap = cutoff.value - value;
+  return make(value, cutoff.value, unit, `${fmtInt(gap)} more ${unitFor(gap, unit)} to ${top === 1 ? "match the leader" : `reach the top ${top}`}.`);
+};
+
+/** Next tier above a career total, or "top tier reached". */
+const tierProgress = (total, tiersBestFirst, unit) => {
+  const next = [...tiersBestFirst].reverse().find((tier) => tier > total);
+  if (!next) return make(total, total, unit, `Top tier reached with ${fmtInt(total)} ${unit}.`, { done: true });
+  return make(total, next, unit, `${fmtInt(next - total)} more ${unitFor(next - total, unit)} to reach the next tier.`);
+};
+
+/** Win rate and goals per match: you must have played enough matches, then it is a race to the best rate. */
+const rateProgress = ({ rows, key, getValue, format }) => {
+  const mine = findByName(rows, key);
+  const played = Number(mine?.matches) || 0;
+  if (played < RATE_BADGE_MIN_MATCHES) {
+    return make(played, RATE_BADGE_MIN_MATCHES, "matches", `Play ${RATE_BADGE_MIN_MATCHES - played} more matches to qualify.`);
+  }
+  const ranked = rankRows(
+    (rows ?? []).filter((row) => Number(row.matches) >= RATE_BADGE_MIN_MATCHES),
+    getValue,
+    { minValue: 0.001 }
+  );
+  const leader = ranked[0];
+  const me = ranked.find((row) => normalizeName(row.name) === key);
+  if (!leader) return message("Nobody has qualified yet.");
+  if (me?.rank === 1) return make(me.value, me.value, "", `You are leading on ${format(me.value)}.`, { done: true });
+  const value = me?.value ?? 0;
+  return make(value, leader.value, "", `The leader is on ${format(leader.value)} and you are on ${format(value)}.`, { format });
+};
+
+const ironManProgress = ({ file, key }) => {
+  const seasonGames = Number(file?.summary?.totalGames) || 0;
+  if (seasonGames < IRON_MAN_MIN_SEASON_GAMES) return message(`Counted once the season has ${IRON_MAN_MIN_SEASON_GAMES} games on record.`);
+  const mine = findByName(file?.players, key);
+  const played = Number(mine?.totalGames) || 0;
+  const need = Math.ceil(seasonGames * IRON_MAN_MIN_SHARE);
+  if (played >= need) return make(played, played, "games", `You have played ${pctText(Math.min(1, played / seasonGames))} of this season's games.`, { done: true });
+  return make(played, need, "games", `${need - played} more of the ${seasonGames} games so far to reach ${pctText(IRON_MAN_MIN_SHARE)}.`);
+};
+
+const streakProgress = ({ matches, key }) => {
+  const rows = [...longestWeekStreaks(matches)].map(([name, weeks]) => ({ name, weeks }));
+  return rankProgress({ rows, key, getValue: (r) => r.weeks, top: 1, minValue: STREAK_BADGE_MIN_WEEKS, unit: "weeks in a row" });
+};
+
+const ratingProgress = (type, ctx) => {
+  if (!ctx.ratingEnabled) return null;
+  const counts = (ctx.raterCounts ?? []).map((row) => ({ key: normalizeName(row?.player_name), rated: Number(row?.rated) || 0 }));
+  const mine = counts.find((row) => row.key === ctx.key)?.rated ?? 0;
+  const top = Math.max(0, ...counts.map((row) => row.rated));
+  if (type === "ratedCount") {
+    return mine > 0
+      ? make(mine, mine, "players rated", `You have rated ${mine}. Every extra player you rate adds one.`, { done: true })
+      : make(0, 1, "players rated", "Rate a teammate to earn it.");
+  }
+  if (top === 0) return make(0, 1, "players rated", "Nobody has rated yet. Be the first and take the top spot.");
+  if (mine >= top) return make(mine, mine, "players rated", "You are the Top rater. Keep rating to stay ahead!", { done: true });
+  return make(mine, top, "players rated", `${top - mine} more to share the top spot (the leader has rated ${top}).`);
+};
+
+const seasonProgress = (type, ctx) => {
+  const rows = ctx.seasonDataMap?.[ctx.season] ?? [];
+  const attendance = ctx.attendanceBySeason?.[ctx.season];
+  const { key } = ctx;
+  switch (type) {
+    case "topScorer":
+      return rankProgress({ rows, key, getValue: (r) => r.goals, top: SCORER_BADGE_TOP, unit: "goals" });
+    case "attendance":
+      return rankProgress({ rows, key, getValue: (r) => r.matches, top: ATTENDANCE_BADGE_TOP, unit: "games" });
+    case "efficiency":
+      return rateProgress({ rows, key, getValue: (r) => round3(r.goals / r.matches), format: (v) => Number(v).toFixed(2) });
+    case "winner":
+      return rateProgress({ rows, key, getValue: (r) => round3(r.wins / r.matches), format: pctText });
+    case "ironMan":
+      return attendance ? ironManProgress({ file: attendance, key }) : null;
+    case "midweek":
+    case "weekend": {
+      if (!attendance) return null;
+      const field = type === "midweek" ? "midweekGames" : "weekendGames";
+      return rankProgress({ rows: attendance.players, key, getValue: (p) => p[field], top: 1, unit: "games" });
+    }
+    case "streak": {
+      const matches = ctx.matchesBySeason?.[ctx.season];
+      return matches && ctx.lineupSeasons?.includes(String(ctx.season)) ? streakProgress({ matches, key }) : null;
+    }
+    default:
+      return null;
+  }
+};
+
+const careerTotal = (seasonDataMap, key, field) =>
+  Object.values(seasonDataMap ?? {}).reduce((sum, rows) => sum + (Number(findByName(rows, key)?.[field]) || 0), 0);
+
+/** Progress for one badge type, or null. `ctx.key` is the normalised member name (null for guests). */
+export const progressFor = (type, ctx) => {
+  if (!ctx.key || AWARDED.has(type) || AUTOMATIC_NOTE[type]) return null;
+  if (type === "ratedCount" || type === "topRater") return ratingProgress(type, ctx);
+  if (SEASON_TYPES.has(type)) {
+    return ctx.season == null
+      ? message(`The ${ctx.nextSeason ?? "next"} season race opens with its first game.`)
+      : seasonProgress(type, ctx);
+  }
+  switch (type) {
+    case "hatTricks":
+      return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "hatTricks"), HAT_TRICK_TIERS, "hat-tricks");
+    case "century":
+      return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "goals"), CENTURY_TIERS, "goals");
+    case "everPresent":
+      return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "matches"), EVER_PRESENT_TIERS, "games");
+    case "profileComplete": {
+      const row = (ctx.profileRows ?? []).find((r) => normalizeName(r?.player_name) === ctx.key);
+      const filled = row ? profileFilledCount(rowToProfile(row)) : 0;
+      const total = PROFILE_FIELDS.length;
+      return filled >= total
+        ? make(total, total, "answers", "Every question answered.", { done: true })
+        : make(filled, total, "answers", `${total - filled} more ${total - filled === 1 ? "question" : "questions"} to answer on My Profile.`);
+    }
+    case "partnerVotes": {
+      const picks = partnerPickCounts(ctx.profileRows);
+      const mine = picks.get(ctx.key)?.count ?? 0;
+      const top = Math.max(0, ...[...picks.values()].map((v) => v.count));
+      const target = Math.max(PARTNER_BADGE_MIN_VOTES, top);
+      if (mine >= target) return make(mine, mine, "picks", `${mine} teammates picked you.`, { done: true });
+      return make(mine, target, "picks", "Be the teammate others pick as their partner in crime.");
+    }
+    default:
+      return null;
+  }
+};
+
+/**
+ * The library, section by section. ctx: { playerName (null for guests), earnedBadges, seasonDataMap,
+ * season (the season being played, or null when none is), nextSeason, attendanceBySeason,
+ * matchesBySeason, lineupSeasons, profileRows, raterCounts, ratingEnabled }.
+ * Sections whose badges are all hidden (rating switched off) are left out.
+ */
+export const buildBadgeLibrary = (ctx) => {
+  const key = ctx.playerName ? normalizeName(ctx.playerName) : null;
+  const full = { ...ctx, key };
+  const earnedBy = (type) => (ctx.earnedBadges ?? []).filter((badge) => badge.type === type);
+  return LIBRARY_SECTIONS.map((section) => ({
+    ...section,
+    badges: section.types
+      .filter((type) => BADGE_TYPES[type] && (ctx.ratingEnabled || (type !== "ratedCount" && type !== "topRater")))
+      .map((type) => {
+        const earned = earnedBy(type);
+        return {
+          type,
+          icon: BADGE_TYPES[type].icon,
+          title: BADGE_TYPES[type].title,
+          howToEarn: BADGE_TYPES[type].howToEarn,
+          awarded: AWARDED.has(type),
+          note: AUTOMATIC_NOTE[type] ?? null,
+          earned,
+          earnedText: earned.map(describeBadge),
+          progress: progressFor(type, full),
+        };
+      }),
+  })).filter((section) => section.badges.length > 0);
+};
+

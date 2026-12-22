@@ -37,10 +37,13 @@ const LINEUP_SEASONS = config.SCORERS_CHART?.rosterAbsenceSeasons || ["2026"];
 const UTILITY_SEASONS = config.WHO_PLAYS_WHERE?.seasons || ["2026"];
 const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 
+// Read at render time: the remote config can change these flags after this module loads.
+const isRatingEnabled = () => Boolean(config.RATE_TEAMMATES?.enabled) && Boolean(config.SUPABASE?.enabled);
+
 /** Rating counts for the rater badges. Only fetched while rating is switched on; a failure just means no rater badges. */
 const useRaterCounts = () => {
   const [counts, setCounts] = useState(null);
-  const enabled = Boolean(config.RATE_TEAMMATES?.enabled) && Boolean(config.SUPABASE?.enabled);
+  const enabled = isRatingEnabled();
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
@@ -57,12 +60,14 @@ const useRaterCounts = () => {
 };
 
 /**
- * Every badge, per player (Map keyed by normalised name; use badgesFor to read it).
+ * Every badge, per player, plus the data behind them (the Badge Library needs it for progress).
  * - seasonDataMap: { "2025": [stats rows], ... } the stats leaderboard for every season
  * - profileRows:   member_profiles rows with player_name, for the profile badges (optional)
  * Season stats badges are ready at once; match-sheet badges join them once 2026 matches have loaded.
+ * Returns { badgesByPlayer (Map keyed by normalised name; read it with badgesFor), liveSeason,
+ * matchesBySeason, attendanceBySeason, lineupSeasons, raterCounts, ratingEnabled }.
  */
-export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
+export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
   const playerProfiles = usePlayerProfiles();
   const liveSeason = liveSeasonOf(config);
   const raterCounts = useRaterCounts();
@@ -72,28 +77,47 @@ export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
     fetcher: fetchSeasonMatches,
   });
 
-  return useMemo(() => {
-    const matchesBySeason = {};
+  const matchesBySeason = useMemo(() => {
+    const bySeason = {};
     MATCH_SEASONS.forEach((season) => {
       const matches = Array.isArray(remoteMatches[season]) ? remoteMatches[season] : staticMatches[season]?.matches;
-      if (Array.isArray(matches)) matchesBySeason[season] = matches;
+      if (Array.isArray(matches)) bySeason[season] = matches;
     });
-    return collectBadges([
-      buildStatsBadges({ seasonDataMap, liveSeason }),
-      buildAwardBadges({ awards: annualAwardsData, hallOfFame: hallOfFameData }),
-      isLoading
-        ? []
-        : buildMatchBadges({
-            matchesBySeason,
-            lineupSeasons: LINEUP_SEASONS,
-            utilitySeasons: UTILITY_SEASONS,
-            eligibleByLower: buildEligibleProfileMap(playerProfiles, "who-plays-where"),
-            defenderPositions: config.DEFENDERS_CORNER?.defenderPositions,
-            liveSeason,
-          }),
-      buildAttendanceBadges({ attendanceBySeason, liveSeason }),
-      buildProfileBadges({ profileRows }),
-      buildRaterBadges({ counts: raterCounts }),
-    ]);
-  }, [seasonDataMap, remoteMatches, isLoading, playerProfiles, profileRows, liveSeason, raterCounts]);
+    return bySeason;
+  }, [remoteMatches]);
+
+  const badgesByPlayer = useMemo(
+    () =>
+      collectBadges([
+        buildStatsBadges({ seasonDataMap, liveSeason }),
+        buildAwardBadges({ awards: annualAwardsData, hallOfFame: hallOfFameData }),
+        isLoading
+          ? []
+          : buildMatchBadges({
+              matchesBySeason,
+              lineupSeasons: LINEUP_SEASONS,
+              utilitySeasons: UTILITY_SEASONS,
+              eligibleByLower: buildEligibleProfileMap(playerProfiles, "who-plays-where"),
+              defenderPositions: config.DEFENDERS_CORNER?.defenderPositions,
+              liveSeason,
+            }),
+        buildAttendanceBadges({ attendanceBySeason, liveSeason }),
+        buildProfileBadges({ profileRows }),
+        buildRaterBadges({ counts: raterCounts }),
+      ]),
+    [seasonDataMap, matchesBySeason, isLoading, playerProfiles, profileRows, liveSeason, raterCounts]
+  );
+
+  return {
+    badgesByPlayer,
+    liveSeason,
+    matchesBySeason,
+    attendanceBySeason,
+    lineupSeasons: LINEUP_SEASONS,
+    raterCounts,
+    ratingEnabled: isRatingEnabled(),
+  };
 };
+
+/** Just the badges, per player (Map keyed by normalised name; use badgesFor to read it). */
+export const usePlayerBadges = (args) => usePlayerBadgeData(args).badgesByPlayer;
