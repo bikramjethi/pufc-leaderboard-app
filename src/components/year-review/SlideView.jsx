@@ -46,6 +46,15 @@ const Extra = ({ slide }) => {
           <Tile value={`${data.attendancePercent}%`} label="of group games" />
         </div>
       );
+    case "biggest-win":
+    case "heaviest-loss":
+      return (
+        <div className="yr-tiles">
+          <Tile value={data.score} label="final score" />
+          <Tile value={`${id === "biggest-win" ? "+" : "-"}${data.margin}`} label="goal margin" />
+          <Tile value={formatDay(data.ts)} label="the day" />
+        </div>
+      );
     case "partners":
       return <NamedList rows={data.partners} line={(row) => `${row.wins} wins in ${row.games} games`} />;
     case "nemesis":

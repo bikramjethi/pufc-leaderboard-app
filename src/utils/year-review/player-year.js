@@ -116,6 +116,15 @@ export const computePlayerYear = (season, memberName) => {
   const conceded = games.filter((game) => isDefenderPosition(game.position) && game.goalsAgainst !== null);
   // Most goals in one match; on a tie the latest one.
   const bestMatch = games.reduce((best, game) => (game.goals > 0 && (!best || game.goals >= best.goals) ? game : best), null);
+  // Biggest win and heaviest defeat by goal margin (only matches with a usable scoreline). On a tie the
+  // game with more goals for the win / against for the defeat, then the later one.
+  const margin = (game) => game.goalsFor - game.goalsAgainst;
+  const biggestWin = games
+    .filter((game) => game.result === "W" && game.goalsFor !== null)
+    .reduce((best, game) => (!best || margin(game) > margin(best) || (margin(game) === margin(best) && game.goalsFor >= best.goalsFor) ? game : best), null);
+  const heaviestLoss = games
+    .filter((game) => game.result === "L" && game.goalsFor !== null)
+    .reduce((best, game) => (!best || margin(game) < margin(best) || (margin(game) === margin(best) && game.goalsAgainst >= best.goalsAgainst) ? game : best), null);
   const topPosition = [...positions.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? null;
 
   const byWins = (a, b) => b.wins - a.wins || b.wins / b.games - a.wins / a.games || a.name.localeCompare(b.name);
@@ -148,6 +157,8 @@ export const computePlayerYear = (season, memberName) => {
     firstGoalGame: games.find((game) => game.goals > 0) ?? null,
     firstOwnGoalGame: games.find((game) => game.ownGoals > 0) ?? null,
     bestMatch,
+    biggestWin,
+    heaviestLoss,
     gameList: games,
     streaks: {
       attendance: longestRun(attended),

@@ -14,6 +14,8 @@ export const SLIDE_ICONS = {
   "attendance-streak": "🔁",
   comeback: "↩️",
   "win-streak": "🏆",
+  "biggest-win": "💪",
+  "heaviest-loss": "🌧️",
   "unbeaten-run": "🛡️",
   "day-split": "🌗",
   positions: "📍",

@@ -240,6 +240,32 @@ const SLIDES = [
     },
   },
   {
+    id: "biggest-win",
+    qualifies: ({ p }) => p.biggestWin !== null,
+    build: ({ p }) => {
+      const game = p.biggestWin;
+      const by = game.goalsFor - game.goalsAgainst;
+      return {
+        headline: "Your biggest win",
+        text: `${by === 1 ? "A narrow one" : `By ${plural(by, "goal")}`}: your side won ${score(game)} on ${formatDay(game.ts)}${game.goals > 0 ? `, and you scored ${game.goals}` : ""}.`,
+        data: { ts: game.ts, score: score(game), margin: by, goals: game.goals },
+      };
+    },
+  },
+  {
+    id: "heaviest-loss",
+    qualifies: ({ p }) => p.heaviestLoss !== null,
+    build: ({ p }) => {
+      const game = p.heaviestLoss;
+      const by = game.goalsAgainst - game.goalsFor;
+      return {
+        headline: "The toughest day",
+        text: `${by === 1 ? "Your closest heartbreak" : "Your heaviest defeat"}: ${score(game)} on ${formatDay(game.ts)}${game.goals > 0 ? `, even with your ${plural(game.goals, "goal")}` : ""}. It only goes up from here.`,
+        data: { ts: game.ts, score: score(game), margin: by, goals: game.goals },
+      };
+    },
+  },
+  {
     id: "day-split",
     qualifies: ({ p }) => {
       if (p.games < 6) return false;
