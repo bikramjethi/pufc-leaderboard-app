@@ -1,0 +1,298 @@
+/*
+ * Entry screen. Self-contained on purpose: it shows before App.css has loaded, so it uses its own
+ * colours. The resting styles are the finished picture; the animations only play towards it
+ * (fill-mode backwards), so reduced motion is simply "no animations".
+ */
+.entry {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) 1.5rem env(safe-area-inset-bottom);
+  overflow: hidden;
+  color: #ecfdf5;
+  background: radial-gradient(ellipse at 50% 40%, #0d2a1b 0%, #06130c 55%, #020805 100%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: entry-in 0.6s ease backwards;
+}
+
+.entry--leaving {
+  pointer-events: none;
+  animation: entry-out 0.9s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+/* Soft green light breathing behind the ball */
+.entry__glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(120vw, 900px);
+  height: min(120vw, 900px);
+  translate: -50% -58%;
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.28) 0%, rgba(34, 197, 94, 0) 62%);
+  animation: entry-breathe 4.5s ease-in-out infinite;
+}
+
+/* The pitch draws itself */
+.entry__pitch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgba(74, 222, 128, 0.32);
+  stroke-width: 1.6;
+}
+
+.entry__pitch > * {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: entry-draw 1.8s ease-out backwards;
+  animation-delay: calc(0.2s + var(--i) * 0.22s);
+}
+
+/* Sparks drifting up */
+.entry__sparks span {
+  position: absolute;
+  bottom: -20px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #86efac;
+  box-shadow: 0 0 10px 2px rgba(74, 222, 128, 0.7);
+  opacity: 0;
+  animation: entry-rise var(--duration) linear infinite;
+  animation-delay: var(--delay);
+}
+
+.entry__centre {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 4.5rem;
+  text-align: center;
+}
+
+.entry__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(9rem, 38vw, 13rem);
+  height: clamp(9rem, 38vw, 13rem);
+}
+
+.entry__ball {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(4.6rem, 18vw, 7rem);
+  line-height: 1;
+  filter: drop-shadow(0 0 18px rgba(74, 222, 128, 0.55));
+  animation:
+    entry-drop 1.4s cubic-bezier(0.33, 0.9, 0.4, 1) 0.3s backwards,
+    entry-float 3.4s ease-in-out 1.7s infinite;
+}
+
+.entry__shadow {
+  position: absolute;
+  bottom: 12%;
+  width: 46%;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  filter: blur(6px);
+  animation:
+    entry-shadow-in 1.4s ease-out 0.3s backwards,
+    entry-shadow 3.4s ease-in-out 1.7s infinite;
+}
+
+.entry__ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(74, 222, 128, 0.55);
+  border-radius: 50%;
+  opacity: 0;
+  animation: entry-ripple 3.2s ease-out 1.7s infinite;
+}
+
+.entry__ring--late {
+  animation-delay: 2.8s;
+}
+
+/* PUFC, one letter at a time */
+.entry__title {
+  display: flex;
+  gap: 0.08em;
+  font-size: clamp(3.6rem, 17vw, 6.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  perspective: 600px;
+}
+
+.entry__title span {
+  display: inline-block;
+  color: transparent;
+  background: linear-gradient(180deg, #ffffff 25%, #4ade80 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 14px rgba(34, 197, 94, 0.5));
+  animation: entry-letter 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  animation-delay: calc(1.4s + var(--i) * 0.13s);
+}
+
+.entry__tagline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.1rem;
+  margin: 0.3rem 0 0;
+  font-size: clamp(0.8rem, 3.2vw, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(167, 243, 208, 0.8);
+}
+
+.entry__tagline span {
+  animation: entry-fade-up 0.8s ease backwards;
+  animation-delay: calc(2.1s + var(--i) * 0.15s);
+}
+
+/* The call to action */
+.entry__cta {
+  position: absolute;
+  bottom: max(2.5rem, calc(env(safe-area-inset-bottom) + 1.5rem));
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.95rem 1.9rem;
+  font: inherit;
+  font-size: clamp(0.85rem, 3.4vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ecfdf5;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.7);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  animation:
+    entry-fade-up 0.9s ease 2.7s backwards,
+    entry-pulse 2s ease-in-out 3.6s infinite;
+}
+
+.entry__cta:focus-visible {
+  outline: 2px solid #bbf7d0;
+  outline-offset: 4px;
+}
+
+.entry__cta-text {
+  display: inline-block;
+  animation: entry-blink 2s ease-in-out 3.6s infinite;
+}
+
+@keyframes entry-in {
+  from { opacity: 0; }
+}
+
+@keyframes entry-out {
+  to { opacity: 0; transform: scale(1.3); filter: blur(8px); }
+}
+
+@keyframes entry-breathe {
+  0%, 100% { opacity: 0.7; scale: 0.92; }
+  50% { opacity: 1; scale: 1.08; }
+}
+
+@keyframes entry-draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes entry-rise {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-105vh); }
+}
+
+@keyframes entry-drop {
+  0% { transform: translateY(-70vh) rotate(-540deg); }
+  45% { transform: translateY(0) rotate(0deg); }
+  62% { transform: translateY(-28%) rotate(40deg); }
+  78% { transform: translateY(0) rotate(0deg); }
+  89% { transform: translateY(-9%); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes entry-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(8deg); }
+}
+
+@keyframes entry-shadow-in {
+  0% { opacity: 0; transform: scale(0.2); }
+  45% { opacity: 1; transform: scale(1); }
+  62% { transform: scale(0.7); }
+  78% { transform: scale(1); }
+}
+
+@keyframes entry-shadow {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.8); opacity: 0.7; }
+}
+
+@keyframes entry-ripple {
+  0% { opacity: 0.7; transform: scale(0.45); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+@keyframes entry-letter {
+  from { opacity: 0; transform: translateY(46px) rotateX(-80deg) scale(0.6); }
+}
+
+@keyframes entry-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes entry-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45), 0 0 18px rgba(34, 197, 94, 0.25); }
+  50% { box-shadow: 0 0 0 12px rgba(74, 222, 128, 0), 0 0 30px rgba(34, 197, 94, 0.5); }
+}
+
+@keyframes entry-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (max-height: 560px) {
+  .entry__centre { margin-bottom: 3.5rem; }
+  .entry__stage { width: 6rem; height: 6rem; }
+  .entry__ball { font-size: 3.4rem; }
+  .entry__title { font-size: 3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry,
+  .entry *,
+  .entry--leaving {
+    animation: none !important;
+  }
+
+  .entry__sparks,
+  .entry__ring {
+    display: none;
+  }
+
+  .entry--leaving {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+}

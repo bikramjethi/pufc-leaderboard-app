@@ -323,6 +323,12 @@ export const config = {
     enabled: true,                     // Show/hide the Create Lineup tab (admin tool)
   },
 
+  // Full-screen "Tap to start the experience" welcome, shown once per visit. Its tap is also what
+  // lets the browser play the background music. Read at page load, so this one is not remote-editable.
+  ENTRY_SCREEN: {
+    enabled: true,                     // Show/hide the entry screen
+  },
+
   // Background music with a speaker button in the header. Nothing shows or plays until a file
   // exists at `src` (public/audio/ambient.mp3), so it is safe to leave enabled with no audio yet.
   // Browsers only allow sound after the visitor's first tap or click, so it starts then.
