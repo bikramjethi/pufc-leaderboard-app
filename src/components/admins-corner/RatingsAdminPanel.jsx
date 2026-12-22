@@ -1,12 +1,7 @@
 import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useState } from "react";
-import {
-  fetchCardOverrides,
-  fetchRatablePlayers,
-  setCardPositionOverride,
-  staffClearVotes,
-} from "../../services/supabase/ratings";
-import { FIFA_POSITIONS } from "../../utils/fifa-cards.js";
+import { fetchRatablePlayers, staffClearVotes } from "../../services/supabase/ratings";
+import { PlayerRolesEditor } from "./PlayerRolesEditor.jsx";
 
 const PlayerSelect = ({ players, value, onChange, placeholder, label }) => (
   <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
@@ -20,14 +15,11 @@ const PlayerSelect = ({ players, value, onChange, placeholder, label }) => (
 );
 
 /**
- * Moderation for the FIFA cards. Votes themselves stay private, even from staff: staff can pin a
- * card's position (when the teammates' vote is tied or off) and clear every vote from one rater.
+ * Moderation for the FIFA cards. Votes themselves stay private, even from staff: staff set each
+ * player's official position and type, and can clear every vote from one rater.
  */
 export const RatingsAdminPanel = () => {
   const [players, setPlayers] = useState([]);
-  const [overrides, setOverrides] = useState([]);
-  const [cardPlayer, setCardPlayer] = useState("");
-  const [cardPosition, setCardPosition] = useState("");
   const [rater, setRater] = useState("");
   const [about, setAbout] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,9 +27,7 @@ export const RatingsAdminPanel = () => {
 
   const load = useCallback(async () => {
     try {
-      const [list, rows] = await Promise.all([fetchRatablePlayers(), fetchCardOverrides()]);
-      setPlayers(list);
-      setOverrides(rows);
+      setPlayers(await fetchRatablePlayers());
     } catch (e) {
       setMessage({ kind: "error", text: e?.message || "Could not load the ratings tools." });
     }
@@ -63,12 +53,6 @@ export const RatingsAdminPanel = () => {
     }
   };
 
-  const savePosition = () =>
-    run(
-      () => setCardPositionOverride(Number(cardPlayer), cardPosition || null),
-      () => (cardPosition ? `${nameOf(Number(cardPlayer))} is now shown as ${cardPosition}.` : "Back to the teammates' vote.")
-    );
-
   const clearVotes = () => {
     const target = about ? ` about ${nameOf(Number(about))}` : "";
     if (!window.confirm(`Delete ${nameOf(Number(rater))}'s ratings${target}? This cannot be undone.`)) return;
@@ -82,33 +66,11 @@ export const RatingsAdminPanel = () => {
     <div className="player-admin-panel">
       <h3>FIFA card ratings</h3>
       <p className="player-admin-help">
-        Members cannot see each other's ratings. These tools fix a card or remove a rater who is clearly gaming it.
+        Members cannot see each other's ratings. These tools set each player's position or remove a rater who is clearly gaming it.
         To see who rated whom, use Rating Insights (admins only).
       </p>
 
-      <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
-        <strong>📌 Set a card's position</strong>
-        <p className="player-admin-help">Overrides the teammates' most-voted position, but only within the side they chose (goalkeeper or outfield). Choose "Teammates' vote" to undo.</p>
-        <PlayerSelect players={players} value={cardPlayer} onChange={setCardPlayer} placeholder="Choose a player..." label="Player" />
-        <Select value={cardPosition} onChange={(e) => setCardPosition(e.target.value)} aria-label="Position">
-          <option value="">Teammates' vote</option>
-          {FIFA_POSITIONS.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {id} · {label}
-            </option>
-          ))}
-        </Select>
-        <div className="player-admin-toolbar">
-          <button className="btn btn-primary" onClick={savePosition} disabled={busy || !cardPlayer}>
-            Save position
-          </button>
-        </div>
-        {overrides.length ? (
-          <p className="player-admin-help">
-            Set by hand: {overrides.map((row) => `${nameOf(row.player_id)} (${row.position})`).join(", ")}
-          </p>
-        ) : null}
-      </div>
+      <PlayerRolesEditor />
 
       <div className="player-admin-add-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
         <strong>🧹 Clear a rater's votes</strong>
