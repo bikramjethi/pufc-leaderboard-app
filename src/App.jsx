@@ -1,5 +1,5 @@
 import { Select } from "./components/ui/index.js";
-import { Suspense, useState, useEffect, useMemo, useCallback } from "react";
+import { Suspense, lazy, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Leaderboard } from "./components/leaderboard";
 import { Roster } from "./components/roster";
 import {
@@ -40,6 +40,8 @@ import { usePlayerProfiles } from "./hooks/usePlayerProfiles.js";
 import { useAuthRole } from "./hooks/useAuthRole.js";
 import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
+import { usePersonalization } from "./hooks/usePersonalization.js";
+import { useYearReview } from "./hooks/useYearReview.js";
 import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
 import { LoginModal, WelcomeToast } from "./components/login";
@@ -63,6 +65,8 @@ import {
   setAppTabInUrl,
 } from "./navigation/app-tabs.js";
 import hallOfFameData from "./components/hall-of-fame/hall-of-fame.json";
+
+const YearReview = lazy(() => import("./components/year-review").then((m) => ({ default: m.YearReview })));
 
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
 
@@ -157,6 +161,26 @@ function App() {
     }
   }, [welcomePending, memberName]);
   const [myCardOpen, setMyCardOpen] = useState(false);
+
+  // Year in Review: settings from Admins Corner (on, 2026 unless changed). It is loaded only for a
+  // signed-in member while the review is still offered; Rondo then carries a row that opens it, and
+  // ?recap=1 in the link opens it directly.
+  const personalization = usePersonalization();
+  const yearReview = useYearReview({
+    enabled: personalization.yearInReview.enabled,
+    year: personalization.yearInReview.year,
+    memberName,
+  });
+  const reviewReady = yearReview.status === "ready" && Boolean(yearReview.review?.hasData);
+  const [yearReviewOpen, setYearReviewOpen] = useState(false);
+  const closeYearReview = useCallback(() => setYearReviewOpen(false), []);
+  const recapRequested = useRef(new URLSearchParams(window.location.search).get("recap") === "1");
+  useEffect(() => {
+    if (recapRequested.current && reviewReady) {
+      recapRequested.current = false;
+      setYearReviewOpen(true);
+    }
+  }, [reviewReady]);
   const sinceVisit = useSinceLastVisit({
     userId: authSession?.user?.id ?? null,
     memberName,
@@ -673,6 +697,11 @@ function App() {
         />
       )}
       {welcomeName && <WelcomeToast name={welcomeName} onDone={clearWelcome} />}
+      {yearReviewOpen && reviewReady && (
+        <Suspense fallback={null}>
+          <YearReview review={yearReview.review} onClose={closeYearReview} />
+        </Suspense>
+      )}
       <Suspense fallback={null}>
         <Rondo
           memberName={memberName}
@@ -682,7 +711,8 @@ function App() {
           isTabAvailable={isRondoTabAvailable}
           onNavigate={handleNavClick}
           onToggleTheme={toggleTheme}
-          paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName)}
+          paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName) || yearReviewOpen}
+          yearReview={reviewReady ? { year: yearReview.review.year, onOpen: () => setYearReviewOpen(true) } : null}
         />
       </Suspense>
     </div>

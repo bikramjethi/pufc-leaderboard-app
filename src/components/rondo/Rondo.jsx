@@ -127,7 +127,9 @@ const RondoFace = () => (
  *
  * Props: memberName (to greet by name), userId (the signed-in login, for birthday and profile tips),
  * players (the leaderboard rows, for the catch-up tip), activeTab, isTabAvailable(tabId),
- * onNavigate(tabId), onToggleTheme (for the light/dark mode tip), paused.
+ * onNavigate(tabId), onToggleTheme (for the light/dark mode tip), paused, yearReview ({ year, onOpen },
+ * or null): when set, every bubble carries a "Your <year> year in review" row, and clicking Rondo
+ * always shows a bubble so the row is always reachable.
  */
 export const Rondo = ({
   memberName = null,
@@ -138,6 +140,7 @@ export const Rondo = ({
   onNavigate,
   onToggleTheme,
   paused = false,
+  yearReview = null,
 }) => {
   const { ready, suggestions, greeting, labels, smartTips, firstDelaySeconds, tipGapSeconds, bubbleSeconds } =
     useRondoContent();
@@ -159,7 +162,7 @@ export const Rondo = ({
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { suggestions, greeting, smartTips, facts, players, memberName, activeTab, isTabAvailable, onToggleTheme };
+    latest.current = { hasYearReview: Boolean(yearReview), suggestions, greeting, smartTips, facts, players, memberName, activeTab, isTabAvailable, onToggleTheme };
   });
 
   const showNext = useCallback(() => {
@@ -195,12 +198,12 @@ export const Rondo = ({
       }
       writeFlag(window.sessionStorage, GREETED_KEY, true); // the wish counts as the hello
       setBubble({ key: "birthday", text: birthday.text, tabId: null });
-      return;
+      return true;
     }
     if (!readFlag(window.sessionStorage, GREETED_KEY)) {
       writeFlag(window.sessionStorage, GREETED_KEY, true);
       setBubble({ key: "greeting", text: buildGreeting(who, hello), tabId: null });
-      return;
+      return true;
     }
     // A tip that belongs to the page the visitor is on (empty profile, someone to catch) comes first.
     const contextTip = pickContextTip({
@@ -215,7 +218,7 @@ export const Rondo = ({
     if (contextTip) {
       shownContextTips.current = [...shownContextTips.current, contextTip.id];
       setBubble({ key: `context-${contextTip.id}-${Date.now()}`, text: contextTip.text, tabId: contextTip.tabId, action: null });
-      return;
+      return true;
     }
     const tip = pickSuggestion(tips, {
       lastId: lastTipId.current,
@@ -223,7 +226,7 @@ export const Rondo = ({
       isTabAvailable: available,
       isActionAvailable: (action) => action === "theme" && Boolean(latest.current.onToggleTheme),
     });
-    if (!tip) return;
+    if (!tip) return false;
     lastTipId.current = tip.id;
     setBubble({
       key: `tip-${tip.id}-${Date.now()}`,
@@ -231,6 +234,7 @@ export const Rondo = ({
       tabId: tip.action ? null : parseTabLink(tip.url),
       action: tip.action ?? null,
     });
+    return true;
   }, []);
 
   // Schedule the next bubble whenever there is none showing and nothing is in the way. A bubble
@@ -324,8 +328,17 @@ export const Rondo = ({
 
   const handleBallClick = () => {
     if (justDragged.current) return;
-    if (bubble) setBubble(null);
-    else showNext();
+    if (bubble) {
+      setBubble(null);
+      return;
+    }
+    // With nothing to say the review row still has to be reachable, so show a bubble with only that row.
+    if (!showNext() && latest.current.hasYearReview) setBubble({ key: `review-${Date.now()}`, text: "", tabId: null, action: null });
+  };
+
+  const openYearReview = () => {
+    setBubble(null);
+    yearReview?.onOpen();
   };
 
   const openTip = () => {
@@ -349,13 +362,18 @@ export const Rondo = ({
           <button type="button" className="rondo__close" onClick={() => setBubble(null)} aria-label="Dismiss">
             ×
           </button>
-          {bubble.tabId || bubble.action ? (
+          {!bubble.text ? null : bubble.tabId || bubble.action ? (
             <button type="button" className="rondo__message rondo__message--link" onClick={openTip}>
               {bubble.text} <span aria-hidden="true">→</span>
             </button>
           ) : (
             <p className="rondo__message">{bubble.text}</p>
           )}
+          {yearReview ? (
+            <button type="button" className="rondo__review" onClick={openYearReview}>
+              🎬 Your {yearReview.year} year in review <span aria-hidden="true">→</span>
+            </button>
+          ) : null}
           {pinned ? (
             <div className="rondo__links">
               <button type="button" className="rondo__hide" onClick={letRoam}>

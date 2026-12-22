@@ -1,0 +1,272 @@
+.yr {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 1rem 0.75rem;
+  color: #fff;
+  background: radial-gradient(circle at 50% 0%, #166534 0%, #052e16 45%, #0f172a 100%);
+  animation: yr-fade 0.3s ease-out;
+}
+
+.yr__bars {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 560px;
+  padding-right: 2.6rem;
+  box-sizing: border-box;
+}
+
+.yr__bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 2px;
+}
+
+.yr__bar--done {
+  background: #86efac;
+}
+
+.yr__close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.75rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.yr__stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 560px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.yr__tap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.yr__tap--back {
+  left: 0;
+}
+
+.yr__tap--next {
+  right: 0;
+}
+
+.yr__tap:disabled {
+  cursor: default;
+}
+
+.yr-slide {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  box-sizing: border-box;
+  text-align: center;
+  animation: yr-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.yr-slide__icon {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.yr-slide__headline {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+
+.yr-slide__text {
+  margin: 0 0 1.25rem;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.yr-months {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+
+.yr-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.6rem 0.2rem;
+  border-radius: 0.8rem;
+}
+
+.yr-month--played {
+  background: #16a34a;
+}
+
+.yr-month--missed {
+  background: #dc2626;
+}
+
+.yr-month--nogames {
+  background: #475569;
+}
+
+.yr-month__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.yr-month__value {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.yr-month__note {
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
+
+.yr-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.yr-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 5.5rem;
+  padding: 0.7rem 0.9rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 0.9rem;
+}
+
+.yr-tile strong {
+  font-size: 1.6rem;
+}
+
+.yr-tile span {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.yr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.yr-list li {
+  padding: 0.6rem 0.8rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 0.7rem;
+}
+
+.yr-list li span {
+  opacity: 0.85;
+}
+
+.yr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.yr-chip {
+  padding: 0.35rem 0.7rem;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.yr-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.yr__footer {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 560px;
+  padding-top: 0.5rem;
+}
+
+.yr__btn {
+  flex: 1;
+  padding: 0.65rem 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.8rem;
+  cursor: pointer;
+}
+
+.yr__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.yr__btn--share {
+  flex: 1.6;
+}
+
+.yr__btn--primary {
+  color: #052e16;
+  background: #86efac;
+  border-color: #86efac;
+}
+
+.yr__note {
+  min-height: 1.2rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: #86efac;
+}
+
+@keyframes yr-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes yr-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yr,
+  .yr-slide {
+    animation: none;
+  }
+}
