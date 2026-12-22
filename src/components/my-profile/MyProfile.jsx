@@ -230,10 +230,10 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
           </div>
         </form>
         <PrivateDetails playerId={identity.playerId} />
-        <ChangePassword />
         </div>
 
         <div className="my-profile__preview">
+          <ChangePassword />
           <h3 className="modal-section-title">Your card</h3>
           <PlayerProfileCard
             name={identity.playerName ?? ""}
