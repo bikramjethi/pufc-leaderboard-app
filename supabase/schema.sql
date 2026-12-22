@@ -842,6 +842,28 @@ create unique index if not exists notifications_reaction_uidx
 create unique index if not exists notifications_reply_uidx
   on public.notifications (recipient_player_id, thread_id) where kind = 'reply' and read_at is null;
 
+-- Lineup notifications ("X posted the lineup for Sat 26 Dec") point at a match instead of a feed
+-- thread, so the feed columns may be empty for them. Every row still has exactly one kind of target.
+--   lineup - a lineup was first posted for a match (one row per member per match, written by the
+--            trigger on match_lineups in rls.sql).
+alter table public.notifications alter column thread_id drop not null;
+alter table public.notifications alter column message_id drop not null;
+alter table public.notifications
+  add column if not exists match_id text references public.weekly_tracker_matches(id) on delete cascade;
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications
+  add constraint notifications_kind_check check (kind in ('mention', 'reply', 'reaction', 'lineup'));
+alter table public.notifications drop constraint if exists notifications_target_check;
+alter table public.notifications
+  add constraint notifications_target_check check (
+    (kind = 'lineup' and match_id is not null)
+    or (kind <> 'lineup' and thread_id is not null and message_id is not null)
+  );
+create index if not exists notifications_match_idx
+  on public.notifications (match_id);
+create unique index if not exists notifications_lineup_uidx
+  on public.notifications (recipient_player_id, match_id) where kind = 'lineup';
+
 -- FIFA-style cards, rated by teammates. One row per rater and rated player: re-rating overwrites it.
 -- Votes are private from other members (see rls.sql): members only ever see their own, the cards use
 -- averages, and only an admin can see who rated whom.

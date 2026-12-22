@@ -8,7 +8,7 @@ import "./LineupMatchBar.css";
  * the lineup and when, and save it. `matchLineup` is the result of useMatchLineup. Renders nothing
  * when the app runs without Supabase.
  */
-export const LineupMatchBar = ({ matchLineup, isMember, isStaff, dirty, empty, warnings, onSave }) => {
+export const LineupMatchBar = ({ matchLineup, isMember, isStaff, dirty, empty, warnings, blocker = "", onSave }) => {
   const { status, error, matches, lineups, matchId, lineup, locked, canSave, saving, notice, actionError, selectMatch, clear } = matchLineup;
   if (status === "off") return null;
   if (status === "loading") return <p className="lineup-match__note" role="status">Loading the upcoming matches…</p>;
@@ -45,9 +45,11 @@ export const LineupMatchBar = ({ matchLineup, isMember, isStaff, dirty, empty, w
         </ul>
       ) : null}
 
+      {canSave && blocker ? <p className="lineup-match__error">{blocker}</p> : null}
+
       {canSave ? (
         <div className="lineup-match__actions">
-          <button type="button" className="lineup-match__save" onClick={onSave} disabled={saving || !dirty || empty}>
+          <button type="button" className="lineup-match__save" onClick={onSave} disabled={saving || !dirty || empty || Boolean(blocker)}>
             {saving ? "Saving…" : lineup ? "Save changes" : "Save lineup"}
           </button>
           {dirty && !empty ? <span className="lineup-match__dirty">Unsaved changes</span> : null}

@@ -3,8 +3,13 @@ import { supabase, isSupabaseConfigured } from "../../lib/supabaseClient";
 // The database is not updated yet (run supabase/schema.sql and rls.sql): the bell just stays empty.
 const NOT_SET_UP = new Set(["PGRST205", "PGRST202", "PGRST200"]);
 
-const COLUMNS =
+const FEED_COLUMNS =
   "id,kind,thread_id,message_id,event_count,created_at,read_at,thread:feed_threads(title),actor:players!notifications_actor_player_id_fkey(player_name)";
+// Lineup notifications point at a match. Until schema.sql has been re-run the column does not exist,
+// so the request falls back to the feed columns only.
+const COLUMNS =
+  "id,kind,thread_id,message_id,match_id,event_count,created_at,read_at,thread:feed_threads(title),match:weekly_tracker_matches(date),actor:players!notifications_actor_player_id_fkey(player_name)";
+const COLUMN_MISSING = new Set(["42703", "PGRST200", "PGRST204"]);
 
 const client = () => {
   if (!isSupabaseConfigured || !supabase) throw new Error("Notifications need Supabase to be set up.");
@@ -17,10 +22,10 @@ const client = () => {
  */
 export const fetchNotifications = async (limit = 30) => {
   const db = client();
-  const [list, unread] = await Promise.all([
-    db.from("notifications").select(COLUMNS).order("created_at", { ascending: false }).limit(limit),
-    db.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
-  ]);
+  const load = (columns) => db.from("notifications").select(columns).order("created_at", { ascending: false }).limit(limit);
+  const unreadQuery = db.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  const [first, unread] = await Promise.all([load(COLUMNS), unreadQuery]);
+  const list = COLUMN_MISSING.has(first.error?.code) ? await load(FEED_COLUMNS) : first;
   const error = list.error || unread.error;
   if (error) {
     if (NOT_SET_UP.has(error.code)) return { items: [], unreadCount: 0 };

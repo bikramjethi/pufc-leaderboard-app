@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearLineup, fetchLineups, fetchUpcomingMatches, lineupsConfigured, saveLineup } from "../services/supabase/lineups.js";
 import { addDays, isLineupLocked, localDateIso, pickDefaultMatchId } from "../utils/lineup.js";
 
@@ -14,7 +14,8 @@ const LOOKBACK_DAYS = 14;
  * database enforces who may save; `canSave` only decides what the page offers.
  * `lineup` is { matchId, payload, updatedAt, editorName } or null; `status` is "loading", "ready" or "error".
  */
-export const useMatchLineup = ({ memberName = null, isStaff = false }) => {
+export const useMatchLineup = ({ memberName = null, isStaff = false, initialMatchId = null }) => {
+  const initialMatch = useRef(initialMatchId); // read once: where to open (e.g. from a notification)
   const [status, setStatus] = useState(lineupsConfigured ? "loading" : "off");
   const [error, setError] = useState("");
   const [matches, setMatches] = useState([]);
@@ -34,7 +35,7 @@ export const useMatchLineup = ({ memberName = null, isStaff = false }) => {
         if (cancelled) return;
         setMatches(upcoming);
         setLineups(Object.fromEntries(saved.map((lineup) => [lineup.matchId, lineup])));
-        setMatchId(pickDefaultMatchId(upcoming));
+        setMatchId(upcoming.some((match) => match.id === initialMatch.current) ? initialMatch.current : pickDefaultMatchId(upcoming));
         setStatus("ready");
       } catch (e) {
         if (cancelled) return;

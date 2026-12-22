@@ -47,21 +47,23 @@ export const fetchUpcomingMatches = async (fromDate, limit = 12) =>
     isTournament: Boolean(row.is_tournament),
   }));
 
+const LINEUP_COLUMNS = "match_id,payload,updated_at,editor:players!match_lineups_updated_by_player_id_fkey(player_name)";
+
+const toLineup = (row) => ({
+  matchId: row.match_id,
+  payload: row.payload,
+  updatedAt: row.updated_at,
+  editorName: row.editor?.player_name ?? null,
+});
+
 /** The saved lineups of the given matches: [{ matchId, payload, updatedAt, editorName }]. editorName is null for staff-only logins. */
 export const fetchLineups = async (matchIds) => {
   if (!matchIds.length) return [];
-  return check(
-    await client()
-      .from("match_lineups")
-      .select("match_id,payload,updated_at,editor:players!match_lineups_updated_by_player_id_fkey(player_name)")
-      .in("match_id", matchIds)
-  ).map((row) => ({
-    matchId: row.match_id,
-    payload: row.payload,
-    updatedAt: row.updated_at,
-    editorName: row.editor?.player_name ?? null,
-  }));
+  return check(await client().from("match_lineups").select(LINEUP_COLUMNS).in("match_id", matchIds)).map(toLineup);
 };
+
+/** Every saved lineup. The table stays tiny (a lineup goes when its match is played), so no filter is needed. */
+export const fetchAllLineups = async () => check(await client().from("match_lineups").select(LINEUP_COLUMNS).limit(100)).map(toLineup);
 
 /** Saves (replaces) a match's lineup; resolves to the time it was saved. */
 export const saveLineup = async (matchId, payload) =>

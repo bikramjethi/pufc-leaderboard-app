@@ -16,6 +16,9 @@ import {
   saveMatchEntry,
 } from "../../services/supabase/data";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
+import { fetchLineups, lineupsConfigured } from "../../services/supabase/lineups.js";
+import { lineupToEntry } from "../../utils/lineup.js";
+import { SavedLineupBanner } from "./SavedLineupBanner.jsx";
 
 // Available team colors
 const TEAM_COLORS = ["RED", "BLUE", "BLACK", "WHITE", "YELLOW"];
@@ -163,6 +166,8 @@ export const MatchEntry = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState("");
   const [loadedFromData, setLoadedFromData] = useState(false);
+  // The lineup members saved for this match, if any ({ payload, editorName, updatedAt }).
+  const [savedLineup, setSavedLineup] = useState(null);
   const [session, setSession] = useState(null);
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -455,6 +460,47 @@ export const MatchEntry = () => {
     };
   }, [matchId, year, parseYearFromMatchId, findMatchById, populateFromMatchData]);
 
+  // Look for a saved lineup once the Match ID is complete (DD-MM-YYYY), not on every keystroke.
+  useEffect(() => {
+    setSavedLineup(null);
+    const id = matchId.trim();
+    if (!lineupsConfigured || !/^\d{2}-\d{2}-\d{4}$/.test(id)) return undefined;
+    let cancelled = false;
+    fetchLineups([id])
+      .then(([lineup]) => {
+        if (!cancelled) setSavedLineup(lineup ?? null);
+      })
+      .catch(() => {}); // no lineup tables yet: nothing to offer
+    return () => {
+      cancelled = true;
+    };
+  }, [matchId]);
+
+  // Fills in teams, colours and positions from the saved lineup. Scores and goals are reset: the
+  // lineup is a plan, the admin enters what happened.
+  const applySavedLineup = () => {
+    const entry = lineupToEntry(savedLineup?.payload);
+    if (!entry) return;
+    if (entry.team1Color === entry.team2Color) {
+      setError("The saved lineup has both teams in the same colour. Fix it in Create Lineup first.");
+      return;
+    }
+    const hasNames = [...team1Players, ...team2Players].some((p) => p.name.trim());
+    if (hasNames && !window.confirm("Replace the players already entered with the saved lineup?")) return;
+    const rows = (list) => (list.length > 0 ? list.map((p) => ({ ...createPlayer(p.position), name: p.name })) : [createPlayer()]);
+    setMatchMode(entry.matchMode);
+    setTeam1Color(entry.team1Color);
+    setTeam2Color(entry.team2Color);
+    setTeam1Players(rows(entry.team1));
+    setTeam2Players(rows(entry.team2));
+    setTeam1Score(0);
+    setTeam2Score(0);
+    setTeam1OthersGoals(0);
+    setTeam2OthersGoals(0);
+    setLoadedFromData(false);
+    setError("");
+  };
+
   // Update clean sheets when scores change
   useEffect(() => {
     // Auto-calculate clean sheet for GK based on opposition score
@@ -701,6 +747,7 @@ export const MatchEntry = () => {
         }
         await saveMatchEntry({ year: result.year, matchData: result.matchData });
         await refreshSeasonStats(result.year);
+        setSavedLineup(null); // the database drops the lineup once the match is saved
         setSavedSuccess(true);
         setError("");
         setTimeout(() => setSavedSuccess(false), 3000);
@@ -801,6 +848,8 @@ export const MatchEntry = () => {
           ℹ️ Existing match data loaded. Modify as needed and save to update.
         </div>
       )}
+
+      {savedLineup && !loadedFromData && !isCancelled && <SavedLineupBanner lineup={savedLineup} onApply={applySavedLineup} />}
 
       {requiresSignIn && (
         <div className="info-message">

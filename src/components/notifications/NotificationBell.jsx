@@ -7,9 +7,10 @@ import "./NotificationBell.css";
 /**
  * The bell in the header for signed-in members. Opening the panel does not mark anything read:
  * clicking a notification marks that one read and opens its thread, and "Mark all as read" clears the
- * rest. `onOpenThread(threadId)` takes the member to the Feed.
+ * rest. `onOpenThread(threadId)` takes the member to the Feed; `onOpenLineup(matchId)` to the lineup
+ * of a match.
  */
-export const NotificationBell = ({ onOpenThread }) => {
+export const NotificationBell = ({ onOpenThread, onOpenLineup }) => {
   const { items, unreadCount, refresh, markRead, markAllRead } = useNotifications(true);
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -40,7 +41,8 @@ export const NotificationBell = ({ onOpenThread }) => {
   const openItem = (item) => {
     setOpen(false);
     if (!item.read_at) markRead(item.id);
-    onOpenThread(item.thread_id);
+    if (item.kind === "lineup") onOpenLineup?.(item.match_id);
+    else onOpenThread(item.thread_id);
   };
 
   return (
@@ -67,7 +69,7 @@ export const NotificationBell = ({ onOpenThread }) => {
             </button>
           </div>
           {items.length === 0 ? (
-            <p className="notif__empty">Nothing yet. You will see tags, replies and reactions here.</p>
+            <p className="notif__empty">Nothing yet. You will see tags, replies, reactions and new lineups here.</p>
           ) : (
             <ul className="notif__list">
               {items.map((item) => (

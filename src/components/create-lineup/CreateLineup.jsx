@@ -11,6 +11,7 @@ import {
   buildTeamPlayersForMode,
   fromLineupPayload,
   isValidTeamColor,
+  lineupBlocker,
   lineupIsEmpty,
   lineupKey,
   lineupWarnings,
@@ -113,9 +114,9 @@ const getTeamColorClass = (teamColor) => {
  * upcoming match; the database enforces it. Everyone else can still read the saved lineup and
  * try changes on their own screen.
  */
-export const CreateLineup = ({ memberName = null, isStaff = false }) => {
+export const CreateLineup = ({ memberName = null, isStaff = false, initialMatchId = null }) => {
   const playerProfiles = usePlayerProfiles();
-  const matchLineup = useMatchLineup({ memberName, isStaff });
+  const matchLineup = useMatchLineup({ memberName, isStaff, initialMatchId });
   const [matchMode, setMatchMode] = useState(DEFAULT_MATCH_MODE);
   const [team1Color, setTeam1Color] = useState("RED");
   const [team2Color, setTeam2Color] = useState("BLUE");
@@ -265,6 +266,7 @@ export const CreateLineup = ({ memberName = null, isStaff = false }) => {
             dirty={dirty}
             empty={lineupIsEmpty(formState)}
             warnings={warnings}
+            blocker={lineupBlocker(formState)}
             onSave={() => matchLineup.save(toLineupPayload(formState))}
           />
 

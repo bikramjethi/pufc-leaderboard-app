@@ -118,3 +118,42 @@ export const matchLabel = (match) => {
   const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
   return `${weekday} ${day} ${MONTH_SHORT[month - 1]} ${year}`;
 };
+
+const named = (slots) =>
+  (Array.isArray(slots) ? slots : [])
+    .map((slot) => ({ name: String(slot?.name ?? "").trim(), position: String(slot?.position ?? "").toUpperCase() }))
+    .filter((slot) => slot.name);
+
+/**
+ * The two teams of a saved lineup, for showing on the pitch: [{ color, side, players: [{ name, position }] }].
+ * Empty slots are left out. A list, not an object keyed by colour, so two teams can never collide.
+ * Empty for something that is not a lineup.
+ */
+export const lineupToTeams = (payload) => {
+  if (!payload || typeof payload !== "object") return [];
+  return [
+    { color: String(payload.team1Color || "RED").toUpperCase(), side: "team1", players: named(payload.team1) },
+    { color: String(payload.team2Color || "BLUE").toUpperCase(), side: "team2", players: named(payload.team2) },
+  ];
+};
+
+/**
+ * A saved lineup as the starting point of a match entry: { matchMode, team1Color, team2Color,
+ * team1: [{ name, position }], team2 }, named players only. Null for something that is not a lineup.
+ */
+export const lineupToEntry = (payload) => {
+  const state = fromLineupPayload(payload);
+  if (!state) return null;
+  const [team1, team2] = lineupToTeams(payload);
+  return { matchMode: state.matchMode, team1Color: state.team1Color, team2Color: state.team2Color, team1: team1.players, team2: team2.players };
+};
+
+/** Why a lineup cannot be saved, or "". Both teams in one colour would merge into one team everywhere else. */
+export const lineupBlocker = ({ team1Color, team2Color }) =>
+  String(team1Color).toUpperCase() === String(team2Color).toUpperCase() ? "Pick two different team colours." : "";
+
+/** YYYY-MM-DD from a match's DD/MM/YYYY (or DD-MM-YYYY) date, or "" when it does not parse. */
+export const matchDateToIso = (text) => {
+  const found = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(String(text ?? "").trim());
+  return found ? `${found[3]}-${pad(found[2])}-${pad(found[1])}` : "";
+};

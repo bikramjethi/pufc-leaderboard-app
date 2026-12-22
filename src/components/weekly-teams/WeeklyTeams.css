@@ -866,3 +866,65 @@
   }
 }
 
+
+/* Provisional lineup (a saved lineup for a match that has not been played yet) */
+.lineup-saved-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.25rem;
+  font-size: 0.7rem;
+}
+
+.carousel-match.pending:has(.lineup-saved-badge) {
+  opacity: 0.85;
+}
+
+.wt-next-lineup {
+  display: block;
+  margin: 0 auto 0.75rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.wt-provisional {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary, #cbd5e1);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px dashed rgba(245, 158, 11, 0.45);
+  border-radius: 0.6rem;
+}
+
+.wt-provisional__tag {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: 999px;
+}
+
+.wt-provisional__edit {
+  margin-left: auto;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary, #fff);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}

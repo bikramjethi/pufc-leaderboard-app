@@ -7,6 +7,9 @@ import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import { LoadingShell } from "../loading-shell/LoadingShell";
 import { hasRotatingGkPositionConflict } from "../../utils/rotatingGoalkeeper.js";
 import { MemberName } from "../member-highlight";
+import { useAllLineups } from "../../hooks/useAllLineups.js";
+import { formatWhen } from "../../utils/feed.js";
+import { localDateIso, lineupToTeams, matchDateToIso } from "../../utils/lineup.js";
 import "./WeeklyTeams.css";
 
 // Import attendance data dynamically
@@ -82,7 +85,11 @@ const formatShortDate = (dateStr) => {
 
 const isWeeklyTeamsSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 
-export const WeeklyTeams = () => {
+/**
+ * `onEditLineup` (optional) opens Create Lineup; pass it only for people who may save a lineup.
+ * A match that has not been played shows its saved lineup, tagged "Provisional".
+ */
+export const WeeklyTeams = ({ onEditLineup = null }) => {
   const availableSeasons = config.WEEKLY_TEAMS?.seasons || ["2026"];
   const defaultSeason = config.WEEKLY_TEAMS?.defaultSeason || availableSeasons[0];
   
@@ -175,8 +182,28 @@ export const WeeklyTeams = () => {
     return () => clearTimeout(timer);
   }, [currentMatchIndex, scrollToActiveMatch]);
 
-  // Extract teams from match attendance
+  // Saved lineups for matches that are still to be played (read-only here; edited in Create Lineup).
+  const lineupsByMatch = useAllLineups(isWeeklyTeamsSeasonRemote(selectedSeason));
+  const provisional = useMemo(() => {
+    if (!currentMatch || currentMatch.matchPlayed || currentMatch.matchCancelled || currentMatch.isTournament) return null;
+    const lineup = lineupsByMatch[currentMatch.id];
+    if (!lineup) return null;
+    const lineupTeams = lineupToTeams(lineup.payload).map((team) => ({ ...team, score: 0, rotatingGoalie: false }));
+    return lineupTeams.some((team) => team.players.length > 0) ? { lineup, teams: lineupTeams } : null;
+  }, [currentMatch, lineupsByMatch]);
+
+  // The first coming match that has a saved lineup, so it can be offered from any other match.
+  const nextLineupIndex = useMemo(() => {
+    const today = localDateIso();
+    return matches.findIndex(
+      (match) =>
+        !match.matchPlayed && !match.matchCancelled && !match.isTournament && matchDateToIso(match.date) >= today && lineupsByMatch[match.id]
+    );
+  }, [matches, lineupsByMatch]);
+
+  // Extract teams from match attendance (or from the saved lineup of a match not played yet)
   const teams = useMemo(() => {
+    if (provisional) return provisional.teams;
     if (!currentMatch?.attendance) return [];
     const team1Rotating = !!currentMatch.team1RotatingGoalie;
     const team2Rotating = !!currentMatch.team2RotatingGoalie;
@@ -190,7 +217,7 @@ export const WeeklyTeams = () => {
       score: currentMatch.scoreline?.[teamColor] ?? 0,
       rotatingGoalie: index === 0 ? team1Rotating : team2Rotating,
     }));
-  }, [currentMatch]);
+  }, [currentMatch, provisional]);
 
   const hasGkConflict = hasRotatingGkPositionConflict(currentMatch);
 
@@ -320,6 +347,9 @@ const GK_CONFLICT_OFFSET_Y = 14;
                     <span className="match-day-badge">{match.day?.charAt(0)}</span>
                     {isCancelledMatch && <span className="cancelled-badge">✕</span>}
                     {isTournamentMatch && <span className="tournament-badge">🏆</span>}
+                    {!isPlayedMatch && !isCancelledMatch && !isTournamentMatch && lineupsByMatch[match.id] ? (
+                      <span className="lineup-saved-badge" title="Provisional lineup saved">📝</span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -334,6 +364,12 @@ const GK_CONFLICT_OFFSET_Y = 14;
               ›
             </button>
           </div>
+
+          {nextLineupIndex >= 0 && nextLineupIndex !== currentMatchIndex ? (
+            <button type="button" className="wt-next-lineup" onClick={() => setCurrentMatchIndex(nextLineupIndex)}>
+              📝 Provisional lineup for {formatDate(matches[nextLineupIndex].date)} · view
+            </button>
+          ) : null}
 
           {/* Match Info Header */}
           <div className="wt-match-info">
@@ -387,8 +423,21 @@ const GK_CONFLICT_OFFSET_Y = 14;
                 <p>Lineup data for this match is not available yet</p>
               </div>
             </div>
-          ) : isPlayed && teams.length > 0 ? (
+          ) : (isPlayed || provisional) && teams.length > 0 ? (
             <div className="wt-field-view">
+              {provisional ? (
+                <div className="wt-provisional" role="note">
+                  <span className="wt-provisional__tag">Provisional</span>
+                  <span>
+                    Last edited by {provisional.lineup.editorName ?? "PUFC admin"} {formatWhen(provisional.lineup.updatedAt)}. Teams can change until the game is played.
+                  </span>
+                  {onEditLineup ? (
+                    <button type="button" className="wt-provisional__edit" onClick={onEditLineup}>
+                      Edit lineup
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               {/* Football Field */}
               <div className="wt-football-field">
                 {/* Field markings */}
@@ -503,6 +552,7 @@ const GK_CONFLICT_OFFSET_Y = 14;
               </div>
 
               {/* Legend */}
+              {provisional ? null : (
               <div className="wt-legend">
                 <span className="legend-item">
                   <span className="legend-marker onloan-marker"></span> On Loan
@@ -525,6 +575,7 @@ const GK_CONFLICT_OFFSET_Y = 14;
                   <span className="legend-badge og">OG</span> Own Goal
                 </span>
               </div>
+              )}
             </div>
           ) : (
             <div className="wt-no-data">

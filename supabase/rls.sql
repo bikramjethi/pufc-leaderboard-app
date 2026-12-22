@@ -1729,4 +1729,30 @@ exception when others then
 end;
 $cron$;
 
+-- Tell the members when a lineup is first posted for a match (not on every edit): one notification
+-- each, except for whoever posted it. Clearing the lineup and posting again does not notify twice,
+-- because of the unique index on (recipient, match) for lineup rows.
+create or replace function public.notify_lineup_posted()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.notifications(recipient_player_id, kind, match_id, actor_player_id)
+  select a.player_id, 'lineup', new.match_id, new.updated_by_player_id
+  from public.player_accounts a
+  where a.is_active and a.player_id is distinct from new.updated_by_player_id
+  on conflict do nothing;
+  return null;
+end;
+$$;
+
+revoke all on function public.notify_lineup_posted() from public;
+
+drop trigger if exists notify_lineup_posted on public.match_lineups;
+create trigger notify_lineup_posted
+  after insert on public.match_lineups
+  for each row execute function public.notify_lineup_posted();
+
 notify pgrst, 'reload schema';

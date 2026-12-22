@@ -360,9 +360,17 @@ function App() {
     setFeedFocusThreadId(threadId);
     handleNavClick("feed");
   };
-  const showNotificationBell = Boolean(memberName) && Boolean(config.FEED?.enabled) && config.NOTIFICATIONS?.enabled !== false;
+  // A "lineup posted" notification opens Create Lineup on that match (the page where it can also be edited).
+  const [lineupFocusMatchId, setLineupFocusMatchId] = useState(null);
+  const openLineupFromBell = (matchId) => {
+    setLineupFocusMatchId(matchId);
+    handleNavClick(isRondoTabAvailable("create-lineup") ? "create-lineup" : "weekly-teams");
+  };
+  const canEditLineup = (Boolean(memberName) || showAdminTools) && isRondoTabAvailable("create-lineup");
+  const showNotificationBell =Boolean(memberName) && Boolean(config.FEED?.enabled) && config.NOTIFICATIONS?.enabled !== false;
 
   const handleNavClick = (tabId) => {
+    if (tabId !== "create-lineup") setLineupFocusMatchId(null); // the next visit opens the next match again
     setActiveTab(tabId);
     setMobileMenuOpen(false);
     setAppTabInUrl(tabId, { replace: true, adminOverride: adminViewOverride });
@@ -518,7 +526,7 @@ function App() {
               <div className="header-auth">
                 {authSession ? (
                   <>
-                    {showNotificationBell ? <NotificationBell onOpenThread={openThreadFromBell} /> : null}
+                    {showNotificationBell ? <NotificationBell onOpenThread={openThreadFromBell} onOpenLineup={openLineupFromBell} /> : null}
                     {memberName &&
                       (hasMemberCard ? (
                         <button
@@ -603,7 +611,7 @@ function App() {
           ) : activeTab === "weekly-tracker" ? (
             <WeeklyTracker />
           ) : activeTab === "weekly-teams" ? (
-            <WeeklyTeams />
+            <WeeklyTeams onEditLineup={canEditLineup ? () => handleNavClick("create-lineup") : null} />
           ) : activeTab === "who-plays-where" ? (
             <WhoPlaysWhere />
           ) : activeTab === "insights" ? (
@@ -672,7 +680,7 @@ function App() {
           ) : activeTab === "admins-corner" ? (
             <AdminsCorner />
           ) : activeTab === "create-lineup" ? (
-            <CreateLineup memberName={memberName} isStaff={showAdminTools} />
+            <CreateLineup key={lineupFocusMatchId ?? "next"} memberName={memberName} isStaff={showAdminTools} initialMatchId={lineupFocusMatchId} />
           ) : null}
           </Suspense>
         </main>
