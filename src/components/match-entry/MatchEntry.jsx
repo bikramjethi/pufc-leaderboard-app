@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import "./MatchEntry.css";
 import { config } from "../../leaderboard-config";
@@ -846,18 +847,18 @@ export const MatchEntry = () => {
         <div className="form-row basic-info">
           <div className="form-group">
             <label>Year</label>
-            <select value={year} onChange={(e) => handleYearChange(e.target.value)}>
+            <Select value={year} onChange={(e) => handleYearChange(e.target.value)}>
               {availableYears.map(yr => (
                 <option key={yr} value={yr}>
                   {yr}{parseInt(yr) < 2026 ? " (Backfill)" : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="form-group">
             <label>Month</label>
-            <select
+            <Select
               value={selectedMonth ?? ""}
               onChange={(e) => handleMonthChange(Number(e.target.value))}
               title="Jumps Match ID to the first unfilled match day in this month."
@@ -865,7 +866,7 @@ export const MatchEntry = () => {
               {MONTH_NAMES.map((label, idx) => (
                 <option key={label} value={idx + 1}>{label}</option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="form-group">
@@ -920,7 +921,7 @@ export const MatchEntry = () => {
           </div>
           <div className="form-group">
             <label>Match Mode</label>
-            <select
+            <Select
               value={matchMode}
               disabled={isCancelled}
               onChange={(e) => {
@@ -934,14 +935,14 @@ export const MatchEntry = () => {
             >
               <option value="8v8">8v8</option>
               <option value="9v9">9v9 (2 ST)</option>
-            </select>
+            </Select>
           </div>
         </div>
 
         {/* Team Colors & Scores */}
         <div className="scoreline-section">
           <div className="team-score-input">
-            <select 
+            <Select 
               value={team1Color} 
               onChange={(e) => setTeam1Color(e.target.value)}
               className={`color-select color-${team1Color.toLowerCase()}`}
@@ -949,7 +950,7 @@ export const MatchEntry = () => {
               {TEAM_COLORS.filter(c => c !== team2Color).map(color => (
                 <option key={color} value={color}>{color}</option>
               ))}
-            </select>
+            </Select>
             <input
               type="number"
               min="0"
@@ -971,7 +972,7 @@ export const MatchEntry = () => {
               onChange={(e) => setTeam2Score(parseInt(e.target.value) || 0)}
               className="score-input"
             />
-            <select 
+            <Select 
               value={team2Color} 
               onChange={(e) => setTeam2Color(e.target.value)}
               className={`color-select color-${team2Color.toLowerCase()}`}
@@ -979,7 +980,7 @@ export const MatchEntry = () => {
               {TEAM_COLORS.filter(c => c !== team1Color).map(color => (
                 <option key={color} value={color}>{color}</option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -1031,7 +1032,8 @@ export const MatchEntry = () => {
                       <option key={name} value={name} />
                     ))}
                   </datalist>
-                  <select
+                  <Select
+                    size="sm"
                     className="col-pos"
                     value={player.position}
                     onChange={(e) => updatePlayer(1, idx, "position", e.target.value)}
@@ -1039,7 +1041,7 @@ export const MatchEntry = () => {
                     {getAvailablePositions(team1Players, idx, team1RotatingGoalie).map(pos => (
                       <option key={pos} value={pos}>{pos}</option>
                     ))}
-                  </select>
+                  </Select>
                   <input
                     type="number"
                     className="col-goals"
@@ -1070,14 +1072,15 @@ export const MatchEntry = () => {
                       />
                     </label>
                   )}
-                  <select
+                  <Select
+                    size="sm"
                     className="col-status"
                     value={player.groupStatus}
                     onChange={(e) => updatePlayer(1, idx, "groupStatus", e.target.value)}
                   >
                     <option value="REGULAR">Regular</option>
                     <option value="ONLOAN">On Loan</option>
-                  </select>
+                  </Select>
                   <button
                     className="remove-btn"
                     onClick={() => removePlayer(1, idx)}
@@ -1145,7 +1148,8 @@ export const MatchEntry = () => {
                       <option key={name} value={name} />
                     ))}
                   </datalist>
-                  <select
+                  <Select
+                    size="sm"
                     className="col-pos"
                     value={player.position}
                     onChange={(e) => updatePlayer(2, idx, "position", e.target.value)}
@@ -1153,7 +1157,7 @@ export const MatchEntry = () => {
                     {getAvailablePositions(team2Players, idx, team2RotatingGoalie).map(pos => (
                       <option key={pos} value={pos}>{pos}</option>
                     ))}
-                  </select>
+                  </Select>
                   <input
                     type="number"
                     className="col-goals"
@@ -1184,14 +1188,15 @@ export const MatchEntry = () => {
                       />
                     </label>
                   )}
-                  <select
+                  <Select
+                    size="sm"
                     className="col-status"
                     value={player.groupStatus}
                     onChange={(e) => updatePlayer(2, idx, "groupStatus", e.target.value)}
                   >
                     <option value="REGULAR">Regular</option>
                     <option value="ONLOAN">On Loan</option>
-                  </select>
+                  </Select>
                   <button
                     className="remove-btn"
                     onClick={() => removePlayer(2, idx)}

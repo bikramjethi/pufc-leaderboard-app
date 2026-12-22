@@ -29,7 +29,7 @@
 }
 
 .ui-select__trigger:hover:not(:disabled) {
-  border-color: var(--text-muted);
+  border-color: var(--ui-select-hover-border, var(--text-muted));
 }
 
 .ui-select__trigger:focus-visible,
