@@ -36,7 +36,7 @@ const audioFileExists = async (src) => {
  *
  * Browsers refuse to play sound before the visitor has touched the page, so when music is wanted
  * (the visitor's saved choice, else AUDIO.defaultOn) it starts right away if allowed, and otherwise
- * on their first tap, click or key press. The music pauses while the tab is hidden.
+ * on their first completed tap, click or key press. The music pauses while the tab is hidden.
  * Returns { available, on, toggle }: `on` is what the visitor wants, shown by the header button.
  */
 export const useBackgroundAudio = () => {
@@ -73,12 +73,17 @@ export const useBackgroundAudio = () => {
       return undefined;
     }
 
-    const events = ["pointerdown", "keydown"];
+    // On touch screens only a finished tap (pointerup / touchend / click) counts as a gesture.
+    const events = ["pointerup", "touchend", "click", "keydown"];
+    let active = true; // false once this effect is cleaned up, so late callbacks do nothing
     const stopWaiting = () => events.forEach((name) => window.removeEventListener(name, startOnTouch));
     function startOnTouch() {
+      if (!active) return;
       audio.play().then(stopWaiting, () => {}); // still blocked: keep waiting for the next touch
     }
-    audio.play().catch(() => events.forEach((name) => window.addEventListener(name, startOnTouch)));
+    audio.play().catch(() => {
+      if (active) events.forEach((name) => window.addEventListener(name, startOnTouch));
+    });
 
     const onVisibility = () => {
       if (document.hidden) audio.pause();
@@ -86,6 +91,7 @@ export const useBackgroundAudio = () => {
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      active = false;
       stopWaiting();
       document.removeEventListener("visibilitychange", onVisibility);
       audio.pause();
