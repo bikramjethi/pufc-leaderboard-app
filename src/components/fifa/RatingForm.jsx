@@ -34,6 +34,11 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
       <span className="fifa-form__title">
         2. Ratings, {RATING_MIN} to {RATING_MAX}
       </span>
+      <aside className="fifa-form__guide">
+        <strong>Rate against our group, not the pros.</strong> A rough guide: 40s are still learning, 50s to 60s are
+        regulars in our games, 70s are among the better players, 80s and above are standouts. Save 90+ for the very
+        best of us.
+      </aside>
       <p className="fifa-form__hint">
         {isGoalkeeper(position)
           ? "Goalkeeper ratings. Rate every one."
