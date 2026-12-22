@@ -48,6 +48,7 @@ import { LoginModal, WelcomeToast } from "./components/login";
 import { MemberContext } from "./context/member-context.js";
 import { MemberCard } from "./components/member-card";
 import { NotificationBell } from "./components/notifications";
+import { AudioToggle } from "./components/audio-toggle";
 import { findMemberPlayer } from "./utils/member-match.js";
 import { isSupabaseConfigured } from "./lib/supabaseClient";
 import { signOut } from "./services/supabase/auth.js";
@@ -521,6 +522,8 @@ function App() {
                 </div>
               </div>
             )}
+
+            <AudioToggle />
 
             {isSupabaseConfigured && (authStatus === "signed-out" || authSession) && (
               <div className="header-auth">

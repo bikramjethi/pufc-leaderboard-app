@@ -323,6 +323,16 @@ export const config = {
     enabled: true,                     // Show/hide the Create Lineup tab (admin tool)
   },
 
+  // Background music with a speaker button in the header. Nothing shows or plays until a file
+  // exists at `src` (public/audio/ambient.mp3), so it is safe to leave enabled with no audio yet.
+  // Browsers only allow sound after the visitor's first tap or click, so it starts then.
+  AUDIO: {
+    enabled: true,                     // Master switch for the music and the speaker button
+    src: "/audio/ambient.mp3",         // File in public/audio. Use a new file name when replacing the track
+    volume: 0.3,                       // 0 to 1
+    defaultOn: true,                   // First-time visitors hear it; false = they must press the speaker
+  },
+
   // Weekly Teams Settings
   WEEKLY_TEAMS: {
     enabled: true,                     // Show/hide the Weekly Teams tab

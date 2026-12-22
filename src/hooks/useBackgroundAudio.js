@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { config } from "../leaderboard-config.js";
+
+const PREF_KEY = "pufc-audio-v1"; // "on" | "off": what the visitor chose last
+
+const readPref = () => {
+  try {
+    const value = localStorage.getItem(PREF_KEY);
+    return value === "on" || value === "off" ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+const writePref = (value) => {
+  try {
+    localStorage.setItem(PREF_KEY, value);
+  } catch {
+    // Storage blocked: the choice just lasts until the page is closed.
+  }
+};
+
+/** True when `src` really is an audio file. A missing file on this site comes back as the app's HTML page, so the status code is not enough. */
+const audioFileExists = async (src) => {
+  try {
+    const response = await fetch(src, { method: "HEAD" });
+    return response.ok && /^(audio\/|application\/ogg)/i.test(response.headers.get("content-type") ?? "");
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Background music for the whole site (config.AUDIO). Nothing shows or downloads until the file at
+ * `AUDIO.src` exists, so the feature can stay enabled with no audio added yet.
+ *
+ * Browsers refuse to play sound before the visitor has touched the page, so when music is wanted
+ * (the visitor's saved choice, else AUDIO.defaultOn) it starts right away if allowed, and otherwise
+ * on their first tap, click or key press. The music pauses while the tab is hidden.
+ * Returns { available, on, toggle }: `on` is what the visitor wants, shown by the header button.
+ */
+export const useBackgroundAudio = () => {
+  const settings = config.AUDIO;
+  const src = settings?.enabled && settings?.src ? settings.src : "";
+  const volume = Math.min(1, Math.max(0, Number(settings?.volume ?? 0.3)));
+  const [available, setAvailable] = useState(false);
+  const [on, setOn] = useState(() => (readPref() ?? (settings?.defaultOn === false ? "off" : "on")) === "on");
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (!src) return undefined;
+    let cancelled = false;
+    audioFileExists(src).then((exists) => {
+      if (!cancelled) setAvailable(exists);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  useEffect(() => {
+    if (!available) return undefined;
+    if (!audioRef.current) {
+      const audio = new Audio(src);
+      audio.loop = true;
+      audio.preload = "none";
+      audio.volume = volume;
+      audioRef.current = audio;
+    }
+    const audio = audioRef.current;
+    if (!on) {
+      audio.pause();
+      return undefined;
+    }
+
+    const events = ["pointerdown", "keydown"];
+    const stopWaiting = () => events.forEach((name) => window.removeEventListener(name, startOnTouch));
+    function startOnTouch() {
+      audio.play().then(stopWaiting, () => {}); // still blocked: keep waiting for the next touch
+    }
+    audio.play().catch(() => events.forEach((name) => window.addEventListener(name, startOnTouch)));
+
+    const onVisibility = () => {
+      if (document.hidden) audio.pause();
+      else audio.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopWaiting();
+      document.removeEventListener("visibilitychange", onVisibility);
+      audio.pause();
+    };
+  }, [available, on, src, volume]);
+
+  const toggle = useCallback(() => {
+    setOn((current) => {
+      writePref(current ? "off" : "on");
+      return !current;
+    });
+  }, []);
+
+  return { available, on, toggle };
+};
