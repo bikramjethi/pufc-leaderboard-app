@@ -46,7 +46,7 @@ export const PROFILE_FIELDS = [
   { key: "passMaster", column: "pass_master", group: "teammates", label: "Whose pass do you love receiving?", icon: "📨", type: "player", maxLength: 60, cardLabel: "Loves a pass from" },
   { key: "toughestOpponent", column: "toughest_opponent", group: "teammates", label: "Toughest player to face", icon: "😤", type: "player", maxLength: 60, cardLabel: "Toughest to face" },
   { key: "firstPick", column: "first_pick", group: "teammates", label: "Captain's first pick: who do you choose first?", icon: "🛡️", type: "player", maxLength: 60, cardLabel: "First pick" },
-  { key: "safeHands", column: "safe_hands", group: "teammates", label: "Who makes you feel safe at the back?", icon: "🧱", type: "player", maxLength: 60, cardLabel: "Safe pair of hands" },
+  { key: "safeHands", column: "safe_hands", group: "teammates", label: "Who makes you feel safe at the back?", icon: "🧱", type: "player", maxLength: 60, cardLabel: "Rock at the back" },
 
   { key: "warmupSong", column: "warmup_song", group: "offpitch", label: "Warm-up song", icon: "🎧", placeholder: "What's on before kickoff?", maxLength: 60, cardLabel: "Warm-up song" },
   { key: "postMatchOrder", column: "post_match_order", group: "offpitch", label: "Post-match order", icon: "🍕", placeholder: "Chai, pizza, biryani?", maxLength: 40, cardLabel: "After the game" },
