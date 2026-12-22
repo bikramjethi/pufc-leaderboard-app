@@ -2,7 +2,7 @@
 
 /** "X tagged you in "Title"", "3 new replies in "Title"", "2 people reacted to your message in "Title"". */
 export const describeNotification = (notification) => {
-  const who = notification?.actor?.player_name || "Someone";
+  const who = notification?.actor?.player_name || "PUFC admin";
   const title = notification?.thread?.title ? `"${notification.thread.title}"` : "a thread";
   const count = Math.max(1, Number(notification?.event_count) || 1);
   switch (notification?.kind) {

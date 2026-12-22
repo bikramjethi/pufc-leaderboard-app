@@ -891,6 +891,9 @@ begin
   if not found or m.author_player_id is null then
     return null; -- message already gone (deleted together with its reactions) or posted by staff
   end if;
+  if reactor = m.author_player_id then
+    return null; -- reacting to your own message never notifies
+  end if;
   select hidden into thread_hidden from public.feed_threads where id = m.thread_id;
   if m.hidden or coalesce(thread_hidden, true) then
     return null;
