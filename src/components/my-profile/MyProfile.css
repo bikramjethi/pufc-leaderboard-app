@@ -180,11 +180,11 @@
   color: var(--text-secondary);
 }
 
-.my-profile__field input,
 .my-profile__field .ui-select {
   width: 100%;
 }
 
+.my-profile__field input,
 .my-profile__field .ui-select__trigger,
 .my-profile__field textarea {
   width: 100%;
