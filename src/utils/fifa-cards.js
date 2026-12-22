@@ -41,6 +41,19 @@ export const statLabels = (position) => (isGoalkeeper(position) ? GK_LABELS : OU
 /** { pac: "Pace", ... } the long names, for the rating form. */
 export const statNames = (position) => (isGoalkeeper(position) ? GK_NAMES : OUTFIELD_NAMES);
 
+// What each outfield stat covers, shown under the stat in the rating form to nudge raters to think
+// about the whole stat, not one aspect of it.
+const OUTFIELD_GUIDES = {
+  pac: "With and without the ball",
+  sho: "Power, precision and finishing",
+  pas: "Distribution, through balls, crossing and long balls",
+  dri: "Close control, skills and flair",
+  def: "How confident are you with them guarding your backline?",
+  phy: "Physicality, height, agility and on-the-ball strength",
+};
+/** { pac: "With and without the ball", ... } for outfield players; {} for goalkeepers (no guides yet). */
+export const statGuides = (position) => (isGoalkeeper(position) ? {} : OUTFIELD_GUIDES);
+
 const w = (pac, sho, pas, dri, def, phy) => ({ pac, sho, pas, dri, def, phy });
 const WINGER = w(0.27, 0.18, 0.18, 0.3, 0.02, 0.05);
 const WIDE_MID = w(0.22, 0.12, 0.24, 0.24, 0.06, 0.12);

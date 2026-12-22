@@ -5,6 +5,7 @@ import {
   isGoalkeeper,
   keyStats,
   ratingBandFor,
+  statGuides,
   statLabels,
   statNames,
 } from "../../utils/fifa-cards.js";
@@ -22,6 +23,7 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
   const { stats } = form;
   const labels = statLabels(position);
   const names = statNames(position);
+  const guides = statGuides(position);
   const key = new Set(keyStats(position));
 
   return (
@@ -56,6 +58,7 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
                 ) : null}
               <input
                 id={`fifa-${stat}`}
+                aria-describedby={guides[stat] ? `fifa-${stat}-guide` : undefined}
                 type="number"
                 inputMode="numeric"
                 min={RATING_MIN}
@@ -68,6 +71,11 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
               />
               </span>
             </div>
+            {guides[stat] ? (
+              <p className="fifa-form__guide" id={`fifa-${stat}-guide`}>
+                {guides[stat]}
+              </p>
+            ) : null}
             <input
               className={`fifa-form__slider${value === "" ? " fifa-form__slider--unset" : ""}`}
               type="range"
