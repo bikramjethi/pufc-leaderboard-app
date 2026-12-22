@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchMyVotes, fetchPlayerRoles, fetchRatablePlayers, ratePlayer, removeMyVote } from "../../services/supabase/ratings";
 import {
+  RATING_MAX,
+  RATING_MIN,
   STAT_KEYS,
   hasAllStats,
   overallRating,
@@ -129,7 +131,10 @@ export const RateTeammates = ({ userId = null }) => {
   const numeric = toNumericStats(form.stats);
   const complete = Boolean(role) && hasAllStats(numeric);
   const previewOvr = complete ? overallRating(role.position, numeric) : "--";
-  const previewStats = complete ? numeric : BLANK_STATS;
+  // The card fills in as stats are set; the overall rating (and the tier colour) appears once all six are.
+  const isSet = (key) => form.stats[key] !== "" && Number.isFinite(numeric[key]) && numeric[key] >= RATING_MIN && numeric[key] <= RATING_MAX;
+  const setCount = STAT_KEYS.filter(isSet).length;
+  const previewStats = Object.fromEntries(STAT_KEYS.map((key) => [key, isSet(key) ? numeric[key] : BLANK_STATS[key]]));
 
   const rated = others.filter((player) => voteByPlayer.has(player.id));
 
@@ -190,7 +195,7 @@ export const RateTeammates = ({ userId = null }) => {
           {selected ? (
             <>
               <FifaCard name={selected.name} position={role?.position || "POS"} playerType={role?.playerType} stats={previewStats} ovr={previewOvr} photo={selected.photo} />
-              <span className="fifa__caption">{complete ? "Your rating, as a card" : "Rate all six stats"}</span>
+              <span className="fifa__caption">{complete ? "Your rating, as a card" : `${setCount} of ${STAT_KEYS.length} stats rated. Rate all six to see the card.`}</span>
             </>
           ) : (
             <p className="fifa__muted">Choose a teammate to start.</p>

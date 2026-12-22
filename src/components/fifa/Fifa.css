@@ -34,6 +34,14 @@
   --fc-glow: rgba(249, 224, 138, 0.25);
 }
 
+/* Not rated yet: neutral, so it is not mistaken for a bronze card. It takes its tier colour once rated. */
+.fifa-card--unrated {
+  --fc-bg: linear-gradient(160deg, #3a4350 0%, #2a313b 55%, #1d232b 100%);
+  --fc-fg: #cfd6df;
+  --fc-line: rgba(207, 214, 223, 0.3);
+  --fc-glow: rgba(255, 255, 255, 0.12);
+}
+
 .fifa-card__shape {
   position: relative;
   width: 100%;
@@ -52,11 +60,14 @@
     radial-gradient(circle at 25% 10%, var(--fc-glow), transparent 45%),
     linear-gradient(115deg, transparent 42%, var(--fc-glow) 50%, transparent 58%);
   pointer-events: none;
+  /* The light streak stays in the top part, so it never washes out the name and the stats. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 38%, transparent 60%);
+  mask-image: linear-gradient(to bottom, #000 38%, transparent 60%);
 }
 
 .fifa-card__rating {
   position: absolute;
-  top: 16cqw;
+  top: 12cqw;
   left: 11cqw;
   display: flex;
   flex-direction: column;
@@ -65,9 +76,22 @@
   line-height: 1;
 }
 
+.fifa-card__ovr-label {
+  margin-bottom: 1cqw;
+  font-size: 4.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  opacity: 0.7;
+}
+
 .fifa-card__ovr {
   font-size: 19cqw;
   font-weight: 800;
+}
+
+.fifa-card--unrated .fifa-card__ovr {
+  font-size: 15cqw;
+  opacity: 0.55;
 }
 
 .fifa-card__pos {
@@ -81,8 +105,11 @@
 }
 
 .fifa-card__badge {
+  width: 9cqw;
+  height: 9cqw;
   margin-top: 3cqw;
-  font-size: 9cqw;
+  color: var(--fc-fg);
+  opacity: 0.85;
 }
 
 .fifa-card__photo {
@@ -156,6 +183,15 @@
 
 .fifa-card__stats strong {
   font-weight: 800;
+}
+
+/* A stat that has not been set yet: quieter, so the numbers that are set stand out. */
+.fifa-card__stat--empty {
+  opacity: 0.4;
+}
+
+.fifa-card__stat--empty strong {
+  font-weight: 500;
 }
 
 .fifa-card__stats span {
