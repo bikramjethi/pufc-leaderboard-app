@@ -15,6 +15,7 @@ import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { PlayerAdminPanel } from "./PlayerAdminPanel";
 import { MemberLoginsPanel } from "./MemberLoginsPanel";
 import { RondoPanel } from "./RondoPanel";
+import { PersonalizationPanel } from "./PersonalizationPanel";
 import { RatingsAdminPanel } from "./RatingsAdminPanel";
 import { RatingInsightsPanel } from "./RatingInsightsPanel";
 import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
@@ -169,6 +170,12 @@ export const AdminsCorner = () => {
             🤖 Rondo
           </button>
           <button
+            className={`stats-view-tab ${activeTab === "personalization" ? "active" : ""}`}
+            onClick={() => setActiveTab("personalization")}
+          >
+            ✨ Personalization
+          </button>
+          <button
             className={`stats-view-tab ${activeTab === "fifa-ratings" ? "active" : ""}`}
             onClick={() => setActiveTab("fifa-ratings")}
           >
@@ -216,6 +223,8 @@ export const AdminsCorner = () => {
         <ConfigAdminPanel />
       ) : activeTab === "rondo" ? (
         <RondoPanel />
+      ) : activeTab === "personalization" ? (
+        <PersonalizationPanel />
       ) : activeTab === "fifa-ratings" ? (
         <RatingsAdminPanel />
       ) : activeTab === "rating-insights" && role === "admin" ? (
