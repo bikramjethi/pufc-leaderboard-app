@@ -20,11 +20,13 @@ const writePref = (value) => {
   }
 };
 
-/** True when `src` really is an audio file. A missing file on this site comes back as the app's HTML page, so the status code is not enough. */
+/** True when `src` really is a non-empty audio file. A missing file on this site comes back as the app's HTML page, so the status code is not enough. */
 const audioFileExists = async (src) => {
   try {
     const response = await fetch(src, { method: "HEAD" });
-    return response.ok && /^(audio\/|application\/ogg)/i.test(response.headers.get("content-type") ?? "");
+    const isAudio = /^(audio\/|application\/ogg)/i.test(response.headers.get("content-type") ?? "");
+    const isEmpty = response.headers.get("content-length") === "0"; // empty placeholder file
+    return response.ok && isAudio && !isEmpty;
   } catch {
     return false;
   }
