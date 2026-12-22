@@ -660,11 +660,7 @@ function App() {
             />
           ) : activeTab === "rate-teammates" ? (
             authSession ? (
-              <RateTeammates
-                userId={authSession.user.id}
-                players={players}
-                seasonLabel={selectedYear === "all-time" ? "all-time" : `${selectedYear}`}
-              />
+              <RateTeammates userId={authSession.user.id} />
             ) : null
           ) : activeTab === "feed" ? (
             <Feed

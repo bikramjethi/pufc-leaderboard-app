@@ -14,11 +14,12 @@ import { roleLabel } from "../../utils/player-roles.js";
 /**
  * The rating inputs. The position is not chosen here: it is the player's official role (set by an
  * admin, so everyone rates the same role) and decides everything below it: which names the six stats
- * get (goalkeepers differ), which ones are tagged "key", and which match-stat hints show.
+ * get (goalkeepers differ) and which ones are tagged "key". No match stats are shown here, so they
+ * cannot sway the rating.
  * Nothing is pre-filled: each stat stays empty until the rater sets it. `role` is
  * { position, playerType } and `form` is { stats: { pac: "", ... } } with the stats as strings.
  */
-export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
+export const RatingForm = ({ role, form, disabled, onStatChange }) => {
   const { position, playerType } = role;
   const { stats } = form;
   const labels = statLabels(position);
@@ -44,7 +45,6 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
       </p>
       {STAT_KEYS.map((stat) => {
         const value = stats[stat];
-        const hint = hints?.[stat];
         return (
           <div className="fifa-form__stat" key={stat}>
             <div className="fifa-form__stat-head">
@@ -87,7 +87,6 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
               onChange={(e) => onStatChange(stat, e.target.value)}
               aria-label={`${names[stat]} slider`}
             />
-            {hint ? <p className="fifa-form__hint">💡 {hint}</p> : null}
           </div>
         );
       })}

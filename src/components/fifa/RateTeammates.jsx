@@ -9,8 +9,6 @@ import {
   toNumericStats,
   validateRating,
 } from "../../utils/fifa-cards.js";
-import { buildRatingHints, hintsForPosition } from "../../utils/fifa-hints.js";
-import { normalizeName } from "../../utils/member-match.js";
 import { roleLabel } from "../../utils/player-roles.js";
 import { FifaCard } from "./FifaCard.jsx";
 import { RatingForm } from "./RatingForm.jsx";
@@ -28,10 +26,10 @@ const formFromVote = (vote) =>
  * player's official role (set by an admin), not something the rater chooses; players without one
  * cannot be rated yet.
  * Your own ratings are shown below as cards (your numbers, not the averages) with Edit and Remove.
- * One rating per teammate: saving again replaces it. Props: userId, players (the leaderboard rows,
- * for the match-stat hints), seasonLabel.
+ * One rating per teammate: saving again replaces it. Props: userId. No match stats are shown while
+ * rating, on purpose: raters should go by what they see, not by the numbers.
  */
-export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this season" }) => {
+export const RateTeammates = ({ userId = null }) => {
   const [me, setMe] = useState(null);
   const [candidates, setCandidates] = useState([]);
   const [votes, setVotes] = useState([]);
@@ -78,12 +76,6 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
   useEffect(() => {
     loadAll();
   }, [loadAll]);
-
-  const hints = useMemo(() => {
-    if (!selected) return {};
-    const row = players.find((player) => normalizeName(player.name) === normalizeName(selected.name));
-    return hintsForPosition(selectedRole?.position, buildRatingHints(row, players));
-  }, [selected, selectedRole, players]);
 
   const choose = (id) => {
     setSelectedId(id);
@@ -172,8 +164,7 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
             <p className="fifa__muted">An admin has not set {selected.name}'s position yet, so they cannot be rated for now.</p>
           ) : selected ? (
             <>
-              <RatingForm role={role} form={form} hints={hints} disabled={busy} onStatChange={changeStat} />
-              {Object.keys(hints).length ? <p className="fifa-form__hint">Hints use {seasonLabel} match stats. They are context, not the answer.</p> : null}
+              <RatingForm role={role} form={form} disabled={busy} onStatChange={changeStat} />
               {error ? <div className="error-message">{error}</div> : null}
               {notice ? <div className="info-message">{notice}</div> : null}
               <div className="fifa-rate__actions">
