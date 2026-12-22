@@ -124,14 +124,23 @@
 }
 
 .player-admin-add-row input,
-.player-admin-add-row select,
-.player-admin-table input,
-.player-admin-table select {
+.player-admin-table input {
   width: 100%;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--border-color);
   background: var(--bg-secondary);
   color: var(--text-primary);
+  border-radius: 6px;
+}
+
+.player-admin-add-row .ui-select,
+.player-admin-table .ui-select {
+  width: 100%;
+}
+
+.player-admin-table .ui-select__trigger {
+  min-height: 2.2rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.6rem;
   border-radius: 6px;
 }
 
@@ -240,14 +249,24 @@
 }
 
 .config-field-row input[type="text"],
-.config-field-row input[type="number"],
-.config-field-row select {
+.config-field-row input[type="number"] {
   width: 100%;
   padding: 0.4rem 0.55rem;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-primary);
   border-radius: 6px;
+}
+
+.config-field-row .ui-select {
+  width: 100%;
+}
+
+.config-field-row .ui-select__trigger {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.55rem;
+  border-radius: 6px;
+  background-color: var(--bg-card);
 }
 
 .switch {

@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useEffect, useMemo, useState } from "react";
 import {
   deletePlayerProfile,
@@ -303,7 +304,7 @@ export const PlayerAdminPanel = () => {
         {seasonMatches ? (
           <label className="player-admin-tracked">
             Show
-            <select
+            <Select
               value={seasonFilter}
               aria-label="Filter players by matches played this season"
               onChange={(e) => setSeasonFilter(e.target.value)}
@@ -311,7 +312,7 @@ export const PlayerAdminPanel = () => {
               <option value={SEASON_FILTER.all}>All players</option>
               <option value={SEASON_FILTER.played}>Played in {reviewSeason}</option>
               <option value={SEASON_FILTER.none}>No matches in {reviewSeason}</option>
-            </select>
+            </Select>
           </label>
         ) : null}
         <span className="player-admin-help">
@@ -327,7 +328,7 @@ export const PlayerAdminPanel = () => {
           value={newPlayer.name}
           onChange={(e) => setNewPlayer((prev) => ({ ...prev, name: e.target.value }))}
         />
-        <select
+        <Select
           value={newPlayer.groupAvailibility}
           onChange={(e) =>
             setNewPlayer((prev) => ({ ...prev, groupAvailibility: e.target.value }))
@@ -338,7 +339,7 @@ export const PlayerAdminPanel = () => {
               {value}
             </option>
           ))}
-        </select>
+        </Select>
         <input
           type="text"
           placeholder="Positions (comma-separated)"
@@ -444,7 +445,7 @@ const PlayerAdminRow = ({ item, seasonMatches, onChange, onSave, onDelete }) => 
         />
       </td>
       <td>
-        <select
+        <Select
           value={row.groupAvailibility}
           aria-label={`Availability for ${originalName}`}
           onChange={(e) => change({ groupAvailibility: e.target.value })}
@@ -454,7 +455,7 @@ const PlayerAdminRow = ({ item, seasonMatches, onChange, onSave, onDelete }) => 
               {value}
             </option>
           ))}
-        </select>
+        </Select>
       </td>
       <td>
         <input

@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useEffect, useState } from "react";
 import { MatchEntry } from "../match-entry";
 import { signOut } from "../../services/supabase/auth";
@@ -229,13 +230,13 @@ export const AdminsCorner = () => {
             attendance leaderboard, stats leaderboard, and player profiles JSON.
           </p>
           <div className="player-admin-add-row">
-            <select value={backfillYear} onChange={(e) => setBackfillYear(e.target.value)}>
+            <Select value={backfillYear} onChange={(e) => setBackfillYear(e.target.value)}>
               {["2024", "2025", "2026", "2027", "2028", "2029", "2030"].map((year) => (
                 <option key={year} value={year}>
                   {year}
                 </option>
               ))}
-            </select>
+            </Select>
             <button className="btn btn-primary" onClick={runBackfill} disabled={backfillRunning}>
               {backfillRunning ? "Running..." : "Backfill"}
             </button>
@@ -382,7 +383,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
                 <strong>{fieldMeta.label}</strong>
                 <small className="config-key-hint-inline">{id}</small>
               </span>
-              <select
+              <Select
                 value={String(current ?? "")}
                 onChange={(e) =>
                   onChange((prev) => setValueAtPath(prev, currentPath, e.target.value))
@@ -393,7 +394,7 @@ const ConfigFieldsEditor = ({ value, onChange, path }) => {
                     {option}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           );
         }
