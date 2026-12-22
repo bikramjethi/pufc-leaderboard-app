@@ -55,12 +55,11 @@ export const fetchMyVotes = async () =>
       .order("updated_at", { ascending: false })
   );
 
-/** Saves (or changes) my rating of one teammate. `stats` is { pac, sho, pas, dri, def, phy } as numbers. */
-export const ratePlayer = async ({ playerId, position, stats }) =>
+/** Saves (or changes) my rating of one teammate. `stats` is { pac, sho, pas, dri, def, phy } as numbers. The position is the player's official one, chosen by the database. */
+export const ratePlayer = async ({ playerId, stats }) =>
   check(
     await client().rpc("rate_player", {
       p_player_id: playerId,
-      p_position: position,
       p_pac: stats.pac,
       p_sho: stats.sho,
       p_pas: stats.pas,
@@ -74,15 +73,24 @@ export const ratePlayer = async ({ playerId, position, stats }) =>
 export const removeMyVote = async (playerId) =>
   check(await client().from("player_rating_votes").delete().eq("player_id", playerId));
 
-/** Staff: the card positions that were set by hand, as { player_id, position } rows. */
-export const fetchCardOverrides = async () =>
-  check(await client().from("player_card_overrides").select("player_id,position").order("player_id"));
+/** Every official role (open to everyone): { player_id, player_name, position, player_type } rows. Players without one are not listed. */
+export const fetchPlayerRoles = async () =>
+  (check(await client().from("player_card_overrides").select("player_id,position,player_type,players(player_name)")) ?? []).map(
+    ({ players, ...row }) => ({ ...row, player_name: players?.player_name ?? "" })
+  );
 
-/** Staff: pin a card's position, or pass null to go back to the teammates' vote. */
-export const setCardPositionOverride = async (playerId, position) =>
-  position
-    ? check(await client().from("player_card_overrides").upsert({ player_id: playerId, position, updated_at: new Date().toISOString() }))
-    : check(await client().from("player_card_overrides").delete().eq("player_id", playerId));
+/**
+ * Staff: set a player's official role, or pass a null position to clear it. Resolves to how many of
+ * their existing ratings were deleted (only when the role moves between goalkeeper and outfield).
+ */
+export const setPlayerRole = async ({ playerId, position, playerType = "" }) =>
+  check(
+    await client().rpc("staff_set_player_role", {
+      p_player_id: playerId,
+      p_position: position || null,
+      p_player_type: playerType || null,
+    })
+  );
 
 /** Staff: delete every vote one rater cast (or only the ones about `playerId`). Resolves to how many were removed. */
 export const staffClearVotes = async (raterPlayerId, playerId = null) =>

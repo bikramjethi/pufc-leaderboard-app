@@ -1,5 +1,6 @@
 import { getPlayerPhotoUrl } from "../../services/supabase/data";
 import { statLabels, tierFor } from "../../utils/fifa-cards.js";
+import { roleLabel } from "../../utils/player-roles.js";
 import "./Fifa.css";
 
 const LEFT_COLUMN = ["pac", "sho", "pas"];
@@ -14,10 +15,10 @@ const Silhouette = () => (
 
 /**
  * A FIFA-style player card. `stats` is { pac, sho, pas, dri, def, phy }, `ovr` the overall rating,
- * `photo` the member's profile photo ({ path, version }) or null for a silhouette. Goalkeepers
+ * `playerType` ("False 9") only feeds the accessible label. `photo` the member's profile photo ({ path, version }) or null for a silhouette. Goalkeepers
  * automatically get their own stat names (DIV, HAN, KIC, REF, SPE, POS).
  */
-export const FifaCard = ({ name, position, stats, ovr, photo = null }) => {
+export const FifaCard = ({ name, position, stats, ovr, photo = null, playerType = "" }) => {
   const labels = statLabels(position);
   const tier = tierFor(ovr);
   const url = getPlayerPhotoUrl(photo);
@@ -28,7 +29,7 @@ export const FifaCard = ({ name, position, stats, ovr, photo = null }) => {
   );
 
   return (
-    <div className={`fifa-card fifa-card--${tier.id}`} role="img" aria-label={`${name}, ${position}, overall ${ovr}, ${tier.label} card`}>
+    <div className={`fifa-card fifa-card--${tier.id}`} role="img" aria-label={`${name}, ${roleLabel(position, playerType)}, overall ${ovr}, ${tier.label} card`}>
       <div className="fifa-card__shape" aria-hidden="true">
         <div className="fifa-card__rating">
           <span className="fifa-card__ovr">{ovr}</span>

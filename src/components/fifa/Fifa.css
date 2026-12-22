@@ -354,6 +354,22 @@
   text-align: center;
 }
 
+.fifa-form__role {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fifa-form__role-label {
+  align-self: flex-start;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.6rem;
+}
+
 .fifa-form__stat {
   display: flex;
   flex-direction: column;

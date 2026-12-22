@@ -1,10 +1,9 @@
 import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
-import { fetchMyVotes, fetchRatablePlayers, ratePlayer, removeMyVote } from "../../services/supabase/ratings";
+import { fetchMyVotes, fetchPlayerRoles, fetchRatablePlayers, ratePlayer, removeMyVote } from "../../services/supabase/ratings";
 import {
   STAT_KEYS,
-  changesStatMeaning,
   hasAllStats,
   overallRating,
   toNumericStats,
@@ -12,20 +11,21 @@ import {
 } from "../../utils/fifa-cards.js";
 import { buildRatingHints, hintsForPosition } from "../../utils/fifa-hints.js";
 import { normalizeName } from "../../utils/member-match.js";
+import { roleLabel } from "../../utils/player-roles.js";
 import { FifaCard } from "./FifaCard.jsx";
 import { RatingForm } from "./RatingForm.jsx";
 import "./Fifa.css";
 
-const EMPTY_FORM = { position: "", stats: Object.fromEntries(STAT_KEYS.map((key) => [key, ""])) };
+const EMPTY_FORM = { stats: Object.fromEntries(STAT_KEYS.map((key) => [key, ""])) };
 const BLANK_STATS = Object.fromEntries(STAT_KEYS.map((key) => [key, "--"]));
 
 const formFromVote = (vote) =>
-  vote
-    ? { position: vote.position, stats: Object.fromEntries(STAT_KEYS.map((key) => [key, String(vote[key])])) }
-    : EMPTY_FORM;
+  vote ? { stats: Object.fromEntries(STAT_KEYS.map((key) => [key, String(vote[key])])) } : EMPTY_FORM;
 
 /**
- * Rate Teammates: pick a player, choose their position, rate the six stats and watch the card build.
+ * Rate Teammates: pick a player, rate the six stats and watch the card build. The position is the
+ * player's official role (set by an admin), not something the rater chooses; players without one
+ * cannot be rated yet.
  * Your own ratings are shown below as cards (your numbers, not the averages) with Edit and Remove.
  * One rating per teammate: saving again replaces it. Props: userId, players (the leaderboard rows,
  * for the match-stat hints), seasonLabel.
@@ -34,6 +34,7 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
   const [me, setMe] = useState(null);
   const [candidates, setCandidates] = useState([]);
   const [votes, setVotes] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
@@ -45,6 +46,9 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
   const voteByPlayer = useMemo(() => new Map(votes.map((vote) => [vote.player_id, vote])), [votes]);
   const others = useMemo(() => candidates.filter((player) => player.id !== me?.playerId), [candidates, me]);
   const selected = others.find((player) => String(player.id) === String(selectedId)) ?? null;
+  const roleByPlayer = useMemo(() => new Map(roles.map((role) => [role.player_id, role])), [roles]);
+  const selectedRole = selected ? roleByPlayer.get(selected.id) ?? null : null;
+  const role = selectedRole ? { position: selectedRole.position, playerType: selectedRole.player_type } : null;
 
   const loadAll = useCallback(async () => {
     if (!userId) {
@@ -52,10 +56,16 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
       return;
     }
     try {
-      const [player, list, mine] = await Promise.all([getMyPlayer(userId), fetchRatablePlayers(), fetchMyVotes()]);
+      const [player, list, mine, officialRoles] = await Promise.all([
+        getMyPlayer(userId),
+        fetchRatablePlayers(),
+        fetchMyVotes(),
+        fetchPlayerRoles(),
+      ]);
       setMe(player);
       setCandidates(list);
       setVotes(mine);
+      setRoles(officialRoles);
       setError("");
     } catch (e) {
       setError(e?.message || "Could not load the ratings.");
@@ -71,26 +81,14 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
   const hints = useMemo(() => {
     if (!selected) return {};
     const row = players.find((player) => normalizeName(player.name) === normalizeName(selected.name));
-    return hintsForPosition(form.position, buildRatingHints(row, players));
-  }, [selected, players, form.position]);
+    return hintsForPosition(selectedRole?.position, buildRatingHints(row, players));
+  }, [selected, selectedRole, players]);
 
   const choose = (id) => {
     setSelectedId(id);
     setForm(formFromVote(voteByPlayer.get(Number(id))));
     setNotice("");
     setError("");
-  };
-
-  const changePosition = (position) => {
-    const filled = STAT_KEYS.some((key) => form.stats[key] !== "");
-    if (filled && changesStatMeaning(form.position, position)) {
-      if (!window.confirm("Goalkeepers and outfield players are rated on different stats, so your numbers will be cleared. Continue?")) {
-        return;
-      }
-      setForm({ position, stats: EMPTY_FORM.stats });
-      return;
-    }
-    setForm((prev) => ({ ...prev, position }));
   };
 
   const changeStat = (key, value) => setForm((prev) => ({ ...prev, stats: { ...prev.stats, [key]: value } }));
@@ -114,10 +112,11 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
 
   const save = async (event) => {
     event.preventDefault();
-    const problem = validateRating(form);
+    if (!role) return setError("This player's position has not been set yet.");
+    const problem = validateRating({ position: role.position, stats: form.stats });
     if (problem) return setError(problem);
     await run(
-      () => ratePlayer({ playerId: selected.id, position: form.position, stats: toNumericStats(form.stats) }),
+      () => ratePlayer({ playerId: selected.id, stats: toNumericStats(form.stats) }),
       `Saved. Your rating of ${selected.name} is up to date.`
     );
     return undefined;
@@ -135,8 +134,8 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
   if (!me) return <p className="fifa__muted">Your login is not linked to a player, so you cannot rate teammates.</p>;
 
   const numeric = toNumericStats(form.stats);
-  const complete = Boolean(form.position) && hasAllStats(numeric);
-  const previewOvr = complete ? overallRating(form.position, numeric) : "--";
+  const complete = Boolean(role) && hasAllStats(numeric);
+  const previewOvr = complete ? overallRating(role.position, numeric) : "--";
   const previewStats = complete ? numeric : BLANK_STATS;
 
   const rated = others.filter((player) => voteByPlayer.has(player.id));
@@ -155,29 +154,29 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
             <span className="fifa-form__title">Who are you rating?</span>
             <Select value={selectedId} disabled={busy} onChange={(e) => choose(e.target.value)} aria-label="Player to rate">
               <option value="">Choose a teammate...</option>
-              {others.map((player) => (
-                <option key={player.id} value={player.id}>
-                  {voteByPlayer.has(player.id) ? "✓ " : ""}
-                  {player.name}
-                </option>
-              ))}
+              {others.map((player) => {
+                const official = roleByPlayer.get(player.id);
+                return (
+                  <option key={player.id} value={player.id} disabled={!official}>
+                    {voteByPlayer.has(player.id) ? "✓ " : ""}
+                    {player.name}
+                    {official ? ` · ${roleLabel(official.position, official.player_type)}` : " · position not set yet"}
+                  </option>
+                );
+              })}
             </Select>
           </label>
 
-          {selected ? (
+          {selected && !role ? (
+            <p className="fifa__muted">An admin has not set {selected.name}'s position yet, so they cannot be rated for now.</p>
+          ) : selected ? (
             <>
-              <RatingForm
-                form={form}
-                hints={hints}
-                disabled={busy}
-                onPositionChange={changePosition}
-                onStatChange={changeStat}
-              />
+              <RatingForm role={role} form={form} hints={hints} disabled={busy} onStatChange={changeStat} />
               {Object.keys(hints).length ? <p className="fifa-form__hint">Hints use {seasonLabel} match stats. They are context, not the answer.</p> : null}
               {error ? <div className="error-message">{error}</div> : null}
               {notice ? <div className="info-message">{notice}</div> : null}
               <div className="fifa-rate__actions">
-                <button type="submit" className="fifa-btn fifa-btn--primary" disabled={busy || !form.position}>
+                <button type="submit" className="fifa-btn fifa-btn--primary" disabled={busy || !role}>
                   {busy ? "Saving..." : voteByPlayer.has(selected.id) ? "Update rating" : "Save rating"}
                 </button>
                 {voteByPlayer.has(selected.id) ? (
@@ -198,8 +197,8 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
         <div className="fifa-rate__preview">
           {selected ? (
             <>
-              <FifaCard name={selected.name} position={form.position || "POS"} stats={previewStats} ovr={previewOvr} photo={selected.photo} />
-              <span className="fifa__caption">{complete ? "Your rating, as a card" : "Pick a position and rate all six stats"}</span>
+              <FifaCard name={selected.name} position={role?.position || "POS"} playerType={role?.playerType} stats={previewStats} ovr={previewOvr} photo={selected.photo} />
+              <span className="fifa__caption">{complete ? "Your rating, as a card" : "Rate all six stats"}</span>
             </>
           ) : (
             <p className="fifa__muted">Choose a teammate to start.</p>
@@ -216,9 +215,11 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
             {rated.map((player) => {
               const vote = voteByPlayer.get(player.id);
               const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, vote[key]]));
+              const official = roleByPlayer.get(player.id);
+              const position = official?.position ?? vote.position;
               return (
                 <li className="fifa__cell" key={player.id}>
-                  <FifaCard name={player.name} position={vote.position} stats={stats} ovr={overallRating(vote.position, stats)} photo={player.photo} />
+                  <FifaCard name={player.name} position={position} playerType={official?.player_type} stats={stats} ovr={overallRating(position, stats)} photo={player.photo} />
                   <div className="fifa__row-actions">
                     <button
                       type="button"

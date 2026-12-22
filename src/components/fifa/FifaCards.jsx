@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchFifaCards } from "../../services/supabase/ratings";
 import { CARD_SORT_OPTIONS, MIN_RATERS, sortCards } from "../../utils/fifa-cards.js";
+import { roleLabel } from "../../utils/player-roles.js";
 import { FifaCard } from "./FifaCard.jsx";
 import "./Fifa.css";
 
@@ -93,9 +94,9 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
       <ul className="fifa__grid">
         {visible.map((card) => (
           <li key={card.player_id} className={`fifa__cell${card.player_id === myPlayerId ? " fifa__cell--me" : ""}`}>
-            <FifaCard name={card.player_name} position={card.position} stats={card} ovr={card.ovr} photo={card.photo} />
+            <FifaCard name={card.player_name} position={card.position} playerType={card.player_type} stats={card} ovr={card.ovr} photo={card.photo} />
             <span className="fifa__caption">
-              {card.player_id === myPlayerId ? "That's you · " : ""}rated by {card.raters}
+              {card.player_id === myPlayerId ? "That's you · " : ""}{roleLabel(card.position, card.player_type)} · rated by {card.raters}
             </span>
           </li>
         ))}
