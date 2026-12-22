@@ -194,21 +194,35 @@ export const CreateLineup = ({ memberName = null, isStaff = false }) => {
   // A shared link (?lineup=...) wins over the saved lineup the first time the page opens.
   const keepShareUrl = useRef(Boolean(new URLSearchParams(window.location.search).get(URL_STATE_KEY)));
   const lineupStatus = matchLineup.status;
+  const openMatchId = matchLineup.matchId;
+  const lastOpen = useRef({ matchId: null, hadLineup: false });
   useEffect(() => {
     if (lineupStatus !== "ready") return;
+    const previous = lastOpen.current;
+    lastOpen.current = { matchId: openMatchId, hadLineup: Boolean(savedLineup) };
     if (keepShareUrl.current) {
       keepShareUrl.current = false;
       return;
     }
     const next = fromLineupPayload(savedLineup?.payload);
-    if (!next) return;
-    setMatchMode(next.matchMode);
-    setTeam1Color(next.team1Color);
-    setTeam2Color(next.team2Color);
-    setTeam1Players(next.team1Players);
-    setTeam2Players(next.team2Players);
-    setShareStatus("");
-  }, [lineupStatus, savedLineup]); // the saved lineup only changes when another match is opened or it is saved
+    if (next) {
+      setMatchMode(next.matchMode);
+      setTeam1Color(next.team1Color);
+      setTeam2Color(next.team2Color);
+      setTeam1Players(next.team1Players);
+      setTeam2Players(next.team2Players);
+      setShareStatus("");
+    } else if ((previous.matchId !== null && previous.matchId !== openMatchId) || (previous.hadLineup && !savedLineup)) {
+      // Another match without a saved lineup (or the saved one was removed): start blank, so the
+      // teams of one match are never saved for another by accident.
+      setMatchMode(DEFAULT_MATCH_MODE);
+      setTeam1Color("RED");
+      setTeam2Color("BLUE");
+      setTeam1Players(buildTeamPlayersForMode(DEFAULT_MATCH_MODE));
+      setTeam2Players(buildTeamPlayersForMode(DEFAULT_MATCH_MODE));
+      setShareStatus("");
+    }
+  }, [lineupStatus, openMatchId, savedLineup]); // changes only when another match is opened or its saved lineup changes
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

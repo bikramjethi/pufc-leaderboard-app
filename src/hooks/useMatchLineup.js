@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { clearLineup, fetchLineups, fetchUpcomingMatches, lineupsConfigured, saveLineup } from "../services/supabase/lineups.js";
 import { addDays, isLineupLocked, localDateIso, pickDefaultMatchId } from "../utils/lineup.js";
 
+// Matches stay in the list for as long as the daily clean-up keeps their lineup, so a match that has
+// been played but not entered yet can still be opened (and fixed by an admin).
+const LOOKBACK_DAYS = 14;
+
 /**
  * The saved lineup of the upcoming matches for Create Lineup: which matches are coming up, which one
  * is open (the next one by default), its saved lineup, and saving/clearing it.
@@ -25,7 +29,7 @@ export const useMatchLineup = ({ memberName = null, isStaff = false }) => {
     let cancelled = false;
     (async () => {
       try {
-        const upcoming = await fetchUpcomingMatches(addDays(localDateIso(), -1));
+        const upcoming = await fetchUpcomingMatches(addDays(localDateIso(), -LOOKBACK_DAYS));
         const saved = await fetchLineups(upcoming.map((match) => match.id));
         if (cancelled) return;
         setMatches(upcoming);
