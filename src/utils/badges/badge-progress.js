@@ -78,7 +78,7 @@ const rankProgress = ({ rows, key, getValue, top, minValue = 1, unit }) => {
   const mine = findByName(rows, key);
   const value = Number(mine ? getValue(mine) : 0) || 0;
   const cutoff = ranked.filter((row) => row.rank <= top).pop();
-  if (!cutoff) return make(value, minValue, unit, `Nobody is on the board yet. Be the first to ${minValue} ${unit}.`);
+  if (!cutoff) return make(value, minValue, unit, `Nobody is on the board yet. Be the first to ${minValue} ${unitFor(minValue, unit)}.`);
   const gap = cutoff.value - value;
   return make(value, cutoff.value, unit, `${fmtInt(gap)} more ${unitFor(gap, unit)} to ${top === 1 ? "match the leader" : `reach the top ${top}`}.`);
 };
@@ -95,7 +95,7 @@ const rateProgress = ({ rows, key, getValue, format }) => {
   const mine = findByName(rows, key);
   const played = Number(mine?.matches) || 0;
   if (played < RATE_BADGE_MIN_MATCHES) {
-    return make(played, RATE_BADGE_MIN_MATCHES, "matches", `Play ${RATE_BADGE_MIN_MATCHES - played} more matches to qualify.`);
+    return make(played, RATE_BADGE_MIN_MATCHES, "matches", `Play ${RATE_BADGE_MIN_MATCHES - played} more ${unitFor(RATE_BADGE_MIN_MATCHES - played, "matches")} to qualify.`);
   }
   const ranked = rankRows(
     (rows ?? []).filter((row) => Number(row.matches) >= RATE_BADGE_MIN_MATCHES),
