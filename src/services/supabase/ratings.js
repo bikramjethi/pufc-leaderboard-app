@@ -30,6 +30,9 @@ export const fetchFifaCards = async () =>
     photo: photoFromRow(row),
   }));
 
+/** How many players each member has rated, as { player_name, rated } rows (no names of who was rated). Open to guests. */
+export const fetchRaterCounts = async () => check(await client().rpc("get_rater_counts")) ?? [];
+
 /** The players a member can rate: everyone tracked, with their profile photo. Names sorted A-Z. */
 export const fetchRatablePlayers = async () =>
   check(

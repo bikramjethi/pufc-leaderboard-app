@@ -896,6 +896,28 @@ $$;
 revoke all on function public.get_fifa_cards() from public;
 grant execute on function public.get_fifa_cards() to anon, authenticated;
 
+-- How many players each member has rated, for the "N players rated" and "Top rater" badges. It
+-- returns only a name and a count: never who was rated, the position or any number. Open to guests
+-- like get_fifa_cards(); members who have rated nobody are not listed.
+create or replace function public.get_rater_counts()
+returns table (
+  player_name text,
+  rated int
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.player_name, count(*)::int
+  from public.player_rating_votes v
+  join public.players p on p.id = v.rater_player_id
+  group by p.player_name;
+$$;
+
+revoke all on function public.get_rater_counts() from public;
+grant execute on function public.get_rater_counts() to anon, authenticated;
+
 -- Admins Corner "Rating Insights": which members rated whom, and what they gave. Admin only (not
 -- editors): members rate on the understanding that other members cannot see individual ratings, and
 -- the app tells them an admin can. Both functions return nothing to anyone else.
