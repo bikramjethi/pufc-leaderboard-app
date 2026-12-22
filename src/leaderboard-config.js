@@ -294,7 +294,7 @@ export const config = {
 
   // Badge Library tab: every badge, how to earn it, and a signed-in member's progress towards each
   BADGE_LIBRARY: {
-    enabled: false,                    // Show/hide the Badge Library tab
+    enabled: true,                     // Show/hide the Badge Library tab
   },
 
   // Rate Teammates tab: members rate each other to build the FIFA cards (members only)
