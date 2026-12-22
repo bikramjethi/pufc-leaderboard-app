@@ -475,6 +475,14 @@
   color: var(--text-muted);
 }
 
+/* What the stat covers, right under its name. */
+.fifa-form__guide {
+  margin: 0 0 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
 @media (max-width: 640px) {
   .fifa-rate {
     grid-template-columns: 1fr;
