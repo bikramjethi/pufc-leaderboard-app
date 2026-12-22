@@ -86,7 +86,7 @@ const formatShortDate = (dateStr) => {
 const isWeeklyTeamsSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 
 /**
- * `onEditLineup` (optional) opens Create Lineup; pass it only for people who may save a lineup.
+ * `onEditLineup(matchId)` (optional) opens Create Lineup on that match; pass it only for people who may save a lineup.
  * A match that has not been played shows its saved lineup, tagged "Provisional".
  */
 export const WeeklyTeams = ({ onEditLineup = null }) => {
@@ -432,7 +432,7 @@ const GK_CONFLICT_OFFSET_Y = 14;
                     Last edited by {provisional.lineup.editorName ?? "PUFC admin"} {formatWhen(provisional.lineup.updatedAt)}. Teams can change until the game is played.
                   </span>
                   {onEditLineup ? (
-                    <button type="button" className="wt-provisional__edit" onClick={onEditLineup}>
+                    <button type="button" className="wt-provisional__edit" onClick={() => onEditLineup(currentMatch.id)}>
                       Edit lineup
                     </button>
                   ) : null}

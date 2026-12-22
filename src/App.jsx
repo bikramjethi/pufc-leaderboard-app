@@ -360,9 +360,9 @@ function App() {
     setFeedFocusThreadId(threadId);
     handleNavClick("feed");
   };
-  // A "lineup posted" notification opens Create Lineup on that match (the page where it can also be edited).
+  // Opens Create Lineup on a given match: from a "lineup posted" notification or "Edit lineup" on Weekly Teams.
   const [lineupFocusMatchId, setLineupFocusMatchId] = useState(null);
-  const openLineupFromBell = (matchId) => {
+  const openLineup = (matchId) => {
     setLineupFocusMatchId(matchId);
     handleNavClick(isRondoTabAvailable("create-lineup") ? "create-lineup" : "weekly-teams");
   };
@@ -526,7 +526,7 @@ function App() {
               <div className="header-auth">
                 {authSession ? (
                   <>
-                    {showNotificationBell ? <NotificationBell onOpenThread={openThreadFromBell} onOpenLineup={openLineupFromBell} /> : null}
+                    {showNotificationBell ? <NotificationBell onOpenThread={openThreadFromBell} onOpenLineup={openLineup} /> : null}
                     {memberName &&
                       (hasMemberCard ? (
                         <button
@@ -611,7 +611,7 @@ function App() {
           ) : activeTab === "weekly-tracker" ? (
             <WeeklyTracker />
           ) : activeTab === "weekly-teams" ? (
-            <WeeklyTeams onEditLineup={canEditLineup ? () => handleNavClick("create-lineup") : null} />
+            <WeeklyTeams onEditLineup={canEditLineup ? openLineup : null} />
           ) : activeTab === "who-plays-where" ? (
             <WhoPlaysWhere />
           ) : activeTab === "insights" ? (
