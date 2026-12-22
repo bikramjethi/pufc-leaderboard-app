@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BADGE_TYPES, describeBadge } from "../../utils/badges/badge-types.js";
+import { BadgeWinsModal } from "./BadgeWinsModal.jsx";
 import "./PlayerBadges.css";
 
 /** Chips shown before the rest fold into a "+N more" button. */
@@ -13,15 +14,14 @@ const BadgeIcon = ({ badge }) =>
   );
 
 const Badge = ({ badge }) => {
+  const [open, setOpen] = useState(false);
   const kind = BADGE_TYPES[badge.type];
   if (!kind) return null;
   const description = describeBadge(badge);
-  return (
-    <li
-      className={`player-badge player-badge--${badge.type} player-badge--rank-${badge.rank}${badge.provisional ? " player-badge--live" : ""}`}
-      title={description}
-      aria-label={description}
-    >
+  // Count badges (month / week / match day) open the list of what they were won for.
+  const clickable = badge.wins?.length > 0;
+  const content = (
+    <>
       {kind.showRank?.(badge) ? <strong>#{badge.rank}</strong> : null}
       <BadgeIcon badge={badge} />
       <span>
@@ -29,6 +29,22 @@ const Badge = ({ badge }) => {
         {badge.season && badge.type !== "hallOfFame" ? ` ${badge.season}` : ""}
       </span>
       {kind.showValue ? <strong>{kind.showValue(badge)}</strong> : null}
+    </>
+  );
+  return (
+    <li
+      className={`player-badge player-badge--${badge.type} player-badge--rank-${badge.rank}${badge.provisional ? " player-badge--live" : ""}${clickable ? " player-badge--clickable" : ""}`}
+      title={description}
+      aria-label={clickable ? undefined : description}
+    >
+      {clickable ? (
+        <button type="button" className="player-badge__button" aria-haspopup="dialog" aria-label={`${description}. Show the list.`} onClick={() => setOpen(true)}>
+          {content}
+        </button>
+      ) : (
+        content
+      )}
+      {open ? <BadgeWinsModal badge={badge} onClose={() => setOpen(false)} /> : null}
     </li>
   );
 };

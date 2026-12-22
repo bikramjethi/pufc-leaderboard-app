@@ -1,6 +1,6 @@
 import { getPlayersFromAttendance, isTrackablePlayer } from "../defender-stats.js";
 import { normalizeName } from "../member-match.js";
-import { parseMatchDate } from "../year-review/matches.js";
+import { MONTH_NAMES, MONTH_SHORT, parseMatchDate } from "../year-review/matches.js";
 import { entry, makeBadge } from "./rank.js";
 import { MATCH_HERO_MIN_GOALS, SCORER_MONTH_MIN_GOALS, SCORER_WEEK_MIN_GOALS } from "./badge-rules.js";
 
@@ -33,7 +33,32 @@ const todayStart = (today) => {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 };
 
-/** Every countable match from every season as { when, goals: Map(player key -> goals) }, plus the names as written. */
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const shortDate = (ts, withYear) => {
+  const date = new Date(ts);
+  return `${date.getUTCDate()} ${MONTH_SHORT[date.getUTCMonth()]}${withYear ? ` ${date.getUTCFullYear()}` : ""}`;
+};
+const monthLabel = ({ year, month }) => `${MONTH_NAMES[month]} ${year}`;
+/** "30 Mar – 5 Apr 2026" (the year on both ends when the week crosses New Year). */
+const weekLabel = (start) => {
+  const from = start * DAY_MS;
+  const to = (start + 6) * DAY_MS;
+  const crosses = new Date(from).getUTCFullYear() !== new Date(to).getUTCFullYear();
+  return `${shortDate(from, crosses)} – ${shortDate(to, true)}`;
+};
+const matchLabel = (ts) => `${WEEKDAY_SHORT[new Date(ts).getUTCDay()]} ${shortDate(ts, true)}`;
+
+/** "W 5–3" for a team, from the match's own scoreline; null when the team is not one of its two sides. */
+const resultText = (scoreline, team) => {
+  const teams = scoreline && typeof scoreline === "object" ? Object.keys(scoreline) : [];
+  if (teams.length !== 2 || !teams.includes(team)) return null;
+  const mine = Number(scoreline[team]);
+  const theirs = Number(scoreline[teams.find((t) => t !== team)]);
+  if (!Number.isFinite(mine) || !Number.isFinite(theirs)) return null;
+  return `${mine > theirs ? "W" : mine < theirs ? "L" : "D"} ${mine}–${theirs}`;
+};
+
+/** Every countable match from every season as { when, goals: Map(player key -> goals), teams: Map(key -> team), scoreline }, plus the names as written. */
 const scoringMatches = (matchesBySeason) => {
   const names = new Map(); // player key -> first spelling
   const out = [];
@@ -43,14 +68,16 @@ const scoringMatches = (matchesBySeason) => {
       const when = parseMatchDate(match);
       if (!when) return;
       const goals = new Map();
+      const teams = new Map();
       getPlayersFromAttendance(match.attendance).forEach((player) => {
         const scored = Number(player.goals) || 0;
         if (scored <= 0 || !isTrackablePlayer(player.name)) return;
         const key = normalizeName(player.name);
         if (!names.has(key)) names.set(key, String(player.name).trim());
         goals.set(key, (goals.get(key) ?? 0) + scored);
+        teams.set(key, player.team);
       });
-      out.push({ when, goals });
+      out.push({ when, goals, teams, scoreline: match.scoreline });
     })
   );
   return { matches: out, names };
@@ -82,35 +109,62 @@ const groupByPeriod = (matches) => {
   return { months: [...months.values()], weeks: [...weeks.values()] };
 };
 
+/**
+ * One badge per player per type: `value` is the number of wins, `bySeason` the split, and `wins` the
+ * list itself (newest first) for the modal behind the badge:
+ * { season, label, goals, shared, result? } (`shared`: someone else won the same period too).
+ */
 export const buildScorerPeriodBadges = ({ matchesBySeason, today = new Date() }) => {
   const { matches, names } = scoringMatches(matchesBySeason);
   const now = todayStart(today);
-  const wins = new Map(SCORER_PERIOD_TYPES.map((type) => [type, new Map()])); // type -> key -> Map(season -> count)
+  const wins = new Map(SCORER_PERIOD_TYPES.map((type) => [type, new Map()])); // type -> key -> [win]
 
-  const win = (type, key, season) => {
-    const perType = wins.get(type);
-    if (!perType.has(key)) perType.set(key, new Map());
-    perType.get(key).set(season, (perType.get(key).get(season) ?? 0) + 1);
+  const award = (type, totals, min, { ts, season, label, result }) => {
+    const winners = winnersOf(totals, min);
+    winners.forEach((key) => {
+      const perType = wins.get(type);
+      if (!perType.has(key)) perType.set(key, []);
+      perType.get(key).push({ ts, season: String(season), label, goals: totals.get(key), shared: winners.length > 1, result: result?.(key) ?? null });
+    });
   };
 
-  matches.forEach(({ when, goals }) => winnersOf(goals, MATCH_HERO_MIN_GOALS).forEach((key) => win("matchDayHero", key, when.year)));
+  matches.forEach(({ when, goals, teams, scoreline }) =>
+    award("matchDayHero", goals, MATCH_HERO_MIN_GOALS, {
+      ts: when.ts,
+      season: when.year,
+      label: matchLabel(when.ts),
+      result: (key) => resultText(scoreline, teams.get(key)),
+    })
+  );
 
   const { months, weeks } = groupByPeriod(matches);
   months
     .filter((period) => Date.UTC(period.year, period.month + 1, 1) <= now)
-    .forEach((period) => winnersOf(period.totals, SCORER_MONTH_MIN_GOALS).forEach((key) => win("monthlyTopScorer", key, period.year)));
+    .forEach((period) =>
+      award("monthlyTopScorer", period.totals, SCORER_MONTH_MIN_GOALS, {
+        ts: Date.UTC(period.year, period.month, 1),
+        season: period.year,
+        label: monthLabel(period),
+      })
+    );
   weeks
     .filter((period) => (period.start + 7) * DAY_MS <= now)
     .forEach((period) =>
-      winnersOf(period.totals, SCORER_WEEK_MIN_GOALS).forEach((key) => win("weeklyTopScorer", key, new Date(period.start * DAY_MS).getUTCFullYear()))
+      award("weeklyTopScorer", period.totals, SCORER_WEEK_MIN_GOALS, {
+        ts: period.start * DAY_MS,
+        season: new Date(period.start * DAY_MS).getUTCFullYear(),
+        label: weekLabel(period.start),
+      })
     );
 
   const out = [];
   wins.forEach((perType, type) =>
-    perType.forEach((bySeason, key) => {
-      const split = [...bySeason].map(([season, count]) => ({ season: String(season), count })).sort((a, b) => Number(b.season) - Number(a.season));
-      const total = split.reduce((sum, row) => sum + row.count, 0);
-      out.push(entry(names.get(key), makeBadge(type, { value: total, bySeason: split })));
+    perType.forEach((list, key) => {
+      const sorted = [...list].sort((a, b) => b.ts - a.ts).map((win) => ({ season: win.season, label: win.label, goals: win.goals, shared: win.shared, result: win.result }));
+      const bySeason = new Map();
+      sorted.forEach((win) => bySeason.set(win.season, (bySeason.get(win.season) ?? 0) + 1));
+      const split = [...bySeason].map(([season, count]) => ({ season, count })).sort((a, b) => Number(b.season) - Number(a.season));
+      out.push(entry(names.get(key), makeBadge(type, { value: sorted.length, bySeason: split, wins: sorted })));
     })
   );
   return out;

@@ -1,0 +1,101 @@
+.wins-modal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.wins-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(26rem, 100%);
+  max-height: min(34rem, 100%);
+  padding: 1.1rem;
+  color: var(--text-primary);
+  background: var(--bg-primary, #fff);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+
+.wins-modal__head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.wins-modal__sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.wins-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.wins-modal__season h4 {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 0.35rem 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  background: var(--bg-primary, #fff);
+  color: var(--text-secondary);
+}
+
+.wins-modal__season h4 span {
+  color: #d4a017;
+}
+
+.wins-modal__season ul {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.wins-modal__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wins-modal__meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.wins-modal__meta strong {
+  color: var(--text-primary);
+}
+
+.wins-modal__result {
+  font-weight: 700;
+}
+
+.wins-modal__shared {
+  padding: 0 0.35rem;
+  font-size: 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+}
+
+.wins-modal__close {
+  align-self: flex-end;
+}

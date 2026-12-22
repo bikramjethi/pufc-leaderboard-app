@@ -9,7 +9,7 @@ import { normalizeName } from "../member-match.js";
 export const entry = (name, badge) => ({ name, badge });
 
 /** Build one badge object; `provisional` marks a season that is still being played. */
-export const makeBadge = (type, { season = null, rank = 1, value = null, liveSeason = null, bySeason = null } = {}) => ({
+export const makeBadge = (type, { season = null, rank = 1, value = null, liveSeason = null, bySeason = null, wins = null } = {}) => ({
   type,
   season: season == null ? null : String(season),
   rank,
@@ -17,6 +17,8 @@ export const makeBadge = (type, { season = null, rank = 1, value = null, liveSea
   provisional: season != null && liveSeason != null && String(season) === String(liveSeason),
   // For badges that add up over seasons: [{ season, count }], newest first.
   bySeason,
+  // ...and the individual wins behind the count, newest first (see scorer-badges.js).
+  wins,
 });
 
 /**
