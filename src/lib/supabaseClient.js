@@ -14,3 +14,14 @@ export const supabase = isSupabaseConfigured
     })
   : null;
 
+/**
+ * A throwaway client that never stores or shares a session: for checking someone's credentials
+ * without touching the signed-in session (no sign-in event, nothing saved in the browser).
+ */
+export const createIsolatedClient = () =>
+  isSupabaseConfigured
+    ? createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      })
+    : null;
+

@@ -20,6 +20,7 @@ import { badgesFor } from "../../utils/player-badges.js";
 import { getDisplayName } from "../../utils/playerDisplayName";
 import { PlayerProfileCard } from "../player-cards/PlayerProfileCard.jsx";
 import { PhotoUpload } from "./PhotoUpload.jsx";
+import { ChangePassword } from "./ChangePassword.jsx";
 import { PrivateDetails } from "./PrivateDetails.jsx";
 import "./MyProfile.css";
 
@@ -229,6 +230,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
           </div>
         </form>
         <PrivateDetails playerId={identity.playerId} />
+        <ChangePassword />
         </div>
 
         <div className="my-profile__preview">
