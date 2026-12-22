@@ -21,7 +21,7 @@ export const supabase = isSupabaseConfigured
 export const createIsolatedClient = () =>
   isSupabaseConfigured
     ? createClient(supabaseUrl, supabaseAnonKey, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "pufc-isolated-auth" },
       })
     : null;
 
