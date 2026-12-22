@@ -30,7 +30,7 @@ const DetailList = ({ fields, profile }) => (
 
 /**
  * One player's card: photo, name, the optional profile details when filled in, and (when given)
- * the season stats. `profile` uses the form shape (rowToProfile); `stats` is { goals, matches }.
+ * the career stats. `profile` uses the form shape (rowToProfile); `stats` is { goals, matches } over all seasons.
  * `photo` ({ path, version }) is an uploaded profile photo; without one the default picture shows.
  * `badges` come from buildPlayerBadges and show even when the profile is empty.
  * `role` ({ position, playerType }) is the player's official position; it replaces the free-text best position.
@@ -88,7 +88,7 @@ export const PlayerProfileCard = ({
       </div>
 
       {stats ? (
-        <div className="profile-card__stats">
+        <div className="profile-card__stats" title="All seasons combined">
           <span>
             <strong>{stats.goals}</strong> goals
           </span>

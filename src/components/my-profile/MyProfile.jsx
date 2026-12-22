@@ -1,5 +1,5 @@
 import { Select } from "../ui/index.js";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchPlayerRoles } from "../../services/supabase/ratings";
 import { roleLabel } from "../../utils/player-roles.js";
@@ -15,6 +15,7 @@ import {
   validateProfile,
 } from "../../utils/member-profile.js";
 import { playerChoices } from "../../utils/player-cards.js";
+import { normalizeName } from "../../utils/member-match.js";
 import { usePlayerBadges } from "../../hooks/usePlayerBadges.js";
 import { badgesFor } from "../../utils/player-badges.js";
 import { getDisplayName } from "../../utils/playerDisplayName";
@@ -26,7 +27,7 @@ import "./MyProfile.css";
 
 /**
  * The member's own profile: optional fun details, with a live preview of their card. `players` is
- * the season's player list, used for the "pick a teammate" answers.
+ * the career list (all seasons combined): it feeds the "pick a teammate" answers and the card's totals.
  */
 export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   const [identity, setIdentity] = useState(undefined); // undefined = loading, null = no member row
@@ -42,6 +43,10 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   // The player's official position, if an admin has set one (it then replaces "Best position").
   const [role, setRole] = useState(null);
   const badgesByPlayer = usePlayerBadges({ seasonDataMap, profileRows: allProfileRows });
+  const myStats = useMemo(() => {
+    const me = players.find((p) => normalizeName(p.name) === normalizeName(identity?.playerName));
+    return me ? { goals: Number(me.goals) || 0, matches: Number(me.matches) || 0 } : null;
+  }, [players, identity?.playerName]);
 
   useEffect(() => {
     let cancelled = false;
@@ -239,6 +244,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
             name={identity.playerName ?? ""}
             profile={profile}
             photo={photo}
+            stats={myStats}
             isMe
             role={role}
             expanded

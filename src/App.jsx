@@ -342,6 +342,12 @@ function App() {
     [seasonDataMap, playerProfiles]
   );
 
+  // Player cards show career totals (every season combined), whatever season the leaderboard is on.
+  const careerPlayers = useMemo(
+    () => aggregateAllTimeStats(seasonDataMap, LEADERBOARD_TRACKING_MODULE),
+    [seasonDataMap]
+  );
+
   const hasMemberCard = useMemo(
     () => Boolean(memberName) && Boolean(findMemberPlayer(players, leaderboardSeasonDataMap, memberName)),
     [memberName, players, leaderboardSeasonDataMap]
@@ -649,8 +655,8 @@ function App() {
             <Roster type="onloan" />
           ) : activeTab === "player-cards" ? (
             <PlayerCards
-              players={players}
-              seasonLabel={selectedYear === "all-time" ? "all-time" : `${selectedYear} season`}
+              players={careerPlayers}
+              seasonLabel="all seasons"
               memberName={memberName}
               seasonDataMap={seasonDataMap}
               extraNames={HALL_OF_FAME_NAMES}
@@ -673,7 +679,7 @@ function App() {
               onFocusHandled={clearFeedFocus}
             />
           ) : activeTab === "my-profile" ? (
-            authSession ? <MyProfile userId={authSession.user.id} players={players} seasonDataMap={seasonDataMap} /> : null
+            authSession ? <MyProfile userId={authSession.user.id} players={careerPlayers} seasonDataMap={seasonDataMap} /> : null
           ) : activeTab === "badge-library" ? (
             <BadgeLibrary memberName={memberName} players={players} seasonDataMap={seasonDataMap} />
           ) : activeTab === "admins-corner" ? (
