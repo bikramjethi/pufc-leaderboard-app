@@ -29,7 +29,7 @@ import { rankRows, round3 } from "./rank.js";
 /** Badge types per section, in display order. */
 export const LIBRARY_SECTIONS = [
   { id: "rating", title: "Rating", blurb: "Rate your teammates to build the FIFA cards.", types: ["ratedCount", "topRater"] },
-  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "monthlyTopScorer", "weeklyTopScorer", "matchDayHero", "efficiency", "hatTricks", "century", "ownGoals"] },
+  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "monthlyTopScorer", "weeklyTopScorer", "matchDayHero", "efficiency", "hatTricks", "century"] },
   {
     id: "playing",
     title: "Playing time",
@@ -40,6 +40,7 @@ export const LIBRARY_SECTIONS = [
   { id: "versatility", title: "Versatility", blurb: "Play anywhere.", types: ["utility", "allRounder"] },
   { id: "community", title: "Profile and community", blurb: "Be part of the squad.", types: ["profileComplete", "partnerVotes", "joined"] },
   { id: "recognition", title: "Recognition", blurb: "Given by the group.", types: ["hallOfFame", "ballonDor"] },
+  { id: "miscellaneous", title: "Miscellaneous", blurb: "The odd ones out.", types: ["ownGoals"] },
 ];
 
 /** Badges that add up every time you win one: the library shows how many times and in which seasons. */
