@@ -687,8 +687,11 @@ revoke execute on function public.feed_thread_has_other_authors(bigint) from ano
 --     (the Rating Insights tab), and the app says so to members;
 --   * a card shows only once 3 or more teammates have rated the player (hard-coded below and in
 --     src/utils/fifa-cards.js: keep both in step);
---   * staff (admin/editor) can set a card's position (player_card_overrides) and can clear all the
---     votes of one rater through staff_clear_rating_votes() if someone is clearly gaming it.
+--   * every player has one official role (position + player type) in player_card_overrides, set by
+--     staff through staff_set_player_role(); raters never choose a position, and a player with no
+--     role yet cannot be rated. The roles are public (they show on the cards);
+--   * staff (admin/editor) can also clear all the votes of one rater through staff_clear_rating_votes()
+--     if someone is clearly gaming it.
 -- Nothing writes to the votes table directly: the insert and update privileges are revoked, so
 -- every change goes through rate_player() and the rater is always the caller.
 -- ---------------------------------------------------------------------------------------------
@@ -708,22 +711,29 @@ create policy "members remove own rating votes"
   to authenticated
   using (rater_player_id = public.current_player_id());
 
+-- Roles are readable by everyone but written only through staff_set_player_role() (below), which
+-- also keeps the existing votes consistent with the new role.
 drop policy if exists "staff manage card positions" on public.player_card_overrides;
-create policy "staff manage card positions"
-  on public.player_card_overrides for all
-  to authenticated
-  using (public.is_feed_staff())
-  with check (public.is_feed_staff());
+drop policy if exists "everyone reads player roles" on public.player_card_overrides;
+create policy "everyone reads player roles"
+  on public.player_card_overrides for select
+  to anon, authenticated
+  using (true);
 
 revoke all on public.player_rating_votes from anon;
 revoke all on public.player_card_overrides from anon;
+grant select on public.player_card_overrides to anon;
+revoke insert, update, delete, truncate, references, trigger on public.player_card_overrides from authenticated;
 revoke insert, update, truncate, references, trigger on public.player_rating_votes from authenticated;
 
 -- Add or change the caller's rating of one teammate. Returns nothing; raises a readable error when
--- refused. The caller is the rater (current_player_id), so the browser never sends a rater.
+-- refused. The caller is the rater (current_player_id), so the browser never sends a rater. The
+-- position is not an input: it is the player's official role, and a player without one cannot be rated.
+-- The earlier version took a position argument: drop it so nobody can still call it.
+drop function if exists public.rate_player(bigint, text, int, int, int, int, int, int);
+
 create or replace function public.rate_player(
   p_player_id bigint,
-  p_position text,
   p_pac int,
   p_sho int,
   p_pas int,
@@ -738,6 +748,7 @@ set search_path = public
 as $$
 declare
   me bigint := public.current_player_id();
+  role_position text;
 begin
   if me is null then
     raise exception 'Sign in as a member to rate teammates.' using errcode = '42501';
@@ -748,8 +759,9 @@ begin
   if p_player_id = me then
     raise exception 'You cannot rate yourself.' using errcode = 'P0001';
   end if;
-  if p_position is null or p_position not in ('GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'SS', 'ST') then
-    raise exception 'Pick a position first.' using errcode = 'P0001';
+  select o.position into role_position from public.player_card_overrides o where o.player_id = p_player_id;
+  if role_position is null then
+    raise exception 'This player''s position has not been set yet, so they cannot be rated.' using errcode = 'P0001';
   end if;
   if least(p_pac, p_sho, p_pas, p_dri, p_def, p_phy) < 1
      or greatest(p_pac, p_sho, p_pas, p_dri, p_def, p_phy) > 99
@@ -760,7 +772,7 @@ begin
   insert into public.player_rating_votes as v
     (rater_player_id, player_id, position, pac, sho, pas, dri, def, phy)
   values
-    (me, p_player_id, p_position, p_pac, p_sho, p_pas, p_dri, p_def, p_phy)
+    (me, p_player_id, role_position, p_pac, p_sho, p_pas, p_dri, p_def, p_phy)
   on conflict (rater_player_id, player_id) do update
     set position = excluded.position,
         pac = excluded.pac, sho = excluded.sho, pas = excluded.pas,
@@ -769,9 +781,65 @@ begin
 end;
 $$;
 
-revoke all on function public.rate_player(bigint, text, int, int, int, int, int, int) from public;
-revoke execute on function public.rate_player(bigint, text, int, int, int, int, int, int) from anon;
-grant execute on function public.rate_player(bigint, text, int, int, int, int, int, int) to authenticated;
+revoke all on function public.rate_player(bigint, int, int, int, int, int, int) from public;
+revoke execute on function public.rate_player(bigint, int, int, int, int, int, int) from anon;
+grant execute on function public.rate_player(bigint, int, int, int, int, int, int) to authenticated;
+
+-- Staff: set (or clear, with a null position) a player's official role. Returns how many existing
+-- votes about that player were deleted. Goalkeeper and outfield ratings measure different things, so
+-- moving a player across that line removes the old votes; any other change just relabels them with
+-- the new position. Staff still never read the votes.
+create or replace function public.staff_set_player_role(
+  p_player_id bigint,
+  p_position text,
+  p_player_type text default null
+)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  removed int := 0;
+  clean_type text := nullif(btrim(coalesce(p_player_type, '')), '');
+begin
+  if not public.is_feed_staff() then
+    raise exception 'Only admins and editors can do that.' using errcode = '42501';
+  end if;
+  if p_player_id is null or not exists (select 1 from public.players where id = p_player_id) then
+    raise exception 'That player does not exist.' using errcode = 'P0001';
+  end if;
+
+  if p_position is null then
+    delete from public.player_card_overrides where player_id = p_player_id;
+    return 0;
+  end if;
+  if p_position not in ('GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'SS', 'ST') then
+    raise exception 'That is not a valid position.' using errcode = 'P0001';
+  end if;
+  if clean_type is not null and char_length(clean_type) > 24 then
+    raise exception 'The player type can be at most 24 characters.' using errcode = 'P0001';
+  end if;
+
+  insert into public.player_card_overrides as o (player_id, position, player_type, updated_by, updated_at)
+  values (p_player_id, p_position, clean_type, auth.uid(), now())
+  on conflict (player_id) do update
+    set position = excluded.position,
+        player_type = excluded.player_type,
+        updated_by = excluded.updated_by,
+        updated_at = now();
+
+  delete from public.player_rating_votes v
+  where v.player_id = p_player_id and (v.position = 'GK') <> (p_position = 'GK');
+  get diagnostics removed = row_count;
+  update public.player_rating_votes v set position = p_position where v.player_id = p_player_id;
+  return removed;
+end;
+$$;
+
+revoke all on function public.staff_set_player_role(bigint, text, text) from public;
+revoke execute on function public.staff_set_player_role(bigint, text, text) from anon;
+grant execute on function public.staff_set_player_role(bigint, text, text) to authenticated;
 
 -- Staff moderation: delete every vote cast by one rater (optionally only about one player).
 -- Returns how many votes were removed. Staff never get to read the votes themselves.
@@ -803,15 +871,21 @@ grant execute on function public.staff_clear_rating_votes(bigint, bigint) to aut
 --   * goalkeeper votes and outfield votes are never mixed (the six stats mean different things):
 --     the side with more votes wins and a tie goes to outfield;
 --   * stats are the plain average of that side's votes, rounded to a whole number;
---   * position is the most-voted one on that side (ties go to the earlier one in the list), or the
---     staff override when it is on the same side (goalkeeper or outfield) as the votes;
+--   * position (and player type) is the player's official role when staff have set one, and that
+--     role's side (goalkeeper or outfield) is the one averaged; a player with no role yet falls back to
+--     the most-voted position (ties go to the earlier one in the list), which only matters for votes
+--     cast before roles existed;
 --   * raters is how many votes were counted, and a player needs at least 3 of them.
 -- Runs as the owner so it can average votes the caller may not read; it returns no single vote.
+-- (Dropped first: the result gained player_type, and a function cannot change its result in place.)
+drop function if exists public.get_fifa_cards();
+
 create or replace function public.get_fifa_cards()
 returns table (
   player_id bigint,
   player_name text,
   "position" text,
+  player_type text,
   pac int,
   sho int,
   pas int,
@@ -833,13 +907,19 @@ as $$
   sides as (
     select votes.player_id, votes.is_gk, count(*) as n from votes group by votes.player_id, votes.is_gk
   ),
+  -- The official role's side wins when there is one; otherwise the side with more votes (tie: outfield).
   winner as (
     select distinct on (sides.player_id) sides.player_id, sides.is_gk
     from sides
-    order by sides.player_id, sides.n desc, sides.is_gk asc
+    left join public.player_card_overrides o on o.player_id = sides.player_id
+    order by
+      sides.player_id,
+      (o.position is not null and (o.position = 'GK') = sides.is_gk) desc,
+      sides.n desc,
+      sides.is_gk asc
   ),
-  -- A staff position only counts on the side the teammates chose (a GK override on a player rated as an
-  -- outfielder would leave no votes to average), so one from the other side is ignored.
+  -- The role only applies on the side being averaged (always true once staff_set_player_role has
+  -- run, which removes votes from the other side).
   chosen as (
     select
       w.player_id,
@@ -880,6 +960,7 @@ as $$
     p.id,
     p.player_name,
     coalesce(c.override_position, t.position),
+    o.player_type,
     k.pac, k.sho, k.pas, k.dri, k.def, k.phy,
     k.raters,
     mp.photo_path,
@@ -888,6 +969,7 @@ as $$
   join chosen c on c.player_id = k.player_id
   join top_position t on t.player_id = k.player_id
   join public.players p on p.id = k.player_id
+  left join public.player_card_overrides o on o.player_id = k.player_id
   left join public.member_profiles mp on mp.player_id = p.id
   where k.raters >= 3
   order by p.player_name;

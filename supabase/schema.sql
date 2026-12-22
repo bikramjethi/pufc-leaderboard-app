@@ -824,7 +824,7 @@ create table if not exists public.player_rating_votes (
 create index if not exists player_rating_votes_player_idx
   on public.player_rating_votes (player_id);
 
--- Staff can pin a card's position when the teammates' vote is tied or clearly off.
+-- Each player's official position and type (see rls.sql). A player with no row here cannot be rated yet.
 create table if not exists public.player_card_overrides (
   player_id bigint primary key references public.players(id) on delete cascade,
   position text not null
@@ -832,6 +832,12 @@ create table if not exists public.player_card_overrides (
   updated_by uuid default auth.uid(),
   updated_at timestamptz not null default now()
 );
+
+-- A player's official role is this row: the position plus a player type ("Target Man", "False 9").
+-- Raters do not pick a position; rate_player() uses this one. Written only by staff_set_player_role().
+alter table public.player_card_overrides
+  add column if not exists player_type text
+  check (player_type is null or char_length(player_type) between 1 and 24);
 
 -- How often signed-in members use the app: one row per member per day (UTC), written only by
 -- record_member_visit() in rls.sql and read only by admins. Guests are never recorded. `visits` counts
