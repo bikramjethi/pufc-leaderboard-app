@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useMemo, useState } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
@@ -200,7 +201,7 @@ export const WhoPlaysWhere = () => {
           </label>
           <div className="wpw-season">
             <span className="wpw-season-label">Season</span>
-            <select
+            <Select
               className="wpw-season-select"
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
@@ -211,7 +212,7 @@ export const WhoPlaysWhere = () => {
                 </option>
               ))}
               <option value="all">All time</option>
-            </select>
+            </Select>
           </div>
         </div>
 

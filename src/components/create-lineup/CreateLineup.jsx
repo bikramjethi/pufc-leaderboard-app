@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import "./CreateLineup.css";
@@ -240,7 +241,7 @@ export const CreateLineup = () => {
           <div className="team-color-selectors">
             <div className="team-color-group">
               <label>Match Mode</label>
-              <select
+              <Select
                 value={matchMode}
                 onChange={(e) => {
                   const nextMode = e.target.value === "9v9" ? "9v9" : "8v8";
@@ -250,10 +251,11 @@ export const CreateLineup = () => {
                   setShareStatus("");
                 }}
                 className="color-select"
+                aria-label="Match mode"
               >
                 <option value="8v8">8v8</option>
                 <option value="9v9">9v9 (2 ST)</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -261,27 +263,29 @@ export const CreateLineup = () => {
           <div className="team-color-selectors">
             <div className="team-color-group">
               <label>Team 1 Color</label>
-              <select 
+              <Select 
                 value={team1Color} 
                 onChange={(e) => setTeam1Color(e.target.value)}
                 className="color-select"
+                aria-label="Team 1 color"
               >
                 {TEAM_COLORS.map(color => (
                   <option key={color} value={color}>{color}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="team-color-group">
               <label>Team 2 Color</label>
-              <select 
+              <Select 
                 value={team2Color} 
                 onChange={(e) => setTeam2Color(e.target.value)}
                 className="color-select"
+                aria-label="Team 2 color"
               >
                 {TEAM_COLORS.map(color => (
                   <option key={color} value={color}>{color}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 

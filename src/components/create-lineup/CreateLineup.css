@@ -58,24 +58,8 @@
 }
 
 .color-select {
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: var(--bg-input, #0f0f1e);
-  color: var(--text-primary, #fff);
+  min-width: 8rem;
   font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.color-select:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.color-select:focus {
-  outline: none;
-  border-color: #22c55e;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
 }
 
 /* Player Inputs Section */

@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
@@ -271,7 +272,7 @@ const GK_CONFLICT_OFFSET_Y = 14;
         </div>
         <div className="wt-season-selector">
           <span className="season-label">Season</span>
-          <select
+          <Select
             className="season-select"
             value={selectedSeason}
             onChange={handleSeasonChange}
@@ -281,7 +282,7 @@ const GK_CONFLICT_OFFSET_Y = 14;
                 {season}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

@@ -50,7 +50,7 @@
 }
 
 .dc-season-selector .season-select {
-  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
   font-weight: 600;
   font-family: inherit;
@@ -59,11 +59,6 @@
   border-radius: 8px;
   color: var(--text-primary);
   cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.6rem center;
   transition: all 0.2s ease;
 }
 
