@@ -896,4 +896,18 @@ create table if not exists public.member_activity (
   primary key (player_id, day)
 );
 
+-- Draft lineups for upcoming matches (Create Lineup). One row per match: members save the lineup
+-- they expect, everybody can read it, and it is only a plan: nothing here feeds stats or badges.
+-- The row is written only by save_match_lineup() in rls.sql and removed when the match is saved as
+-- played or cancelled (trigger) or two weeks after its date (daily clean-up). `payload` is
+-- { mode: "8v8" | "9v9", team1Color, team2Color, team1: [{ position, name }], team2: [...] }.
+create table if not exists public.match_lineups (
+  match_id text primary key references public.weekly_tracker_matches(id) on delete cascade,
+  payload jsonb not null,
+  updated_by_player_id bigint references public.players(id) on delete set null,
+  updated_by_user_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 notify pgrst, 'reload schema';

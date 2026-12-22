@@ -1538,4 +1538,195 @@ revoke all on function public.admin_member_activity() from public;
 revoke execute on function public.admin_member_activity() from anon;
 grant execute on function public.admin_member_activity() to authenticated;
 
+-- ---------------------------------------------------------------------------------------------
+-- Draft lineups (Create Lineup)
+--
+--   * everyone, even signed out, can read a match's lineup;
+--   * nobody writes the table directly: save_match_lineup() lets a member (a login linked to a
+--     player) or staff (admin/editor) replace the lineup of a match that is not final yet. It stamps
+--     who saved it, so nobody can save as someone else;
+--   * members are locked out once match day is over (the day after the match date, in UTC, which
+--     leaves room for every timezone); staff can edit until the match is saved as played or cancelled;
+--   * the lineup is deleted when its match is saved as played or cancelled, and a daily clean-up
+--     removes any left more than 14 days after the match.
+-- ---------------------------------------------------------------------------------------------
+
+alter table public.match_lineups enable row level security;
+
+drop policy if exists "public read match lineups" on public.match_lineups;
+create policy "public read match lineups"
+  on public.match_lineups for select
+  to authenticated, anon
+  using (true);
+
+-- True for a payload of the shape the app saves; keeps junk and oversized data out of the table.
+create or replace function public.is_valid_lineup_payload(p jsonb)
+returns boolean
+language sql
+immutable
+as $$
+  select coalesce(jsonb_typeof(p) = 'object', false)
+    and pg_column_size(p) <= 4000
+    and (p->>'mode') in ('8v8', '9v9')
+    and jsonb_typeof(p->'team1') = 'array'
+    and jsonb_typeof(p->'team2') = 'array'
+    and jsonb_array_length(p->'team1') <= 12
+    and jsonb_array_length(p->'team2') <= 12
+    and char_length(coalesce(p->>'team1Color', '')) between 1 and 12
+    and char_length(coalesce(p->>'team2Color', '')) between 1 and 12
+    and not exists (
+      select 1
+      from jsonb_array_elements((p->'team1') || (p->'team2')) as slot
+      where jsonb_typeof(slot) is distinct from 'object'
+         or jsonb_typeof(slot->'name') is distinct from 'string'
+         or jsonb_typeof(slot->'position') is distinct from 'string'
+         or char_length(slot->>'name') > 60
+         or char_length(slot->>'position') > 4
+    );
+$$;
+
+-- Saves (replaces) the lineup of a match. Returns the time it was saved.
+create or replace function public.save_match_lineup(in_match_id text, in_payload jsonb)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  match_row record;
+  caller_player bigint;
+  caller_is_staff boolean;
+  saved_at timestamptz;
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in to save a lineup.' using errcode = '42501';
+  end if;
+  caller_player := public.current_player_id();
+  caller_is_staff := coalesce(public.get_my_role() in ('admin', 'editor'), false);
+  if caller_player is null and not caller_is_staff then
+    raise exception 'Only members can save a lineup.' using errcode = '42501';
+  end if;
+
+  select match_date, match_played, match_cancelled into match_row
+  from public.weekly_tracker_matches where id = in_match_id;
+  if not found then
+    raise exception 'That match does not exist.' using errcode = 'P0001';
+  end if;
+  if match_row.match_played or match_row.match_cancelled then
+    raise exception 'That match is already final, so its lineup is closed.' using errcode = 'P0001';
+  end if;
+  if not caller_is_staff and (now() at time zone 'utc')::date > match_row.match_date + 1 then
+    raise exception 'Match day is over, so the lineup is locked. Ask an admin to change it.' using errcode = '42501';
+  end if;
+  if not coalesce(public.is_valid_lineup_payload(in_payload), false) then
+    raise exception 'That lineup could not be saved: it is not in the expected format.' using errcode = 'P0001';
+  end if;
+
+  insert into public.match_lineups(match_id, payload, updated_by_player_id, updated_by_user_id)
+  values (in_match_id, in_payload, caller_player, auth.uid())
+  on conflict (match_id) do update
+    set payload = excluded.payload,
+        updated_by_player_id = excluded.updated_by_player_id,
+        updated_by_user_id = excluded.updated_by_user_id,
+        updated_at = now()
+  returning updated_at into saved_at;
+  return saved_at;
+end;
+$$;
+
+revoke all on function public.save_match_lineup(text, jsonb) from public;
+revoke execute on function public.save_match_lineup(text, jsonb) from anon;
+grant execute on function public.save_match_lineup(text, jsonb) to authenticated;
+
+-- Staff only: removes a match's lineup.
+create or replace function public.clear_match_lineup(in_match_id text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not coalesce(public.get_my_role() in ('admin', 'editor'), false) then
+    raise exception 'Only admins can clear a lineup.' using errcode = '42501';
+  end if;
+  delete from public.match_lineups where match_id = in_match_id;
+end;
+$$;
+
+revoke all on function public.clear_match_lineup(text) from public;
+revoke execute on function public.clear_match_lineup(text) from anon;
+grant execute on function public.clear_match_lineup(text) to authenticated;
+
+-- The plan is no longer needed once the real entry exists (played) or the match is off (cancelled).
+create or replace function public.drop_lineup_when_match_final()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.match_played or new.match_cancelled then
+    delete from public.match_lineups where match_id = new.id;
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists drop_lineup_when_match_final on public.weekly_tracker_matches;
+create trigger drop_lineup_when_match_final
+  after insert or update on public.weekly_tracker_matches
+  for each row execute function public.drop_lineup_when_match_final();
+
+-- Safety net for matches that are never finalised: lineups more than 14 days past their match date.
+create or replace function public.purge_stale_match_lineups()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  removed integer;
+begin
+  delete from public.match_lineups l
+  using public.weekly_tracker_matches m
+  where m.id = l.match_id
+    and m.match_date < (now() at time zone 'utc')::date - 14;
+  get diagnostics removed = row_count;
+  return removed;
+end;
+$$;
+
+revoke all on function public.purge_stale_match_lineups() from public;
+revoke execute on function public.purge_stale_match_lineups() from anon, authenticated;
+
+-- Fallback when pg_cron is not available: about 1 in 20 saves also purges.
+create or replace function public.match_lineups_after_insert_purge()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if random() < 0.05 then
+    perform public.purge_stale_match_lineups();
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists match_lineups_after_insert_purge on public.match_lineups;
+create trigger match_lineups_after_insert_purge
+  after insert on public.match_lineups
+  for each statement execute function public.match_lineups_after_insert_purge();
+
+do $cron$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'purge-stale-match-lineups';
+  perform cron.schedule('purge-stale-match-lineups', '23 3 * * *', 'select public.purge_stale_match_lineups()');
+exception when others then
+  raise notice 'pg_cron is not available (%). Stale lineups are purged on insert instead.', sqlerrm;
+end;
+$cron$;
+
 notify pgrst, 'reload schema';

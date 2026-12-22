@@ -672,7 +672,7 @@ function App() {
           ) : activeTab === "admins-corner" ? (
             <AdminsCorner />
           ) : activeTab === "create-lineup" ? (
-            <CreateLineup />
+            <CreateLineup memberName={memberName} isStaff={showAdminTools} />
           ) : null}
           </Suspense>
         </main>

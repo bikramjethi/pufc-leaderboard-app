@@ -1,9 +1,23 @@
 import { Select } from "../ui/index.js";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import "./CreateLineup.css";
 import { usePlayerProfiles } from "../../hooks/usePlayerProfiles";
 import { buildAppTabUrl } from "../../navigation/app-tabs.js";
+import { useMatchLineup } from "../../hooks/useMatchLineup.js";
+import {
+  DEFAULT_MATCH_MODE,
+  TEAM_COLORS,
+  buildTeamPlayersForMode,
+  fromLineupPayload,
+  isValidTeamColor,
+  lineupIsEmpty,
+  lineupKey,
+  lineupWarnings,
+  normalizeTeamPlayers,
+  toLineupPayload,
+} from "../../utils/lineup.js";
+import { LineupMatchBar } from "./LineupMatchBar.jsx";
 
 // Position coordinates on a football field (percentage-based)
 // Field is divided into two halves - team1 on left, team2 on right
@@ -32,17 +46,6 @@ const POSITION_COORDS = {
   },
 };
 
-// Available team colors
-const TEAM_COLORS = ["RED", "BLUE", "BLACK", "WHITE", "YELLOW"];
-
-// Position codes for 8v8 formation
-const POSITIONS = ["GK", "LB", "CB", "RB", "LM", "CM", "RM", "ST"];
-const MATCH_MODES = {
-  "8v8": ["GK", "LB", "CB", "RB", "LM", "CM", "RM", "ST"],
-  "9v9": ["GK", "LB", "CB", "RB", "LM", "CM", "RM", "ST", "ST"],
-};
-const DEFAULT_MATCH_MODE = "8v8";
-
 const URL_STATE_KEY = "lineup";
 const COMPACT_SCHEMA_VERSION = 2;
 
@@ -64,34 +67,6 @@ const safeDecode = (encoded) => {
     return null;
   }
 };
-
-const buildTeamPlayersForMode = (mode) =>
-  (MATCH_MODES[mode] || MATCH_MODES[DEFAULT_MATCH_MODE]).map((position, idx) => ({
-    slotId: `${position}-${idx}`,
-    position,
-    name: "",
-  }));
-
-const normalizeTeamPlayers = (teamPlayers, mode = DEFAULT_MATCH_MODE) => {
-  const template = buildTeamPlayersForMode(mode);
-  const byPos = new Map();
-  (Array.isArray(teamPlayers) ? teamPlayers : [])
-    .filter((p) => p?.position && POSITIONS.includes(String(p.position)))
-    .forEach((p) => {
-      const pos = String(p.position);
-      const list = byPos.get(pos) || [];
-      list.push(String(p.name || ""));
-      byPos.set(pos, list);
-    });
-
-  return template.map((slot) => {
-    const names = byPos.get(slot.position) || [];
-    const name = names.length ? names.shift() : "";
-    return { ...slot, name };
-  });
-};
-
-const isValidTeamColor = (color) => TEAM_COLORS.includes(String(color || "").toUpperCase());
 
 const compactPayload = ({ matchMode, team1Color, team2Color, team1Players, team2Players }) => [
   COMPACT_SCHEMA_VERSION,
@@ -133,8 +108,14 @@ const getTeamColorClass = (teamColor) => {
   }
 };
 
-export const CreateLineup = () => {
+/**
+ * `memberName` (the signed-in member) and `isStaff` decide who is offered "Save lineup" for the
+ * upcoming match; the database enforces it. Everyone else can still read the saved lineup and
+ * try changes on their own screen.
+ */
+export const CreateLineup = ({ memberName = null, isStaff = false }) => {
   const playerProfiles = usePlayerProfiles();
+  const matchLineup = useMatchLineup({ memberName, isStaff });
   const [matchMode, setMatchMode] = useState(DEFAULT_MATCH_MODE);
   const [team1Color, setTeam1Color] = useState("RED");
   const [team2Color, setTeam2Color] = useState("BLUE");
@@ -170,7 +151,7 @@ export const CreateLineup = () => {
   // Get all known player names
   const allKnownPlayers = useMemo(() => {
     return playerProfiles.map(p => p.name).sort();
-  }, []);
+  }, [playerProfiles]);
 
   // Update player name for a team
   const updatePlayerName = (teamNum, slotId, name) => {
@@ -203,6 +184,31 @@ export const CreateLineup = () => {
       window.prompt("Copy this share URL", url);
     }
   }, [buildShareUrl]);
+
+  const formState = { matchMode, team1Color, team2Color, team1Players, team2Players };
+  const savedLineup = matchLineup.lineup;
+  const savedKey = savedLineup ? lineupKey(fromLineupPayload(savedLineup.payload) ?? formState) : null;
+  const dirty = savedKey ? lineupKey(formState) !== savedKey : !lineupIsEmpty(formState);
+  const warnings = lineupWarnings(formState);
+
+  // A shared link (?lineup=...) wins over the saved lineup the first time the page opens.
+  const keepShareUrl = useRef(Boolean(new URLSearchParams(window.location.search).get(URL_STATE_KEY)));
+  const lineupStatus = matchLineup.status;
+  useEffect(() => {
+    if (lineupStatus !== "ready") return;
+    if (keepShareUrl.current) {
+      keepShareUrl.current = false;
+      return;
+    }
+    const next = fromLineupPayload(savedLineup?.payload);
+    if (!next) return;
+    setMatchMode(next.matchMode);
+    setTeam1Color(next.team1Color);
+    setTeam2Color(next.team2Color);
+    setTeam1Players(next.team1Players);
+    setTeam2Players(next.team2Players);
+    setShareStatus("");
+  }, [lineupStatus, savedLineup]); // the saved lineup only changes when another match is opened or it is saved
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -237,6 +243,16 @@ export const CreateLineup = () => {
             <h2>Create Lineup</h2>
             <p>Set up your football lineup ({matchMode})</p>
           </div>
+
+          <LineupMatchBar
+            matchLineup={matchLineup}
+            isMember={Boolean(memberName)}
+            isStaff={isStaff}
+            dirty={dirty}
+            empty={lineupIsEmpty(formState)}
+            warnings={warnings}
+            onSave={() => matchLineup.save(toLineupPayload(formState))}
+          />
 
           <div className="team-color-selectors">
             <div className="team-color-group">
