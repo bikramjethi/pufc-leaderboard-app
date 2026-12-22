@@ -389,6 +389,7 @@ export const FIELD_META = {
   "FIFA_CARDS.enabled": { label: "Enabled", description: "Show/hide the FIFA Cards tab (averaged teammate ratings)." },
   "RATE_TEAMMATES.enabled": { label: "Enabled", description: "Show/hide the Rate Teammates tab (members only)." },
   "FEED.enabled": { label: "Enabled", description: "Show/hide the Feed tab (member threads)." },
+  "NOTIFICATIONS.enabled": { label: "Enabled", description: "Show/hide the notification bell for members (tags, replies and reactions in the Feed). Needs the Feed to be on." },
   "RONDO.enabled": { label: "Enabled", description: "Show/hide Rondo, the buddy that suggests pages to visit." },
   "CREATE_LINEUP.enabled": { label: "Enabled", description: "Show/hide the Create Lineup tab (admin tool)." },
 
@@ -568,6 +569,7 @@ export const SECTION_META = {
   RATE_TEAMMATES: { label: "Rate Teammates", description: "Members rate each other to build the FIFA cards. Members only." },
   PLAYER_CARDS: { label: "Profile Cards", description: "Grid of every player's card with the profile details members filled in." },
   FEED: { label: "Feed", description: "Text-only threads where members chat. Staff moderate inside the tab." },
+  NOTIFICATIONS: { label: "Notifications", description: "The bell in the header that tells members when they are tagged, get replies or reactions in the Feed." },
   RONDO: { label: "Rondo", description: "The football buddy that roams the screen with suggestions. Edit its tips in the Rondo tab." },
   CREATE_LINEUP: { label: "Create Lineup", description: "Admin tool for building a match-day lineup." },
   WEEKLY_TEAMS: {

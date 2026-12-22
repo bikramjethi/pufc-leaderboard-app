@@ -45,6 +45,7 @@ import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
 import { LoginModal, WelcomeToast } from "./components/login";
 import { MemberContext } from "./context/member-context.js";
 import { MemberCard } from "./components/member-card";
+import { NotificationBell } from "./components/notifications";
 import { findMemberPlayer } from "./utils/member-match.js";
 import { isSupabaseConfigured } from "./lib/supabaseClient";
 import { signOut } from "./services/supabase/auth.js";
@@ -328,6 +329,15 @@ function App() {
     return getEnabledAppTabIds({ adminOverride: adminViewOverride }).includes(tabId);
   };
 
+  // Opening a thread from the notification bell: go to the Feed and let it expand and scroll to the thread.
+  const [feedFocusThreadId, setFeedFocusThreadId] = useState(null);
+  const clearFeedFocus = useCallback(() => setFeedFocusThreadId(null), []);
+  const openThreadFromBell = (threadId) => {
+    setFeedFocusThreadId(threadId);
+    handleNavClick("feed");
+  };
+  const showNotificationBell = Boolean(memberName) && Boolean(config.FEED?.enabled) && config.NOTIFICATIONS?.enabled !== false;
+
   const handleNavClick = (tabId) => {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
@@ -484,6 +494,7 @@ function App() {
               <div className="header-auth">
                 {authSession ? (
                   <>
+                    {showNotificationBell ? <NotificationBell onOpenThread={openThreadFromBell} /> : null}
                     {memberName &&
                       (hasMemberCard ? (
                         <button
@@ -624,7 +635,12 @@ function App() {
               />
             ) : null
           ) : activeTab === "feed" ? (
-            <Feed userId={authSession?.user?.id ?? null} isStaff={showAdminTools} />
+            <Feed
+              userId={authSession?.user?.id ?? null}
+              isStaff={showAdminTools}
+              focusThreadId={feedFocusThreadId}
+              onFocusHandled={clearFeedFocus}
+            />
           ) : activeTab === "my-profile" ? (
             authSession ? <MyProfile userId={authSession.user.id} players={players} seasonDataMap={seasonDataMap} /> : null
           ) : activeTab === "badge-library" ? (

@@ -307,6 +307,12 @@ export const config = {
     enabled: false,                    // Show/hide the Feed tab
   },
 
+  // Notification bell in the header (members only): tags, replies and reactions from the Feed.
+  // Needs FEED.enabled as well.
+  NOTIFICATIONS: {
+    enabled: true,                     // Show/hide the notification bell
+  },
+
   // Rondo, the football buddy that roams the screen and suggests pages to visit. The tips
   // themselves are managed in Admins Corner (Rondo tab).
   RONDO: {
