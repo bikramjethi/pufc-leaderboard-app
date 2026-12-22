@@ -23,6 +23,19 @@ export const BADGE_TYPES = {
     label: (b) => (b.rank === 1 ? "Ballon d'Or" : "Ballon d'Or runner-up"),
     describe: (b) => (b.rank === 1 ? `Ballon d'Or winner ${b.season}` : `Ballon d'Or runner-up ${b.season}`),
   },
+  topRater: {
+    order: 1.5,
+    icon: "🌟",
+    label: () => "Top rater",
+    showValue: (b) => `${b.value}`,
+    describe: (b) => `Top rater: has rated the most teammates (${plural(b.value, "player")})`,
+  },
+  ratedCount: {
+    order: 1.6,
+    icon: "📝",
+    label: (b) => `${plural(b.value, "player")} rated`,
+    describe: (b) => `Has rated ${plural(b.value, "teammate")}.`,
+  },
   topScorer: {
     order: 2,
     icon: "👟",

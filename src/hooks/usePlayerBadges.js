@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import annualAwardsData from "../data/annual-awards-data.json";
 import hallOfFameData from "../components/hall-of-fame/hall-of-fame.json";
 import { config } from "../leaderboard-config.js";
 import { fetchSeasonMatches } from "../services/supabase/data";
+import { fetchRaterCounts } from "../services/supabase/ratings";
 import { buildEligibleProfileMap } from "../utils/player-position-aggregates.js";
 import { collectBadges } from "../utils/player-badges.js";
 import { buildStatsBadges } from "../utils/badges/stats-badges.js";
@@ -10,6 +11,7 @@ import { buildAwardBadges } from "../utils/badges/award-badges.js";
 import { buildMatchBadges } from "../utils/badges/match-badges.js";
 import { buildAttendanceBadges } from "../utils/badges/attendance-badges.js";
 import { liveSeasonOf } from "../utils/badges/live-season.js";
+import { buildRaterBadges } from "../utils/badges/rater-badges.js";
 import { buildProfileBadges } from "../utils/badges/profile-badges.js";
 import { useRemoteSeasonResource } from "./useRemoteSeasonResource.js";
 import { usePlayerProfiles } from "./usePlayerProfiles.js";
@@ -35,6 +37,25 @@ const LINEUP_SEASONS = config.SCORERS_CHART?.rosterAbsenceSeasons || ["2026"];
 const UTILITY_SEASONS = config.WHO_PLAYS_WHERE?.seasons || ["2026"];
 const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 
+/** Rating counts for the rater badges. Only fetched while rating is switched on; a failure just means no rater badges. */
+const useRaterCounts = () => {
+  const [counts, setCounts] = useState(null);
+  const enabled = Boolean(config.RATE_TEAMMATES?.enabled) && Boolean(config.SUPABASE?.enabled);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+    fetchRaterCounts()
+      .then((rows) => {
+        if (!cancelled) setCounts(rows);
+      })
+      .catch(() => {}); // e.g. rls.sql not re-run yet: the other badges still show
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+  return enabled ? counts : null;
+};
+
 /**
  * Every badge, per player (Map keyed by normalised name; use badgesFor to read it).
  * - seasonDataMap: { "2025": [stats rows], ... } the stats leaderboard for every season
@@ -44,6 +65,7 @@ const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(s
 export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
   const playerProfiles = usePlayerProfiles();
   const liveSeason = liveSeasonOf(config);
+  const raterCounts = useRaterCounts();
   const { dataBySeason: remoteMatches, isLoading } = useRemoteSeasonResource({
     seasons: MATCH_SEASONS,
     isSeasonRemote,
@@ -71,6 +93,7 @@ export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
           }),
       buildAttendanceBadges({ attendanceBySeason, liveSeason }),
       buildProfileBadges({ profileRows }),
+      buildRaterBadges({ counts: raterCounts }),
     ]);
-  }, [seasonDataMap, remoteMatches, isLoading, playerProfiles, profileRows, liveSeason]);
+  }, [seasonDataMap, remoteMatches, isLoading, playerProfiles, profileRows, liveSeason, raterCounts]);
 };

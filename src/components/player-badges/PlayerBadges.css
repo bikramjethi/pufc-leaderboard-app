@@ -85,3 +85,42 @@
 .player-badge--more:hover {
   background: var(--bg-secondary);
 }
+
+/* Rating badges: the count is flashy on purpose, to nudge people to rate more teammates. */
+.player-badge--ratedCount,
+.player-badge--topRater {
+  position: relative;
+  overflow: hidden;
+  font-weight: 800;
+  color: #1c1400;
+  border-color: #e0a800;
+  background: linear-gradient(120deg, #ffe27a 0%, #ffb300 50%, #ffe27a 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 0 8px rgba(255, 179, 0, 0.55);
+  animation: player-badge-shine 2.8s linear infinite;
+}
+
+.player-badge--topRater {
+  color: #fff;
+  border-color: #7c3aed;
+  background: linear-gradient(120deg, #7c3aed 0%, #ec4899 50%, #7c3aed 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.7);
+}
+
+.player-badge--topRater strong {
+  color: #ffe27a;
+}
+
+@keyframes player-badge-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-badge--ratedCount,
+  .player-badge--topRater {
+    animation: none;
+  }
+}
