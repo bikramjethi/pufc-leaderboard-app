@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { FeedAvatar } from "./FeedAvatar.jsx";
+import { MentionTextarea } from "./MentionTextarea.jsx";
+import { MessageBody } from "./MessageBody.jsx";
 import { FEED_BODY_MAX, FEED_REACTIONS, authorName, formatWhen, groupReactions, validateMessage } from "../../utils/feed.js";
 
 /**
  * One message: text, reactions, and the actions the viewer may use. The database decides what is
  * actually allowed; the buttons here only hide what would be refused.
  */
-export const FeedMessage = ({ message, mine, isStaff, playerId, onReact, onEdit, onDelete, onToggleHidden }) => {
+export const FeedMessage = ({ message, mine, isStaff, playerId, taggable, onReact, onEdit, onDelete, onToggleHidden }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.body);
   const [problem, setProblem] = useState("");
@@ -37,7 +39,7 @@ export const FeedMessage = ({ message, mine, isStaff, playerId, onReact, onEdit,
 
       {editing ? (
         <div className="feed__edit">
-          <textarea rows={3} value={draft} maxLength={FEED_BODY_MAX} onChange={(e) => setDraft(e.target.value)} aria-label="Edit message" />
+          <MentionTextarea rows={3} value={draft} maxLength={FEED_BODY_MAX} onChange={setDraft} taggable={taggable} aria-label="Edit message" />
           {problem ? <div className="error-message">{problem}</div> : null}
           <div className="feed__form-row">
             <button className="feed__btn feed__btn--ghost" onClick={() => setEditing(false)}>Cancel</button>
@@ -45,7 +47,7 @@ export const FeedMessage = ({ message, mine, isStaff, playerId, onReact, onEdit,
           </div>
         </div>
       ) : (
-        <p className="feed__body">{message.body}</p>
+        <MessageBody body={message.body} mentions={message.feed_mentions} />
       )}
 
       <div className="feed__message-foot">

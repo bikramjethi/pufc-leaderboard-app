@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { startThread } from "../../services/supabase/feed";
+import { MentionTextarea } from "./MentionTextarea.jsx";
 import { FEED_BODY_MAX, FEED_TITLE_MAX, validateThread } from "../../utils/feed.js";
 
 /** Title plus opening message. Calls onCreated(threadId) once the database accepted it. */
-export const NewThreadForm = ({ onCreated, onCancel }) => {
+export const NewThreadForm = ({ taggable, onCreated, onCancel }) => {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,12 +37,13 @@ export const NewThreadForm = ({ onCreated, onCancel }) => {
         aria-label="Thread title"
         autoFocus
       />
-      <textarea
+      <MentionTextarea
         rows={3}
         value={body}
         maxLength={FEED_BODY_MAX}
-        placeholder="What do you want to say? Text only."
-        onChange={(e) => setBody(e.target.value)}
+        placeholder="What do you want to say? Text only. Type @ to tag a member."
+        onChange={setBody}
+        taggable={taggable}
         aria-label="Opening message"
       />
       <div className="feed__form-row">

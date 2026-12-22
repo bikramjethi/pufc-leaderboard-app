@@ -11,6 +11,7 @@ import {
 import { FEED_BODY_MAX, authorName, formatWhen, validateMessage, visibleMessages } from "../../utils/feed.js";
 import { FeedAvatar } from "./FeedAvatar.jsx";
 import { FeedMessage } from "./FeedMessage.jsx";
+import { MentionTextarea } from "./MentionTextarea.jsx";
 
 /**
  * One thread as a card: header (always), and when expanded its messages, moderation buttons and a
@@ -23,7 +24,9 @@ export const ThreadCard = ({
   userId,
   playerId,
   isStaff,
+  taggable,
   isNew,
+  highlighted,
   collapsed,
   onToggleCollapsed,
   pinnedByMe,
@@ -70,10 +73,12 @@ export const ThreadCard = ({
     if (window.confirm("Delete this whole thread and its messages?")) run(() => deleteThread(thread.id));
   };
 
-  const cardClass = `feed__card${isNew ? " feed__card--new" : ""}${thread.hidden ? " feed__card--hidden" : ""}`;
+  const cardClass = `feed__card${isNew ? " feed__card--new" : ""}${thread.hidden ? " feed__card--hidden" : ""}${
+    highlighted ? " feed__card--focus" : ""
+  }`;
 
   return (
-    <li className={cardClass}>
+    <li className={cardClass} id={`feed-thread-${thread.id}`}>
       <div className="feed__card-head">
         <button
           type="button"
@@ -153,6 +158,7 @@ export const ThreadCard = ({
                 mine={Boolean(userId) && message.author_user_id === userId}
                 isStaff={isStaff}
                 playerId={playerId}
+                taggable={taggable}
                 onReact={(emoji, active) => run(() => toggleReaction({ messageId: message.id, playerId, emoji, active }))}
                 onEdit={(body) => run(() => editMessage(message.id, body))}
                 onDelete={() => {
@@ -165,12 +171,13 @@ export const ThreadCard = ({
 
           {canReply ? (
             <form className="feed__form" onSubmit={sendReply}>
-              <textarea
+              <MentionTextarea
                 rows={2}
                 value={reply}
                 maxLength={FEED_BODY_MAX}
-                placeholder="Write a reply. Text only."
-                onChange={(e) => setReply(e.target.value)}
+                placeholder="Write a reply. Text only. Type @ to tag a member."
+                onChange={setReply}
+                taggable={taggable}
                 aria-label={`Reply to ${thread.title}`}
               />
               <div className="feed__form-row">

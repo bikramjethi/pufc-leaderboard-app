@@ -39,23 +39,39 @@ export const fetchThreads = async (limit = 60) =>
 
 const MESSAGE_COLUMNS =
   "id,thread_id,body,hidden,created_at,edited_at,author_player_id,author_user_id,author:players!feed_messages_author_player_id_fkey(player_name,member_profiles(photo_path,photo_updated_at)),feed_reactions(emoji,player_id)";
+const MENTION_COLUMNS = ",feed_mentions(player_id,players(player_name))";
+// Schema not updated yet: the tags table (or its link) is missing, so load messages without tags.
+const MENTIONS_MISSING = new Set([TABLE_MISSING, "PGRST200"]);
+
+/** Flattens the tag rows to [{ player_id, player_name }] and always gives the message a list. */
+const withMentions = (row) => ({
+  ...row,
+  feed_mentions: (row.feed_mentions ?? []).map((tag) => ({ player_id: tag.player_id, player_name: tag.players?.player_name ?? "" })),
+});
 
 /**
- * The messages of many threads in one request, oldest first, with who reacted how. One request for
- * the whole list lets every thread show expanded without a request per thread. If more than `limit`
- * exist, the newest `limit` are kept. Returns [] for an empty list of ids.
+ * The messages of many threads in one request, oldest first, with who reacted how and who is tagged.
+ * One request for the whole list lets every thread show expanded without a request per thread. If
+ * more than `limit` exist, the newest `limit` are kept. Returns [] for an empty list of ids.
  */
-export const fetchMessagesForThreads = async (threadIds, limit = 1000) =>
-  threadIds.length === 0
-    ? []
-    : check(
-        await client()
-          .from("feed_messages")
-          .select(MESSAGE_COLUMNS)
-          .in("thread_id", threadIds)
-          .order("created_at", { ascending: false })
-          .limit(limit)
-      ).reverse();
+export const fetchMessagesForThreads = async (threadIds, limit = 1000) => {
+  if (threadIds.length === 0) return [];
+  const load = (columns) =>
+    client().from("feed_messages").select(columns).in("thread_id", threadIds).order("created_at", { ascending: false }).limit(limit);
+  let result = await load(MESSAGE_COLUMNS + MENTION_COLUMNS);
+  if (MENTIONS_MISSING.has(result.error?.code)) result = await load(MESSAGE_COLUMNS);
+  return check(result).map(withMentions).reverse();
+};
+
+/** Players who can be tagged: members with a login, except the caller. [{ player_id, player_name }] */
+export const fetchTaggablePlayers = async () => {
+  const { data, error } = await client().rpc("get_taggable_players");
+  if (error) {
+    if (error.code === FUNCTION_MISSING) return []; // schema not updated yet: tagging simply stays off
+    throw explain(error);
+  }
+  return data ?? [];
+};
 
 /** Creates the thread and its opening message together. Returns the new thread id. */
 export const startThread = async ({ title, body }) =>

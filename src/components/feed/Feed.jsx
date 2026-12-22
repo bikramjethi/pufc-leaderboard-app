@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
-import { fetchMessagesForThreads, fetchMyPins, fetchThreads, pinThread, unpinThread } from "../../services/supabase/feed";
+import {
+  fetchMessagesForThreads,
+  fetchMyPins,
+  fetchTaggablePlayers,
+  fetchThreads,
+  pinThread,
+  unpinThread,
+} from "../../services/supabase/feed";
 import { groupMessagesByThread, hasNewActivity, partitionThreads } from "../../utils/feed.js";
 import { loadCollapsed, saveCollapsed, toggleCollapsed } from "../../utils/feed-collapsed.js";
 import { loadSeen, markSeen } from "../../utils/feed-seen.js";
@@ -11,15 +18,21 @@ import "./Feed.css";
 
 const REFRESH_MS = 45000;
 const NO_MESSAGES = [];
+const NO_TAGGABLE = [];
+const HIGHLIGHT_MS = 4000;
 
 /**
  * The Feed tab: text-only threads, every one shown expanded (messages and reply box inline) unless
  * the visitor collapsed it on this device. Everyone can read; signed-in members start threads, reply
  * and react; admins and editors also pin announcements and moderate. Props: userId (the login, or
- * null), isStaff.
+ * null), isStaff, focusThreadId (a thread to open and scroll to, from a notification) with
+ * onFocusHandled (called once that has been dealt with).
  */
-export const Feed = ({ userId = null, isStaff = false }) => {
+export const Feed = ({ userId = null, isStaff = false, focusThreadId = null, onFocusHandled = () => {} }) => {
   const [playerId, setPlayerId] = useState(null);
+  const [taggable, setTaggable] = useState(NO_TAGGABLE);
+  const [highlightedId, setHighlightedId] = useState(null);
+  const [notice, setNotice] = useState("");
   const [threads, setThreads] = useState([]);
   const [messages, setMessages] = useState(() => new Map());
   const [pins, setPins] = useState(() => new Set());
@@ -32,6 +45,7 @@ export const Feed = ({ userId = null, isStaff = false }) => {
   const [badgeSeen, setBadgeSeen] = useState(() => loadSeen());
   const seenRef = useRef(badgeSeen);
   const latestLoad = useRef(0);
+  const retriedFocus = useRef(null);
   const canPost = Boolean(playerId) || isStaff;
 
   const load = useCallback(async (silent = false) => {
@@ -78,6 +92,54 @@ export const Feed = ({ userId = null, isStaff = false }) => {
       cancelled = true;
     };
   }, [userId]);
+
+  // Members you can tag, for the @ picker. Visitors have none; failing to load just turns the picker off.
+  useEffect(() => {
+    let cancelled = false;
+    setTaggable(NO_TAGGABLE);
+    if (!userId) return undefined;
+    fetchTaggablePlayers()
+      .then((players) => {
+        if (!cancelled) setTaggable(players);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Opening the Feed from a notification: expand that thread, scroll to it and flash it briefly.
+  // A thread that is not in the list yet (posted since the last refresh) gets one reload before we give up.
+  // The timers are deliberately not cleaned up: onFocusHandled() clears focusThreadId, which re-runs this effect.
+  useEffect(() => {
+    if (!focusThreadId || loading) return;
+    const found = threads.some((thread) => thread.id === focusThreadId);
+    if (!found && retriedFocus.current !== focusThreadId) {
+      retriedFocus.current = focusThreadId;
+      load(true).then((rows) => {
+        if (!rows) onFocusHandled();
+      });
+      return;
+    }
+    retriedFocus.current = null;
+    onFocusHandled();
+    if (!found) {
+      setNotice("That thread is no longer available.");
+      return;
+    }
+    setNotice("");
+    setCollapsed((current) => {
+      if (!current.has(focusThreadId)) return current;
+      const next = toggleCollapsed(current, focusThreadId);
+      saveCollapsed(next);
+      return next;
+    });
+    setHighlightedId(focusThreadId);
+    setTimeout(() => {
+      document.getElementById(`feed-thread-${focusThreadId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+    setTimeout(() => setHighlightedId(null), HIGHLIGHT_MS);
+  }, [focusThreadId, loading, threads, load, onFocusHandled]);
 
   /** A thread counts as seen once its expanded card has been shown. */
   const markShownSeen = useCallback(
@@ -137,6 +199,8 @@ export const Feed = ({ userId = null, isStaff = false }) => {
               userId={userId}
               playerId={playerId}
               isStaff={isStaff}
+              taggable={taggable}
+              highlighted={highlightedId === thread.id}
               isNew={hasNewActivity(thread, badgeSeen.seen, badgeSeen.firstVisit)}
               collapsed={collapsed.has(thread.id)}
               onToggleCollapsed={() => toggleCard(thread.id)}
@@ -167,6 +231,7 @@ export const Feed = ({ userId = null, isStaff = false }) => {
 
       {composing ? (
         <NewThreadForm
+          taggable={taggable}
           onCancel={() => setComposing(false)}
           onCreated={async () => {
             setComposing(false);
@@ -176,6 +241,7 @@ export const Feed = ({ userId = null, isStaff = false }) => {
       ) : null}
 
       {error ? <div className="error-message">{error}</div> : null}
+      {notice ? <p className="feed__muted">{notice}</p> : null}
       {!loading && !error && threads.length === 0 ? <p className="feed__muted">No threads yet. Start the first one!</p> : null}
 
       {renderSection("📍 Pinned for me", mine, "Only you can see these.")}
