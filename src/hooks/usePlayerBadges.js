@@ -9,6 +9,7 @@ import { buildStatsBadges } from "../utils/badges/stats-badges.js";
 import { buildAwardBadges } from "../utils/badges/award-badges.js";
 import { buildMatchBadges } from "../utils/badges/match-badges.js";
 import { buildAttendanceBadges } from "../utils/badges/attendance-badges.js";
+import { liveSeasonOf } from "../utils/badges/live-season.js";
 import { buildProfileBadges } from "../utils/badges/profile-badges.js";
 import { useRemoteSeasonResource } from "./useRemoteSeasonResource.js";
 import { usePlayerProfiles } from "./usePlayerProfiles.js";
@@ -42,7 +43,7 @@ const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(s
  */
 export const usePlayerBadges = ({ seasonDataMap, profileRows = null }) => {
   const playerProfiles = usePlayerProfiles();
-  const liveSeason = config.STATS_LEADERBOARD?.defaultSeason ?? null;
+  const liveSeason = liveSeasonOf(config);
   const { dataBySeason: remoteMatches, isLoading } = useRemoteSeasonResource({
     seasons: MATCH_SEASONS,
     isSeasonRemote,

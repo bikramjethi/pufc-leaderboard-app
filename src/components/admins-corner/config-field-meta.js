@@ -381,6 +381,10 @@ export const FIELD_META = {
   },
 
   "PLAYER_CARDS.enabled": { label: "Enabled", description: "Show/hide the Profile Cards tab." },
+  "PLAYER_BADGES.finalSeasons": {
+    label: "Finished seasons",
+    description: "Seasons that are over. Their badges stop saying \"season in progress\" and rookies become regular joiners.",
+  },
   "FIFA_CARDS.enabled": { label: "Enabled", description: "Show/hide the FIFA Cards tab (averaged teammate ratings)." },
   "RATE_TEAMMATES.enabled": { label: "Enabled", description: "Show/hide the Rate Teammates tab (members only)." },
   "FEED.enabled": { label: "Enabled", description: "Show/hide the Feed tab (member threads)." },
@@ -557,6 +561,7 @@ export const SECTION_META = {
     description: "Weighted MVP ranking combining goals, position and matches played.",
   },
   MATCH_ENTRY: { label: "Match Entry", description: "Admin tool for entering and editing match results." },
+  PLAYER_BADGES: { label: "Player Badges", description: "Which seasons count as finished for badges." },
   FIFA_CARDS: { label: "FIFA Cards", description: "FIFA-style cards: the average of what teammates rated each player." },
   RATE_TEAMMATES: { label: "Rate Teammates", description: "Members rate each other to build the FIFA cards. Members only." },
   PLAYER_CARDS: { label: "Profile Cards", description: "Grid of every player's card with the profile details members filled in." },

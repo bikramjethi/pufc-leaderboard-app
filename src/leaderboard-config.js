@@ -285,6 +285,13 @@ export const config = {
     enabled: false,                    // Show/hide the FIFA Cards tab
   },
 
+  // Player badges (Player Cards and My Profile). A season is "in progress" (its badges are marked
+  // provisional) while it is the default stats season; list a season here once it is over so its
+  // badges become final. "2026" is final from the end of the year.
+  PLAYER_BADGES: {
+    finalSeasons: ["2026"],            // Seasons that are finished: their badges are no longer provisional
+  },
+
   // Rate Teammates tab: members rate each other to build the FIFA cards (members only)
   RATE_TEAMMATES: {
     enabled: false,                    // Show/hide the Rate Teammates tab
