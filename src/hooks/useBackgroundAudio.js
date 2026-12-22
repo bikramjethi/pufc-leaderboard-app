@@ -39,13 +39,15 @@ const audioFileExists = async (src) => {
  * Browsers refuse to play sound before the visitor has touched the page, so when music is wanted
  * (the visitor's saved choice, else AUDIO.defaultOn) it starts right away if allowed, and otherwise
  * on their first completed tap, click or key press. The music pauses while the tab is hidden.
- * Returns { available, on, toggle }: `on` is what the visitor wants, shown by the header button.
+ * Returns { available, on, waiting, toggle }: `on` is what the visitor wants; `waiting` means it is
+ * wanted but the browser has not allowed sound yet (the header button pulses to say so).
  */
 export const useBackgroundAudio = () => {
   const settings = config.AUDIO;
   const src = settings?.enabled && settings?.src ? settings.src : "";
   const volume = Math.min(1, Math.max(0, Number(settings?.volume ?? 0.3)));
   const [available, setAvailable] = useState(false);
+  const [waiting, setWaiting] = useState(false); // wanted, but the browser is holding it until a touch
   const [on, setOn] = useState(() => (readPref() ?? (settings?.defaultOn === false ? "off" : "on")) === "on");
   const audioRef = useRef(null);
 
@@ -72,20 +74,32 @@ export const useBackgroundAudio = () => {
     const audio = audioRef.current;
     if (!on) {
       audio.pause();
+      setWaiting(false);
       return undefined;
     }
 
-    // On touch screens only a finished tap (pointerup / touchend / click) counts as a gesture.
-    const events = ["pointerup", "touchend", "click", "keydown"];
+    // The earliest event that counts as a gesture: pointerdown / mousedown for a mouse, but only a
+    // finished tap (pointerup / touchend / click) on touch screens. A failed attempt is harmless.
+    const events = ["pointerdown", "mousedown", "pointerup", "touchend", "click", "keydown"];
     let active = true; // false once this effect is cleaned up, so late callbacks do nothing
     const stopWaiting = () => events.forEach((name) => window.removeEventListener(name, startOnTouch));
     function startOnTouch() {
       if (!active) return;
-      audio.play().then(stopWaiting, () => {}); // still blocked: keep waiting for the next touch
+      audio.play().then(() => {
+        stopWaiting();
+        if (active) setWaiting(false);
+      }, () => {}); // still blocked: keep waiting for the next touch
     }
-    audio.play().catch(() => {
-      if (active) events.forEach((name) => window.addEventListener(name, startOnTouch));
-    });
+    audio.play().then(
+      () => {
+        if (active) setWaiting(false);
+      },
+      () => {
+        if (!active) return;
+        setWaiting(true);
+        events.forEach((name) => window.addEventListener(name, startOnTouch));
+      }
+    );
 
     const onVisibility = () => {
       if (document.hidden) audio.pause();
@@ -107,5 +121,5 @@ export const useBackgroundAudio = () => {
     });
   }, []);
 
-  return { available, on, toggle };
+  return { available, on, waiting, toggle };
 };

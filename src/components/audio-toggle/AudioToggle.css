@@ -25,3 +25,20 @@
 .audio-toggle + .header-auth {
   margin-left: 0.75rem;
 }
+
+/* Music is wanted but the browser is holding it until the first tap: pulse to say so. */
+.audio-toggle--waiting {
+  animation: audio-toggle-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes audio-toggle-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50% { box-shadow: 0 0 14px 4px var(--accent-glow); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-toggle--waiting {
+    animation: none;
+    border-color: var(--accent-primary);
+  }
+}
