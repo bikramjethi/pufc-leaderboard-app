@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
 import { getPlayerImage } from "../../utils/playerImages.js";
@@ -414,7 +415,7 @@ export const HeadToHead = () => {
         </div>
         <div className="h2h-season-selector">
           <span className="season-label">Season:</span>
-          <select 
+          <Select 
             value={selectedSeason} 
             onChange={(e) => setSelectedSeason(e.target.value)}
             className="season-select"
@@ -423,7 +424,7 @@ export const HeadToHead = () => {
             {selectableSeasons.map(year => (
               <option key={year} value={year}>{year}</option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

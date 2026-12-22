@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
 import { DiffsTrendChart, GoalsTrendChart } from "./ScoringTrendsRecharts.jsx";
@@ -570,7 +571,7 @@ export const ScoringTrends = () => {
         <div className="scoring-trends-year-selector">
           <label htmlFor="scoring-trends-year-select">Season</label>
           <div className="select-wrapper">
-            <select
+            <Select
               id="scoring-trends-year-select"
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
@@ -580,8 +581,7 @@ export const ScoringTrends = () => {
                   {year}
                 </option>
               ))}
-            </select>
-            <span className="select-arrow">▼</span>
+            </Select>
           </div>
         </div>
       </div>

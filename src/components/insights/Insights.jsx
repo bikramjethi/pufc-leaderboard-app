@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { Fragment, useState, useMemo, useEffect } from "react";
 import { leaderboardData } from "../../utils/get-data.js";
 import {
@@ -1011,7 +1012,7 @@ export const Insights = () => {
         <div className="insights-year-selector">
           <label htmlFor="insights-year-select">Season</label>
           <div className="select-wrapper">
-            <select
+            <Select
               id="insights-year-select"
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
@@ -1021,8 +1022,7 @@ export const Insights = () => {
                   {year}
                 </option>
               ))}
-            </select>
-            <span className="select-arrow">▼</span>
+            </Select>
           </div>
         </div>
       </div>

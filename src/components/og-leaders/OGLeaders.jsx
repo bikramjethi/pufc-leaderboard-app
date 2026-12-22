@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -154,7 +155,7 @@ export function OGLeaders() {
     <div className="scorers-chart__season-bar scoring-trends-year-selector">
       <label htmlFor="og-leaders-season-select">Season</label>
       <div className="select-wrapper">
-        <select
+        <Select
           id="og-leaders-season-select"
           value={selectedSeason}
           onChange={(e) => setSelectedSeason(e.target.value)}
@@ -164,8 +165,7 @@ export function OGLeaders() {
               {o.label}
             </option>
           ))}
-        </select>
-        <span className="select-arrow">▼</span>
+        </Select>
       </div>
     </div>
   );

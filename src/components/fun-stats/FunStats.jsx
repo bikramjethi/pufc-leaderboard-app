@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
@@ -631,7 +632,7 @@ export const FunStats = () => {
           <div className="fun-stats-season-selector">
             <label htmlFor="fun-stats-season">Season</label>
             <div className="select-wrapper">
-              <select
+              <Select
                 id="fun-stats-season"
                 value={selectedSeason}
                 onChange={(e) => setSelectedSeason(e.target.value)}
@@ -640,8 +641,7 @@ export const FunStats = () => {
                 {selectableSeasons.map(year => (
                   <option key={year} value={year}>{year}</option>
                 ))}
-              </select>
-              <span className="select-arrow">▼</span>
+              </Select>
             </div>
           </div>
         ) : null}
@@ -795,7 +795,7 @@ export const FunStats = () => {
               <div className="fun-stats-season-selector">
                 <label htmlFor="fun-stats-clutch-season">Season</label>
                 <div className="select-wrapper">
-                  <select
+                  <Select
                     id="fun-stats-clutch-season"
                     value={clutchSeason}
                     onChange={(e) => setClutchSeason(e.target.value)}
@@ -805,8 +805,7 @@ export const FunStats = () => {
                         {s === "all" ? "All Time" : s}
                       </option>
                     ))}
-                  </select>
-                  <span className="select-arrow">▼</span>
+                  </Select>
                 </div>
               </div>
             ) : null}
@@ -861,7 +860,7 @@ export const FunStats = () => {
                 <div className="fun-stats-season-selector">
                   <label htmlFor={selectorId}>Season</label>
                   <div className="select-wrapper">
-                    <select
+                    <Select
                       id={selectorId}
                       value={outcomeSeasons[tab.key] || tab.defaultSeason}
                       onChange={(e) =>
@@ -873,8 +872,7 @@ export const FunStats = () => {
                           {s === "all" ? "All Time" : s}
                         </option>
                       ))}
-                    </select>
-                    <span className="select-arrow">▼</span>
+                    </Select>
                   </div>
                 </div>
               ) : null}

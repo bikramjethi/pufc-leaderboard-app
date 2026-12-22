@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo } from "react";
 import { config } from "../../leaderboard-config.js";
 import { fetchStatsLeaderboardSeason } from "../../services/supabase/data";
@@ -120,7 +121,7 @@ export const MVPLeaderboard = () => {
             <div className="mvp-season-selector">
               <label htmlFor="mvp-season">Season</label>
               <div className="select-wrapper">
-                <select
+                <Select
                   id="mvp-season"
                   value={mvpSelectedSeason}
                   onChange={(e) => setMvpSelectedSeason(e.target.value)}
@@ -129,8 +130,7 @@ export const MVPLeaderboard = () => {
                   {mvpSeasons.map(year => (
                     <option key={year} value={year}>{year}</option>
                   ))}
-                </select>
-                <span className="select-arrow">▼</span>
+                </Select>
               </div>
             </div>
           </div>

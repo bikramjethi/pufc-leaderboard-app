@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState } from "react";
 import { AttendanceLeaderboard } from "./AttendanceLeaderboard.jsx";
 import { config } from "../../leaderboard-config.js";
@@ -23,7 +24,7 @@ export const Attendance = () => {
           <div className="attendance-year-selector">
             <label htmlFor="attendance-year-select">Season</label>
             <div className="select-wrapper">
-              <select
+              <Select
                 id="attendance-year-select"
                 value={leaderboardYear}
                 onChange={(e) => setLeaderboardYear(e.target.value)}
@@ -33,8 +34,7 @@ export const Attendance = () => {
                     {year}
                   </option>
                 ))}
-              </select>
-              <span className="select-arrow">▼</span>
+              </Select>
             </div>
           </div>
         </div>

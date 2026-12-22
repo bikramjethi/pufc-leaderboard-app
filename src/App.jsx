@@ -1,3 +1,4 @@
+import { Select } from "./components/ui/index.js";
 import { Suspense, useState, useEffect, useMemo, useCallback } from "react";
 import { Leaderboard } from "./components/leaderboard";
 import { Roster } from "./components/roster";
@@ -460,7 +461,7 @@ function App() {
                 <div className="year-selector">
                   <label htmlFor="year-select">Season</label>
                   <div className="select-wrapper">
-                    <select
+                    <Select
                       id="year-select"
                       value={selectedYear}
                       onChange={(e) => setSelectedYear(e.target.value)}
@@ -471,8 +472,7 @@ function App() {
                         </option>
                       ))}
                       <option value="all-time">All-Time</option>
-                    </select>
-                    <span className="select-arrow">▼</span>
+                    </Select>
                   </div>
                 </div>
               </div>

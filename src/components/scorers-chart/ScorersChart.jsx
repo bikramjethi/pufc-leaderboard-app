@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
@@ -521,7 +522,7 @@ export function ScorersChart({ memberName = null }) {
         <div className="scorers-chart__season-bar scoring-trends-year-selector">
           <label htmlFor="scorers-chart-season-scope">View</label>
           <div className="select-wrapper">
-            <select
+            <Select
               id="scorers-chart-season-scope"
               value={scope}
               onChange={(e) => setScope(e.target.value)}
@@ -531,8 +532,7 @@ export function ScorersChart({ memberName = null }) {
                   {o.label}
                 </option>
               ))}
-            </select>
-            <span className="select-arrow">▼</span>
+            </Select>
           </div>
         </div>
 
@@ -751,7 +751,7 @@ export function ScorersChart({ memberName = null }) {
       <div className="scorers-chart__season-bar scoring-trends-year-selector">
         <label htmlFor="scorers-chart-season-scope">View</label>
         <div className="select-wrapper">
-          <select
+          <Select
             id="scorers-chart-season-scope"
             value={scope}
             onChange={(e) => setScope(e.target.value)}
@@ -761,8 +761,7 @@ export function ScorersChart({ memberName = null }) {
                 {o.label}
               </option>
             ))}
-          </select>
-          <span className="select-arrow">▼</span>
+          </Select>
         </div>
       </div>
 

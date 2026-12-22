@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useState, useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import matchData2026 from "../../data/attendance-data/2026.json";
 import { config } from "../../leaderboard-config.js";
@@ -552,7 +553,7 @@ export const WeeklyTracker = () => {
         <div className="attendance-year-selector">
           <label htmlFor="tracker-year-select">Season</label>
           <div className="select-wrapper">
-            <select
+            <Select
               id="tracker-year-select"
               value={trackerYear}
               onChange={(e) => setTrackerYear(e.target.value)}
@@ -562,8 +563,7 @@ export const WeeklyTracker = () => {
                   {year}
                 </option>
               ))}
-            </select>
-            <span className="select-arrow">▼</span>
+            </Select>
           </div>
         </div>
       </div>
