@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useEffect, useMemo, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchFifaCards } from "../../services/supabase/ratings";
@@ -61,13 +62,13 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search players"
         />
-        <select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort cards">
+        <Select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort cards">
           {CARD_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </Select>
         <span className="fifa__muted">
           {cards.length} card{cards.length === 1 ? "" : "s"}
         </span>

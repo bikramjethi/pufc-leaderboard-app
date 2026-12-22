@@ -205,6 +205,7 @@ export const Select = ({
               className="ui-select__menu"
               style={pos ?? { top: 0, left: 0, visibility: "hidden" }}
               onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => event.stopPropagation()} // React bubbles portal clicks to the parents of <Select>; they should not see them
             >
               {options.length === 0 ? <li className="ui-select__empty">No options</li> : null}
               {options.map((option, index) => (

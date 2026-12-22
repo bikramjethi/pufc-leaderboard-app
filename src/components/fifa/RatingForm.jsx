@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import {
   FIFA_POSITIONS,
   RATING_MAX,
@@ -25,14 +26,14 @@ export const RatingForm = ({ form, hints, disabled, onPositionChange, onStatChan
     <div className="fifa-form">
       <label className="fifa-form__field">
         <span className="fifa-form__title">1. Position</span>
-        <select value={position} disabled={disabled} onChange={(e) => onPositionChange(e.target.value)} aria-label="Position">
+        <Select value={position} disabled={disabled} onChange={(e) => onPositionChange(e.target.value)} aria-label="Position">
           <option value="">Choose a position...</option>
           {FIFA_POSITIONS.map(({ id, label }) => (
             <option key={id} value={id}>
               {id} · {label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {position ? (

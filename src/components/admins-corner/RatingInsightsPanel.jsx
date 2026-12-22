@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchRaterVotes, fetchRatingRaters } from "../../services/supabase/ratings";
 import { FifaCard } from "../fifa/FifaCard.jsx";
@@ -73,7 +74,7 @@ export const RatingInsightsPanel = () => {
         members are told so on the Rate Teammates page.
       </p>
       <div className="player-admin-add-row">
-        <select
+        <Select
           value={selectedId}
           disabled={loading}
           onChange={(e) => {
@@ -88,7 +89,7 @@ export const RatingInsightsPanel = () => {
               {rater.player_name} ({rater.ratings_given} rated){rater.is_active ? "" : " · inactive"}
             </option>
           ))}
-        </select>
+        </Select>
         <button className="btn btn-secondary" onClick={refresh} disabled={loading || loadingVotes}>
           Refresh
         </button>

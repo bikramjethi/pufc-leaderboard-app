@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchMyVotes, fetchRatablePlayers, ratePlayer, removeMyVote } from "../../services/supabase/ratings";
@@ -152,7 +153,7 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
         <div className="fifa-rate__inputs">
           <label className="fifa-form__field">
             <span className="fifa-form__title">Who are you rating?</span>
-            <select value={selectedId} disabled={busy} onChange={(e) => choose(e.target.value)} aria-label="Player to rate">
+            <Select value={selectedId} disabled={busy} onChange={(e) => choose(e.target.value)} aria-label="Player to rate">
               <option value="">Choose a teammate...</option>
               {others.map((player) => (
                 <option key={player.id} value={player.id}>
@@ -160,7 +161,7 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
                   {player.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           {selected ? (

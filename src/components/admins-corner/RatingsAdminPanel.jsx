@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchCardOverrides,
@@ -8,14 +9,14 @@ import {
 import { FIFA_POSITIONS } from "../../utils/fifa-cards.js";
 
 const PlayerSelect = ({ players, value, onChange, placeholder, label }) => (
-  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+  <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
     <option value="">{placeholder}</option>
     {players.map((player) => (
       <option key={player.id} value={player.id}>
         {player.name}
       </option>
     ))}
-  </select>
+  </Select>
 );
 
 /**
@@ -89,14 +90,14 @@ export const RatingsAdminPanel = () => {
         <strong>📌 Set a card's position</strong>
         <p className="player-admin-help">Overrides the teammates' most-voted position, but only within the side they chose (goalkeeper or outfield). Choose "Teammates' vote" to undo.</p>
         <PlayerSelect players={players} value={cardPlayer} onChange={setCardPlayer} placeholder="Choose a player..." label="Player" />
-        <select value={cardPosition} onChange={(e) => setCardPosition(e.target.value)} aria-label="Position">
+        <Select value={cardPosition} onChange={(e) => setCardPosition(e.target.value)} aria-label="Position">
           <option value="">Teammates' vote</option>
           {FIFA_POSITIONS.map(({ id, label }) => (
             <option key={id} value={id}>
               {id} · {label}
             </option>
           ))}
-        </select>
+        </Select>
         <div className="player-admin-toolbar">
           <button className="btn btn-primary" onClick={savePosition} disabled={busy || !cardPlayer}>
             Save position
