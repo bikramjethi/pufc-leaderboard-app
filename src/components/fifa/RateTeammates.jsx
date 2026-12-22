@@ -200,11 +200,11 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
             <>
               <FifaCard name={selected.name} position={role?.position || "POS"} playerType={role?.playerType} stats={previewStats} ovr={previewOvr} photo={selected.photo} />
               <span className="fifa__caption">{complete ? "Your rating, as a card" : "Rate all six stats"}</span>
-              {role ? <RatingLegend /> : null}
             </>
           ) : (
             <p className="fifa__muted">Choose a teammate to start.</p>
           )}
+          <RatingLegend />
         </div>
       </form>
 
