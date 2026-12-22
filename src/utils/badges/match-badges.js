@@ -2,18 +2,12 @@ import { buildDefenderStats, getPlayersFromAttendance, isTrackablePlayer, isVali
 import { aggregateLineupStatsForSeason, mergeLineupStatsAggregates } from "../player-position-aggregates.js";
 import { flexibilityTag, linesFromPosCounts } from "../pitch-spread.js";
 import { entry, makeBadge, rankRows } from "./rank.js";
+import { DEFENDER_BADGE_MIN_MATCHES, STREAK_BADGE_MIN_WEEKS, UTILITY_MIN_APPEARANCES } from "./badge-rules.js";
 
 /**
  * Badges worked out from the match sheets (attendance data): top defender, longest run of weeks
  * played, Utility + and Every position. `matchesBySeason` is { "2026": [match, ...] }.
  */
-
-/** A defender needs this many defender appearances in a season to win the badge (the tab shows 5). */
-export const DEFENDER_BADGE_MIN_MATCHES = 10;
-/** Shortest run of consecutive weeks that earns the streak badge. */
-export const STREAK_BADGE_MIN_WEEKS = 4;
-/** Appearances with a listed position before Utility + is awarded. */
-export const UTILITY_MIN_APPEARANCES = 10;
 
 /** A position must turn up this often in a season to count as one the season's players could play. */
 export const ALL_POSITIONS_MIN_USES = 5;

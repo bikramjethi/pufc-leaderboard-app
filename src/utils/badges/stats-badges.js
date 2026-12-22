@@ -1,17 +1,7 @@
 import { entry, makeBadge, rankRows, round3, tierFor } from "./rank.js";
+import { SCORER_BADGE_TOP, ATTENDANCE_BADGE_TOP, RATE_BADGE_MIN_MATCHES, HAT_TRICK_TIERS, CENTURY_TIERS, EVER_PRESENT_TIERS } from "./badge-rules.js";
 
 /** Badges worked out from the season stats leaderboards (rows of { name, goals, matches, ... }). */
-
-/** Scorer ranks that earn a badge (1 = top scorer, ties share a rank). */
-export const SCORER_BADGE_TOP = 3;
-/** Attendance ranks that earn a badge (1 = most games played that season). */
-export const ATTENDANCE_BADGE_TOP = 3;
-/** Season win rate and goals per match only count with at least this many matches played. */
-export const RATE_BADGE_MIN_MATCHES = 20;
-/** Career totals needed for each tier, best first. */
-export const HAT_TRICK_TIERS = [10, 5, 1];
-export const CENTURY_TIERS = [200, 100, 50];
-export const EVER_PRESENT_TIERS = [200, 100, 50];
 
 const seasonRows = (seasonDataMap) =>
   Object.entries(seasonDataMap ?? {})

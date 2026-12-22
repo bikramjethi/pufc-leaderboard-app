@@ -1,14 +1,10 @@
 import { entry, makeBadge, rankRows } from "./rank.js";
+import { IRON_MAN_MIN_SHARE, IRON_MAN_MIN_SEASON_GAMES } from "./badge-rules.js";
 
 /**
  * Badges from the attendance leaderboard files ({ summary: { totalGames }, players: [{ name,
  * totalGames, midweekGames, weekendGames }] }), which exist for 2025 onwards.
  */
-
-/** Share of the season's games needed for Iron man. */
-export const IRON_MAN_MIN_SHARE = 0.9;
-/** Share-based badges wait until the season has at least this many games on record. */
-export const IRON_MAN_MIN_SEASON_GAMES = 10;
 
 /** One row per player: the largest figure wins if a name is listed twice. */
 const uniquePlayers = (players) => {

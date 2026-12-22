@@ -1,9 +1,7 @@
 import { entry, makeBadge } from "./rank.js";
+import { BALLON_DOR_BADGE_TOP } from "./badge-rules.js";
 
 /** Badges from recognition: Hall of Fame and the annual Ballon d'Or. */
-
-/** Ballon d'Or places that earn a badge: 1 = winner, 2 = runner-up. */
-export const BALLON_DOR_BADGE_TOP = 2;
 
 export const buildAwardBadges = ({ awards, hallOfFame }) => {
   const out = [];
