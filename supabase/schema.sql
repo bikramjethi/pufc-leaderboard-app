@@ -797,6 +797,51 @@ create table if not exists public.feed_pins (
   primary key (player_id, thread_id)
 );
 
+-- @tags in feed messages. Filled only by the trigger in rls.sql, which reads the message text; the
+-- client can read it (to highlight tags) but never write it. At most 5 tags per message.
+create table if not exists public.feed_mentions (
+  message_id bigint not null references public.feed_messages(id) on delete cascade,
+  player_id bigint not null references public.players(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (message_id, player_id)
+);
+
+-- The notification bell. One row per thing a member should look at, written only by triggers in
+-- rls.sql (never by the client):
+--   mention  - tagged in a message (one row per message);
+--   reply    - new messages in a thread the member started or posted in (one unread row per thread,
+--              event_count says how many);
+--   reaction - reactions to the member's message (one row per message, event_count = people).
+-- Rows are removed with their thread or message, and old ones are purged (purge_old_notifications:
+-- read after 15 days, unread after 30).
+create table if not exists public.notifications (
+  id bigint generated always as identity primary key,
+  recipient_player_id bigint not null references public.players(id) on delete cascade,
+  kind text not null check (kind in ('mention', 'reply', 'reaction')),
+  thread_id bigint not null references public.feed_threads(id) on delete cascade,
+  message_id bigint not null references public.feed_messages(id) on delete cascade,
+  actor_player_id bigint references public.players(id) on delete set null,
+  event_count int not null default 1 check (event_count >= 1),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+
+create index if not exists notifications_recipient_idx
+  on public.notifications (recipient_player_id, created_at desc);
+create index if not exists notifications_created_idx
+  on public.notifications (created_at);
+create index if not exists notifications_message_idx
+  on public.notifications (message_id);
+create index if not exists notifications_thread_idx
+  on public.notifications (thread_id);
+
+create unique index if not exists notifications_mention_uidx
+  on public.notifications (recipient_player_id, message_id) where kind = 'mention';
+create unique index if not exists notifications_reaction_uidx
+  on public.notifications (recipient_player_id, message_id) where kind = 'reaction';
+create unique index if not exists notifications_reply_uidx
+  on public.notifications (recipient_player_id, thread_id) where kind = 'reply' and read_at is null;
+
 -- FIFA-style cards, rated by teammates. One row per rater and rated player: re-rating overwrites it.
 -- Votes are private from other members (see rls.sql): members only ever see their own, the cards use
 -- averages, and only an admin can see who rated whom.

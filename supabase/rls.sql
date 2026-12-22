@@ -460,6 +460,9 @@ create trigger feed_messages_before_insert
   for each row execute function public.feed_messages_before_insert();
 
 -- A new message moves its thread to the top. Members cannot update threads, so this runs as the owner.
+-- It also reads the @tags in the text and writes the mention and reply notifications (see the
+-- "Feed tags and notifications" section below; one trigger so the order is fixed: tags first, then
+-- replies, which skip people who were just tagged).
 create or replace function public.feed_messages_after_insert()
 returns trigger
 language plpgsql
@@ -468,6 +471,8 @@ set search_path = public
 as $$
 begin
   update public.feed_threads set last_activity_at = now() where id = new.thread_id;
+  perform public.sync_feed_mentions(new.id);
+  perform public.notify_feed_reply(new.id);
   return new;
 end;
 $$;
@@ -674,6 +679,375 @@ revoke all on public.feed_pins from anon;
 revoke execute on function public.feed_start_thread(text, text) from anon;
 revoke execute on function public.current_player_id() from anon;
 revoke execute on function public.feed_thread_has_other_authors(bigint) from anon;
+
+-- ---------------------------------------------------------------------------------------------
+-- Feed tags and notifications (the bell)
+--
+--   * Typing @Name in a message tags that player. Only players with an active member login can be
+--     tagged, never yourself, at most 5 people per message (a 6th makes the post fail). The tags
+--     are read from the message text here in the database, so the client cannot fake or skip them.
+--   * Notifications are written only by the triggers below; a member reads only their own and marks
+--     them read through mark_notification_read() / mark_all_notifications_read().
+--       mention  - one per tagged message (editing a message only notifies newly added tags);
+--       reply    - one unread row per thread with a count, for the thread starter and everyone who has
+--                  posted in it (not the author, not people tagged in that same message);
+--       reaction - one row per message with the number of people who reacted (never for your own
+--                  reaction; removing reactions lowers the count and removes the row at zero).
+--   * Hidden messages and threads produce and keep no notifications. Nothing is back-filled.
+--   * Clean-up: purge_old_notifications() deletes read ones after 15 days and unread ones after 30.
+--     It runs daily through pg_cron when that extension is available, and otherwise on about 1 in 20
+--     of the inserts that create notifications.
+-- ---------------------------------------------------------------------------------------------
+
+-- Reads the @tags of a message and brings feed_mentions (and mention notifications) in line with it.
+-- p_restore: also notify for tags that already exist (used when a hidden message is shown again).
+create or replace function public.sync_feed_mentions(p_message_id bigint, p_restore boolean default false)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  m public.feed_messages%rowtype;
+  thread_hidden boolean;
+  rest_text text;
+  cand record;
+  pattern text;
+  found_ids bigint[] := '{}';
+  new_ids bigint[];
+  notify_ids bigint[];
+begin
+  select * into m from public.feed_messages where id = p_message_id;
+  if not found then
+    return;
+  end if;
+
+  rest_text := m.body;
+  if position('@' in rest_text) > 0 then
+    -- Longest names first, and each match is blanked out, so "@Alex Smith" never also tags "Alex".
+    for cand in
+      select p.id, p.player_name
+      from public.players p
+      join public.player_accounts a on a.player_id = p.id and a.is_active
+      where p.id is distinct from m.author_player_id
+      order by char_length(p.player_name) desc, p.id
+    loop
+      pattern := '(^|[^[:alnum:]_])@'
+        || regexp_replace(cand.player_name, '([\\^$.|?*+()\[\]{}])', '\\\1', 'g')
+        || '(?=$|[^[:alnum:]_])';
+      if rest_text ~* pattern then
+        found_ids := found_ids || cand.id;
+        rest_text := regexp_replace(rest_text, pattern, '\1 ', 'gi');
+      end if;
+    end loop;
+  end if;
+
+  if cardinality(found_ids) > 5 then
+    raise exception 'You can tag up to 5 people in one message.' using errcode = 'P0001';
+  end if;
+
+  -- Tags taken out of the text go away together with their notification.
+  delete from public.feed_mentions
+    where message_id = m.id and not (player_id = any(found_ids));
+  delete from public.notifications
+    where kind = 'mention' and message_id = m.id and not (recipient_player_id = any(found_ids));
+
+  with added as (
+    insert into public.feed_mentions (message_id, player_id)
+    select m.id, pid from unnest(found_ids) as pid
+    on conflict do nothing
+    returning player_id
+  )
+  select coalesce(array_agg(player_id), '{}') into new_ids from added;
+
+  notify_ids := case when p_restore then found_ids else new_ids end;
+  select hidden into thread_hidden from public.feed_threads where id = m.thread_id;
+
+  if cardinality(notify_ids) > 0 and not m.hidden and not coalesce(thread_hidden, true) then
+    insert into public.notifications (recipient_player_id, kind, thread_id, message_id, actor_player_id)
+    select pid, 'mention', m.thread_id, m.id, m.author_player_id from unnest(notify_ids) as pid
+    on conflict (recipient_player_id, message_id) where kind = 'mention' do nothing;
+  end if;
+end;
+$fn$;
+
+revoke all on function public.sync_feed_mentions(bigint, boolean) from public;
+revoke execute on function public.sync_feed_mentions(bigint, boolean) from anon, authenticated;
+
+-- A new message notifies the thread starter and everyone who has posted in the thread. An unread
+-- "reply" row per person and thread is reused and its count goes up.
+create or replace function public.notify_feed_reply(p_message_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  m public.feed_messages%rowtype;
+  thread_hidden boolean;
+begin
+  select * into m from public.feed_messages where id = p_message_id;
+  if not found or m.hidden then
+    return;
+  end if;
+  select hidden into thread_hidden from public.feed_threads where id = m.thread_id;
+  if coalesce(thread_hidden, true) then
+    return;
+  end if;
+
+  insert into public.notifications (recipient_player_id, kind, thread_id, message_id, actor_player_id)
+  select r.player_id, 'reply', m.thread_id, m.id, m.author_player_id
+  from (
+    select author_player_id as player_id from public.feed_threads where id = m.thread_id
+    union
+    select author_player_id from public.feed_messages where thread_id = m.thread_id
+  ) r
+  join public.player_accounts a on a.player_id = r.player_id and a.is_active
+  where r.player_id is distinct from m.author_player_id
+    and not exists (
+      select 1 from public.feed_mentions fm where fm.message_id = m.id and fm.player_id = r.player_id
+    )
+  on conflict (recipient_player_id, thread_id) where kind = 'reply' and read_at is null
+  do update set
+    event_count = public.notifications.event_count + 1,
+    message_id = excluded.message_id,
+    actor_player_id = excluded.actor_player_id,
+    created_at = now();
+end;
+$fn$;
+
+revoke all on function public.notify_feed_reply(bigint) from public;
+revoke execute on function public.notify_feed_reply(bigint) from anon, authenticated;
+
+-- Editing the text re-reads the tags; hiding a message removes its notifications; showing it again
+-- brings back the tag notifications of recent messages.
+create or replace function public.feed_messages_after_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.hidden and not old.hidden then
+    delete from public.notifications where message_id = new.id;
+  elsif old.hidden and not new.hidden then
+    perform public.sync_feed_mentions(new.id, new.created_at > now() - interval '30 days');
+  elsif new.body is distinct from old.body then
+    perform public.sync_feed_mentions(new.id);
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_messages_after_update on public.feed_messages;
+create trigger feed_messages_after_update
+  after update of body, hidden on public.feed_messages
+  for each row execute function public.feed_messages_after_update();
+
+-- Hiding a thread removes its notifications.
+create or replace function public.feed_threads_after_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.hidden and not old.hidden then
+    delete from public.notifications where thread_id = new.id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feed_threads_after_update on public.feed_threads;
+create trigger feed_threads_after_update
+  after update of hidden on public.feed_threads
+  for each row execute function public.feed_threads_after_update();
+
+-- Reactions: the author of the message gets one notification per message, with the number of other
+-- people who reacted. It comes back as unread only when that number goes up.
+create or replace function public.feed_reactions_after_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  mid bigint;
+  reactor bigint;
+  m public.feed_messages%rowtype;
+  thread_hidden boolean;
+  cnt int;
+begin
+  if tg_op = 'DELETE' then
+    mid := old.message_id;
+    reactor := old.player_id;
+  else
+    mid := new.message_id;
+    reactor := new.player_id;
+  end if;
+
+  select * into m from public.feed_messages where id = mid;
+  if not found or m.author_player_id is null then
+    return null; -- message already gone (deleted together with its reactions) or posted by staff
+  end if;
+  select hidden into thread_hidden from public.feed_threads where id = m.thread_id;
+  if m.hidden or coalesce(thread_hidden, true) then
+    return null;
+  end if;
+  if not exists (select 1 from public.player_accounts where player_id = m.author_player_id and is_active) then
+    return null;
+  end if;
+
+  select count(distinct player_id) into cnt
+    from public.feed_reactions where message_id = mid and player_id <> m.author_player_id;
+
+  if cnt = 0 then
+    delete from public.notifications
+      where kind = 'reaction' and recipient_player_id = m.author_player_id and message_id = mid;
+    return null;
+  end if;
+
+  insert into public.notifications (recipient_player_id, kind, thread_id, message_id, actor_player_id, event_count)
+  values (m.author_player_id, 'reaction', m.thread_id, mid, reactor, cnt)
+  on conflict (recipient_player_id, message_id) where kind = 'reaction'
+  do update set
+    event_count = excluded.event_count,
+    actor_player_id = case when excluded.event_count > public.notifications.event_count
+                           then excluded.actor_player_id else public.notifications.actor_player_id end,
+    read_at = case when excluded.event_count > public.notifications.event_count
+                   then null else public.notifications.read_at end,
+    created_at = case when excluded.event_count > public.notifications.event_count
+                      then now() else public.notifications.created_at end;
+  return null;
+end;
+$$;
+
+drop trigger if exists feed_reactions_after_change on public.feed_reactions;
+create trigger feed_reactions_after_change
+  after insert or delete on public.feed_reactions
+  for each row execute function public.feed_reactions_after_change();
+
+-- Deletes read notifications older than 15 days and unread ones older than 30. Returns how many.
+create or replace function public.purge_old_notifications()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  removed integer;
+begin
+  delete from public.notifications
+    where (read_at is not null and read_at < now() - interval '15 days')
+       or (read_at is null and created_at < now() - interval '30 days');
+  get diagnostics removed = row_count;
+  return removed;
+end;
+$$;
+
+revoke all on function public.purge_old_notifications() from public;
+revoke execute on function public.purge_old_notifications() from anon, authenticated;
+
+-- Fallback when pg_cron is not available: about 1 in 20 inserts that create notifications also
+-- purges. Harmless (and cheap, the table stays tiny) when pg_cron is running as well.
+create or replace function public.notifications_after_insert_purge()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if random() < 0.05 then
+    perform public.purge_old_notifications();
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists notifications_after_insert_purge on public.notifications;
+create trigger notifications_after_insert_purge
+  after insert on public.notifications
+  for each statement execute function public.notifications_after_insert_purge();
+
+-- Daily clean-up at 03:17 UTC through pg_cron. Wrapped so that a project without pg_cron (or
+-- without permission to schedule) just skips this step instead of failing the whole file.
+do $cron$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'purge-old-notifications';
+  perform cron.schedule('purge-old-notifications', '17 3 * * *', 'select public.purge_old_notifications()');
+exception when others then
+  raise notice 'pg_cron is not available (%). Old notifications are purged on insert instead.', sqlerrm;
+end;
+$cron$;
+
+-- Members who may be tagged: players with an active member login, except the caller. Names only.
+create or replace function public.get_taggable_players()
+returns table (player_id bigint, player_name text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.id, p.player_name
+  from public.players p
+  join public.player_accounts a on a.player_id = p.id and a.is_active
+  where p.id is distinct from public.current_player_id()
+  order by p.player_name;
+$$;
+
+revoke all on function public.get_taggable_players() from public;
+grant execute on function public.get_taggable_players() to authenticated;
+
+create or replace function public.mark_notification_read(p_id bigint)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.notifications set read_at = now()
+  where id = p_id and recipient_player_id = public.current_player_id() and read_at is null;
+$$;
+
+create or replace function public.mark_all_notifications_read()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.notifications set read_at = now()
+  where recipient_player_id = public.current_player_id() and read_at is null;
+$$;
+
+revoke all on function public.mark_notification_read(bigint) from public;
+revoke all on function public.mark_all_notifications_read() from public;
+grant execute on function public.mark_notification_read(bigint) to authenticated;
+grant execute on function public.mark_all_notifications_read() to authenticated;
+
+alter table public.feed_mentions enable row level security;
+alter table public.notifications enable row level security;
+
+-- A tag can be read wherever its message can (RLS on feed_messages hides tags of hidden messages).
+drop policy if exists "read feed mentions" on public.feed_mentions;
+create policy "read feed mentions"
+  on public.feed_mentions for select
+  to anon, authenticated
+  using (exists (select 1 from public.feed_messages m where m.id = feed_mentions.message_id));
+
+-- Members read only their own notifications. There are no write policies on purpose.
+drop policy if exists "members read own notifications" on public.notifications;
+create policy "members read own notifications"
+  on public.notifications for select
+  to authenticated
+  using (recipient_player_id = public.current_player_id());
+
+revoke insert, update, delete, truncate, references, trigger on public.feed_mentions from anon, authenticated;
+revoke all on public.notifications from anon;
+revoke insert, update, delete, truncate, references, trigger on public.notifications from authenticated;
+revoke execute on function public.get_taggable_players() from anon;
+revoke execute on function public.mark_notification_read(bigint) from anon;
+revoke execute on function public.mark_all_notifications_read() from anon;
 
 -- ---------------------------------------------------------------------------------------------
 -- FIFA-style cards (teammate ratings)
