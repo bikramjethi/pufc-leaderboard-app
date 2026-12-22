@@ -98,6 +98,7 @@
 }
 
 .badge-lib__how,
+.badge-lib__count,
 .badge-lib__message,
 .badge-lib__note {
   margin: 0;
@@ -153,4 +154,8 @@
   background: linear-gradient(90deg, #ffb300, #ffe27a);
   border-radius: 999px;
   transition: width 0.5s ease;
+}
+
+.badge-lib__count {
+  color: var(--text-primary);
 }

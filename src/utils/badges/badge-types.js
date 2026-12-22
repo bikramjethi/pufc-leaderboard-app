@@ -7,9 +7,12 @@ import {
   HAT_TRICK_TIERS,
   IRON_MAN_MIN_SEASON_GAMES,
   IRON_MAN_MIN_SHARE,
+  MATCH_HERO_MIN_GOALS,
   PARTNER_BADGE_MIN_VOTES,
   RATE_BADGE_MIN_MATCHES,
   SCORER_BADGE_TOP,
+  SCORER_MONTH_MIN_GOALS,
+  SCORER_WEEK_MIN_GOALS,
   STREAK_BADGE_MIN_WEEKS,
   UTILITY_MIN_APPEARANCES,
 } from "./badge-rules.js";
@@ -26,6 +29,8 @@ const live = (badge) => (badge.provisional ? ", season in progress" : "");
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
 const tierList = (tiersBestFirst) => [...tiersBestFirst].reverse().join(", ");
 const pct = (value) => `${Math.round(value * 1000) / 10}%`;
+/** "(2026 ×3, 2025 ×2)" for badges that add up over seasons, or "". */
+const split = (badge) => (badge.bySeason?.length ? ` (${badge.bySeason.map((row) => `${row.season} ×${row.count}`).join(", ")})` : "");
 
 export const BADGE_TYPES = {
   hallOfFame: {
@@ -70,6 +75,33 @@ export const BADGE_TYPES = {
     label: (b) => (b.rank === 1 ? "Top scorer" : "Scorer"),
     showRank: (b) => b.rank > 1,
     describe: (b) => `${b.rank === 1 ? "Top scorer" : `#${b.rank} scorer`} ${b.season} (${plural(b.value, "goal")}${live(b)})`,
+  },
+  monthlyTopScorer: {
+    order: 2.1,
+    icon: "🥇",
+    title: "Top scorer of the month",
+    howToEarn: `Score the most goals in a calendar month (at least ${SCORER_MONTH_MIN_GOALS}). Ties share it, and a month counts once it has finished. The badge adds up every month you win.`,
+    label: () => "Top scorer of the month",
+    showValue: (b) => `×${b.value}`,
+    describe: (b) => `Top scorer of the month ${plural(b.value, "time")}${split(b)}`,
+  },
+  weeklyTopScorer: {
+    order: 2.2,
+    icon: "🏅",
+    title: "Top scorer of the week",
+    howToEarn: `Score the most goals in a week, Monday to Sunday (at least ${SCORER_WEEK_MIN_GOALS}). Ties share it, and a week counts once it has finished. The badge adds up every week you win.`,
+    label: () => "Top scorer of the week",
+    showValue: (b) => `×${b.value}`,
+    describe: (b) => `Top scorer of the week ${plural(b.value, "time")}${split(b)}`,
+  },
+  matchDayHero: {
+    order: 2.3,
+    icon: "🦸",
+    title: "Match day hero",
+    howToEarn: `Be the top scorer of a match, with at least ${MATCH_HERO_MIN_GOALS} goals (ties share it). The badge adds up every match you win.`,
+    label: () => "Match day hero",
+    showValue: (b) => `×${b.value}`,
+    describe: (b) => `Match day hero ${plural(b.value, "time")}${split(b)}`,
   },
   defender: {
     order: 4,

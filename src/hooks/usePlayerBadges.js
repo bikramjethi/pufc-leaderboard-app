@@ -13,6 +13,7 @@ import { buildAttendanceBadges } from "../utils/badges/attendance-badges.js";
 import { liveSeasonOf } from "../utils/badges/live-season.js";
 import { buildRaterBadges } from "../utils/badges/rater-badges.js";
 import { buildProfileBadges } from "../utils/badges/profile-badges.js";
+import { buildScorerPeriodBadges } from "../utils/badges/scorer-badges.js";
 import { useRemoteSeasonResource } from "./useRemoteSeasonResource.js";
 import { usePlayerProfiles } from "./usePlayerProfiles.js";
 
@@ -101,6 +102,7 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
               defenderPositions: config.DEFENDERS_CORNER?.defenderPositions,
               liveSeason,
             }),
+        isLoading ? [] : buildScorerPeriodBadges({ matchesBySeason }),
         buildAttendanceBadges({ attendanceBySeason, liveSeason }),
         buildProfileBadges({ profileRows }),
         buildRaterBadges({ counts: raterCounts }),

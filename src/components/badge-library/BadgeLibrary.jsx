@@ -37,10 +37,16 @@ const BadgeCard = ({ badge }) => {
           <span className="badge-lib__icon">{badge.icon}</span>
         </span>
         <h4 className="badge-lib__title">{badge.title}</h4>
-        {earned ? <span className="badge-lib__tag">✓ Earned</span> : null}
+        {earned ? <span className="badge-lib__tag">✓ Earned{badge.count ? ` ×${badge.count.total}` : ""}</span> : null}
       </div>
       <p className="badge-lib__how">{badge.howToEarn}</p>
       {earned ? <PlayerBadges badges={badge.earned} /> : null}
+      {badge.count ? (
+        <p className="badge-lib__count">
+          Won <strong>{badge.count.total}</strong> {badge.count.total === 1 ? "time" : "times"}
+          {badge.count.bySeason.length > 0 ? `: ${badge.count.bySeason.map((row) => `${row.season} ×${row.count}`).join(" · ")}` : ""}
+        </p>
+      ) : null}
       {badge.progress ? <Progress progress={badge.progress} /> : null}
       {!badge.progress && badge.note ? <p className="badge-lib__note">{badge.note}</p> : null}
       {!badge.progress && badge.awarded ? <p className="badge-lib__note">Awarded by the group, so there is no counter to track.</p> : null}

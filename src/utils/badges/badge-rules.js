@@ -21,6 +21,10 @@ export const IRON_MAN_MIN_SEASON_GAMES = 10;
 
 /** A defender needs this many defender appearances in a season to win the badge (the tab shows 5). */
 export const DEFENDER_BADGE_MIN_MATCHES = 10;
+/** Goals needed to win "top scorer of the month" / "of the week" / "match day hero" (the most goals in the period, at least this many; ties share). */
+export const SCORER_MONTH_MIN_GOALS = 3;
+export const SCORER_WEEK_MIN_GOALS = 2;
+export const MATCH_HERO_MIN_GOALS = 2;
 /** Shortest run of consecutive weeks that earns the streak badge. */
 export const STREAK_BADGE_MIN_WEEKS = 4;
 /** Appearances with a listed position before Utility + is awarded. */

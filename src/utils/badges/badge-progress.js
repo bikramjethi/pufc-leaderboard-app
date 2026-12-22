@@ -14,6 +14,7 @@ import {
   STREAK_BADGE_MIN_WEEKS,
 } from "./badge-rules.js";
 import { longestWeekStreaks } from "./match-badges.js";
+import { SCORER_PERIOD_MIN, bestMatchGoals, currentRace } from "./scorer-badges.js";
 import { partnerPickCounts } from "./profile-badges.js";
 import { rankRows, round3 } from "./rank.js";
 
@@ -28,7 +29,7 @@ import { rankRows, round3 } from "./rank.js";
 /** Badge types per section, in display order. */
 export const LIBRARY_SECTIONS = [
   { id: "rating", title: "Rating", blurb: "Rate your teammates to build the FIFA cards.", types: ["ratedCount", "topRater"] },
-  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "efficiency", "hatTricks", "century", "ownGoals"] },
+  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "monthlyTopScorer", "weeklyTopScorer", "matchDayHero", "efficiency", "hatTricks", "century", "ownGoals"] },
   {
     id: "playing",
     title: "Playing time",
@@ -41,6 +42,8 @@ export const LIBRARY_SECTIONS = [
   { id: "recognition", title: "Recognition", blurb: "Given by the group.", types: ["hallOfFame", "ballonDor"] },
 ];
 
+/** Badges that add up every time you win one: the library shows how many times and in which seasons. */
+const COUNT_TYPES = new Set(["monthlyTopScorer", "weeklyTopScorer", "matchDayHero"]);
 /** Badges that are about one season and so only have a live race while a season is being played. */
 const SEASON_TYPES = new Set(["topScorer", "attendance", "efficiency", "winner", "ironMan", "midweek", "weekend", "streak"]);
 /** Types with no counter to show: decided by the group, or worked out from the match sheets. */
@@ -170,6 +173,40 @@ const seasonProgress = (type, ctx) => {
   }
 };
 
+const PERIOD_NAME = { monthlyTopScorer: "month", weeklyTopScorer: "week" };
+
+/**
+ * Top scorer of the month / week: the race in the current month or week (the leader, and what it
+ * takes to lead). Match day hero: your best single match this season against the goals needed.
+ * The count of wins so far comes first when there is one.
+ */
+const periodProgress = (type, ctx) => {
+  const won = (ctx.earnedBadges ?? []).find((badge) => badge.type === type)?.value ?? 0;
+  const lead = won > 0 ? `You have won this ${won} ${won === 1 ? "time" : "times"}. ` : "";
+  const min = SCORER_PERIOD_MIN[type];
+  const today = ctx.today ?? new Date();
+
+  if (type === "matchDayHero") {
+    if (ctx.season == null) return message(`${lead}Score ${min}+ goals in a match, more than anyone else in it. The race opens with the ${ctx.nextSeason ?? "next"} season's first game.`);
+    const best = bestMatchGoals({ matchesBySeason: ctx.matchesBySeason, key: ctx.key, season: ctx.season });
+    return make(best, min, "goals in a match", `${lead}Score ${min}+ goals in one match, more than anyone else in it. Your best this season: ${best}.`, { done: best >= min });
+  }
+
+  if (ctx.season == null) return message(`${lead}The race opens with the ${ctx.nextSeason ?? "next"} season's first game.`);
+  const rows = currentRace({ matchesBySeason: ctx.matchesBySeason, type, today });
+  const period = PERIOD_NAME[type];
+  if (rows.length === 0) return message(`${lead}No goals yet this ${period}. Score ${min}+ and finish top to win it.`);
+  const mine = rows.find((row) => normalizeName(row.name) === ctx.key)?.goals ?? 0;
+  const leader = rows[0];
+  if (mine > 0 && mine === leader.goals && mine >= min) {
+    return make(mine, mine, "goals", `${lead}You are leading this ${period} with ${mine}. Hold on until it ends.`, { done: true });
+  }
+  if (leader.goals < min) {
+    return make(mine, min, "goals", `${lead}Nobody has reached ${min} yet. ${min - mine} more ${unitFor(min - mine, "goals")} to lead this ${period}.`);
+  }
+  return make(mine, leader.goals, "goals", `${lead}${leader.goals - mine} more ${unitFor(leader.goals - mine, "goals")} to match the leader (${leader.name} has ${leader.goals}).`);
+};
+
 const careerTotal = (seasonDataMap, key, field) =>
   Object.values(seasonDataMap ?? {}).reduce((sum, rows) => sum + (Number(findByName(rows, key)?.[field]) || 0), 0);
 
@@ -177,6 +214,7 @@ const careerTotal = (seasonDataMap, key, field) =>
 export const progressFor = (type, ctx) => {
   if (!ctx.key || AWARDED.has(type) || AUTOMATIC_NOTE[type]) return null;
   if (type === "ratedCount" || type === "topRater") return ratingProgress(type, ctx);
+  if (COUNT_TYPES.has(type)) return periodProgress(type, ctx);
   if (SEASON_TYPES.has(type)) {
     return ctx.season == null
       ? message(`The ${ctx.nextSeason ?? "next"} season race opens with its first game.`)
@@ -235,6 +273,8 @@ export const buildBadgeLibrary = (ctx) => {
           note: AUTOMATIC_NOTE[type] ?? null,
           earned,
           earnedText: earned.map(describeBadge),
+          // How many times a count badge has been won, and in which seasons.
+          count: COUNT_TYPES.has(type) && earned[0] ? { total: earned[0].value, bySeason: earned[0].bySeason ?? [] } : null,
           progress: progressFor(type, full),
         };
       }),
