@@ -6,7 +6,7 @@ import { roleLabel } from "../../utils/player-roles.js";
 import { fetchMemberProfiles, fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
 import {
   EMPTY_PROFILE,
-  PROFILE_FIELDS,
+  PROFILE_COUNTED_TOTAL,
   photoFromRow,
   PROFILE_SECTIONS,
   profileFilledCount,
@@ -225,7 +225,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
               {saving ? "Saving..." : "Save profile"}
             </button>
             {justSaved ? <span className="my-profile__saved">Saved ✓</span> : null}
-            <span className="my-profile__hint">{profileFilledCount(profile)} of {PROFILE_FIELDS.length} filled</span>
+            <span className="my-profile__hint">{profileFilledCount(profile)} of {PROFILE_COUNTED_TOTAL} filled</span>
           </div>
         </form>
         <PrivateDetails playerId={identity.playerId} />

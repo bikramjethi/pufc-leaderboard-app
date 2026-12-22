@@ -1,5 +1,5 @@
 import { normalizeName } from "../member-match.js";
-import { PROFILE_FIELDS, profileFilledCount, rowToProfile } from "../member-profile.js";
+import { PROFILE_COUNTED_TOTAL, profileFilledCount, rowToProfile } from "../member-profile.js";
 import { BADGE_TYPES, describeBadge } from "./badge-types.js";
 import {
   ATTENDANCE_BADGE_TOP,
@@ -192,7 +192,7 @@ export const progressFor = (type, ctx) => {
     case "profileComplete": {
       const row = (ctx.profileRows ?? []).find((r) => normalizeName(r?.player_name) === ctx.key);
       const filled = row ? profileFilledCount(rowToProfile(row)) : 0;
-      const total = PROFILE_FIELDS.length;
+      const total = PROFILE_COUNTED_TOTAL;
       return filled >= total
         ? make(total, total, "answers", "Every question answered.", { done: true })
         : make(filled, total, "answers", `${total - filled} more ${total - filled === 1 ? "question" : "questions"} to answer on My Profile.`);

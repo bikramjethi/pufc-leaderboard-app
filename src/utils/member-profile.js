@@ -119,5 +119,12 @@ export const profileToRow = (profile) =>
     })
   );
 
+/**
+ * Questions that count towards "profile complete". Best position is left out: an admin sets each
+ * player's official position, so a member may not be able to fill it in.
+ */
+const COUNTED_FIELDS = PROFILE_FIELDS.filter(({ key }) => key !== "bestPosition");
+export const PROFILE_COUNTED_TOTAL = COUNTED_FIELDS.length;
+
 export const profileFilledCount = (profile) =>
-  PROFILE_FIELDS.filter(({ key }) => String(profile?.[key] ?? "").trim() !== "").length;
+  COUNTED_FIELDS.filter(({ key }) => String(profile?.[key] ?? "").trim() !== "").length;

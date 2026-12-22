@@ -1,4 +1,4 @@
-import { PROFILE_FIELDS, photoFromRow, profileFilledCount, rowToProfile } from "../../utils/member-profile.js";
+import { PROFILE_COUNTED_TOTAL, photoFromRow, profileFilledCount, rowToProfile } from "../../utils/member-profile.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -38,12 +38,12 @@ const nameKey = (name) => String(name ?? "").trim().toLowerCase();
 export const withProfileProgress = (loginRows, profileRows) => {
   const byName = new Map((profileRows ?? []).map((row) => [nameKey(row.player_name), row]));
   return loginRows.map((row) => {
-    if (profileRows === null) return { ...row, profileFilled: null, profileTotal: PROFILE_FIELDS.length, hasPhoto: null };
+    if (profileRows === null) return { ...row, profileFilled: null, profileTotal: PROFILE_COUNTED_TOTAL, hasPhoto: null };
     const profile = byName.get(nameKey(row.player_name));
     return {
       ...row,
       profileFilled: profile ? profileFilledCount(rowToProfile(profile)) : 0,
-      profileTotal: PROFILE_FIELDS.length,
+      profileTotal: PROFILE_COUNTED_TOTAL,
       hasPhoto: Boolean(photoFromRow(profile)),
     };
   });
