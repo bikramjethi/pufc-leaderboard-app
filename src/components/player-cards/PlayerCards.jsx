@@ -2,6 +2,7 @@ import { Select } from "../ui/index.js";
 import { useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured } from "../../lib/supabaseClient";
 import { fetchMemberProfiles } from "../../services/supabase/data";
+import { fetchPlayerRoles } from "../../services/supabase/ratings";
 import {
   CARD_SORT_OPTIONS,
   buildCardList,
@@ -40,6 +41,23 @@ export const PlayerCards = ({
       .catch((e) => {
         if (!cancelled) setLoadError(e?.message || "Could not load player profiles.");
       });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Official positions by normalised player name (public); a failure just leaves the free-text one.
+  const [roleByName, setRoleByName] = useState(() => new Map());
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    let cancelled = false;
+    fetchPlayerRoles()
+      .then((rows) => {
+        if (!cancelled) {
+          setRoleByName(new Map(rows.map((row) => [normalizeName(row.player_name), { position: row.position, playerType: row.player_type }])));
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -90,6 +108,7 @@ export const PlayerCards = ({
           stats={card.stats}
           isMe={card.isMe}
           badges={badgesFor(badgesByPlayer, card.name)}
+          role={roleByName.get(normalizeName(card.name)) ?? null}
         >
           {card.isMe && onEditProfile ? (
             <button type="button" className="profile-card__edit" onClick={onEditProfile}>

@@ -205,6 +205,14 @@
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
+.my-profile__static {
+  padding: 0.6rem 0.75rem;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px dashed var(--border-color);
+  border-radius: 0.6rem;
+}
+
 .my-profile__count {
   align-self: flex-end;
   font-size: 0.7rem;

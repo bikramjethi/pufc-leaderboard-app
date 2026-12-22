@@ -1,3 +1,4 @@
+import { roleLabel } from "../../utils/player-roles.js";
 import { getPlayerImage } from "../../utils/playerImages";
 import { getPlayerPhotoUrl } from "../../services/supabase/data";
 import { getDisplayName } from "../../utils/playerDisplayName";
@@ -32,6 +33,7 @@ const DetailList = ({ fields, profile }) => (
  * the season stats. `profile` uses the form shape (rowToProfile); `stats` is { goals, matches }.
  * `photo` ({ path, version }) is an uploaded profile photo; without one the default picture shows.
  * `badges` come from buildPlayerBadges and show even when the profile is empty.
+ * `role` ({ position, playerType }) is the player's official position; it replaces the free-text best position.
  * `expanded` opens the "More about ..." section by default.
  */
 export const PlayerProfileCard = ({
@@ -42,6 +44,7 @@ export const PlayerProfileCard = ({
   isMe = false,
   expanded = false,
   badges = [],
+  role = null,
   children = null,
 }) => {
   const filled = profileFilledCount(profile) > 0;
@@ -58,7 +61,11 @@ export const PlayerProfileCard = ({
       <div className="profile-card__body">
         <h3 className="profile-card__name">{getDisplayName(name)}</h3>
         {profile?.nickname ? <p className="profile-card__nickname">“{profile.nickname}”</p> : null}
-        {profile?.bestPosition ? (
+        {role?.position ? (
+          <span className="profile-card__position" title="Position">
+            🎯 {roleLabel(role.position, role.playerType)}
+          </span>
+        ) : profile?.bestPosition ? (
           <span className="profile-card__position" title="Best position">
             🎯 {profile.bestPosition}
           </span>

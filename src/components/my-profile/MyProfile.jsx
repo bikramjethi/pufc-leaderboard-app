@@ -1,6 +1,8 @@
 import { Select } from "../ui/index.js";
 import { Fragment, useEffect, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
+import { fetchPlayerRoles } from "../../services/supabase/ratings";
+import { roleLabel } from "../../utils/player-roles.js";
 import { fetchMemberProfiles, fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
 import {
   EMPTY_PROFILE,
@@ -36,6 +38,8 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   const [photo, setPhoto] = useState(null); // { path, version } of the uploaded photo, if any
   // Everyone's saved profiles, only to work out the badges that depend on them.
   const [allProfileRows, setAllProfileRows] = useState(null);
+  // The player's official position, if an admin has set one (it then replaces "Best position").
+  const [role, setRole] = useState(null);
   const badgesByPlayer = usePlayerBadges({ seasonDataMap, profileRows: allProfileRows });
 
   useEffect(() => {
@@ -67,6 +71,12 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
         setSaved(loaded);
         setPhoto(photoFromRow(row));
         setIdentity(me);
+        fetchPlayerRoles()
+          .then((rows) => {
+            const mine = rows.find((r) => r.player_id === me.playerId);
+            if (!cancelled) setRole(mine ? { position: mine.position, playerType: mine.player_type } : null);
+          })
+          .catch(() => {}); // without it the free-text field simply stays
       } catch (e) {
         if (!cancelled) setLoadError(e?.message || "Could not load your profile.");
       }
@@ -150,7 +160,16 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
                 <h3>{section.title}</h3>
                 {section.hint ? <p className="my-profile__hint">{section.hint}</p> : null}
               </div>
-              {section.fields.map((field) => (
+              {section.fields.map((field) =>
+                field.key === "bestPosition" && role ? (
+                  <div key={field.key} className="my-profile__field">
+                    <span>
+                      <span aria-hidden="true">{field.icon}</span> Position
+                    </span>
+                    <strong className="my-profile__static">{roleLabel(role.position, role.playerType)}</strong>
+                    <small className="my-profile__count">Set by an admin</small>
+                  </div>
+                ) : (
                 <label
                   key={field.key}
                   className={`my-profile__field${field.multiline || field.type === "player" ? " my-profile__field--wide" : ""}`}
@@ -195,7 +214,8 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
                     </small>
                   ) : null}
                 </label>
-              ))}
+                )
+              )}
             </Fragment>
           ))}
 
@@ -218,6 +238,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
             profile={profile}
             photo={photo}
             isMe
+            role={role}
             expanded
             badges={badgesFor(badgesByPlayer, identity.playerName)}
           />
