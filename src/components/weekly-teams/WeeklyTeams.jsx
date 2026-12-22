@@ -80,6 +80,8 @@ const formatShortDate = (dateStr) => {
   return `${day}/${month}`;
 };
 
+const isWeeklyTeamsSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+
 export const WeeklyTeams = () => {
   const availableSeasons = config.WEEKLY_TEAMS?.seasons || ["2026"];
   const defaultSeason = config.WEEKLY_TEAMS?.defaultSeason || availableSeasons[0];
@@ -102,7 +104,7 @@ export const WeeklyTeams = () => {
   const weeklyTeamsSeasons = useMemo(() => [selectedSeason], [selectedSeason]);
   const { dataBySeason: remoteMatchesBySeason, isLoading: isMatchesLoading } = useRemoteSeasonResource({
     seasons: weeklyTeamsSeasons,
-    isSeasonRemote: (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026,
+    isSeasonRemote: isWeeklyTeamsSeasonRemote,
     fetcher: fetchSeasonMatches,
   });
   const remoteMatches = remoteMatchesBySeason[selectedSeason] || null;

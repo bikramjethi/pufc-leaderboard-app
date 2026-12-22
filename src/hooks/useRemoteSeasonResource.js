@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Shared "static-first, swap-later" data loader, made explicit about loading
@@ -10,8 +10,9 @@ import { useEffect, useState } from "react";
  * fetch needed -- those stay on whatever static data the caller already
  * has, since there's nothing to go stale).
  *
- * Pass a referentially-stable `seasons` array (e.g. from config, or a
- * useMemo) -- this hook re-runs whenever that reference changes.
+ * It reloads only when the list of seasons changes (compared by content), never because the caller
+ * passed a new function instance on a re-render: `isSeasonRemote` and `fetcher` are read through a
+ * ref. (Depending on them directly made an inline arrow function refetch in an endless loop.)
  *
  * @param {object} options
  * @param {string[]} options.seasons - Season keys relevant to this view.
@@ -23,8 +24,15 @@ export function useRemoteSeasonResource({ seasons, isSeasonRemote, fetcher }) {
   const [dataBySeason, setDataBySeason] = useState({});
   const [isLoading, setIsLoading] = useState(() => seasons.some(isSeasonRemote));
 
+  const latest = useRef({ isSeasonRemote, fetcher });
   useEffect(() => {
-    const remoteSeasons = seasons.filter(isSeasonRemote);
+    latest.current = { isSeasonRemote, fetcher };
+  });
+  const seasonsKey = seasons.join("|");
+
+  useEffect(() => {
+    const { isSeasonRemote: isRemote, fetcher: fetchSeason } = latest.current;
+    const remoteSeasons = (seasonsKey ? seasonsKey.split("|") : []).filter(isRemote);
     if (remoteSeasons.length === 0) {
       setDataBySeason({});
       setIsLoading(false);
@@ -36,7 +44,7 @@ export function useRemoteSeasonResource({ seasons, isSeasonRemote, fetcher }) {
 
     Promise.all(
       remoteSeasons.map((season) =>
-        fetcher(season)
+        fetchSeason(season)
           .then((data) => [season, data])
           .catch(() => [season, null])
       )
@@ -53,7 +61,7 @@ export function useRemoteSeasonResource({ seasons, isSeasonRemote, fetcher }) {
     return () => {
       isActive = false;
     };
-  }, [seasons, isSeasonRemote, fetcher]);
+  }, [seasonsKey]);
 
   return { dataBySeason, isLoading };
 }
