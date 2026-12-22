@@ -4,6 +4,7 @@ import {
   STAT_KEYS,
   isGoalkeeper,
   keyStats,
+  ratingBandFor,
   statLabels,
   statNames,
 } from "../../utils/fifa-cards.js";
@@ -34,11 +35,6 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
       <span className="fifa-form__title">
         2. Ratings, {RATING_MIN} to {RATING_MAX}
       </span>
-      <aside className="fifa-form__guide">
-        <strong>Rate against our group, not the pros.</strong> A rough guide: 40s are still learning, 50s to 60s are
-        regulars in our games, 70s are among the better players, 80s and above are standouts. Save 90+ for the very
-        best of us.
-      </aside>
       <p className="fifa-form__hint">
         {isGoalkeeper(position)
           ? "Goalkeeper ratings. Rate every one."
@@ -54,6 +50,10 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
                 <strong>{labels[stat]}</strong> {names[stat]}
                 {key.has(stat) ? <span className="fifa-form__key">KEY</span> : null}
               </label>
+              <span className="fifa-form__entry">
+                {ratingBandFor(value) ? (
+                  <span className={`rating-band rating-band--${ratingBandFor(value).id}`}>{ratingBandFor(value).label}</span>
+                ) : null}
               <input
                 id={`fifa-${stat}`}
                 type="number"
@@ -66,6 +66,7 @@ export const RatingForm = ({ role, form, hints, disabled, onStatChange }) => {
                 disabled={disabled}
                 onChange={(e) => onStatChange(stat, e.target.value)}
               />
+              </span>
             </div>
             <input
               className={`fifa-form__slider${value === "" ? " fifa-form__slider--unset" : ""}`}

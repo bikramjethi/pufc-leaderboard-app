@@ -14,6 +14,7 @@ import { normalizeName } from "../../utils/member-match.js";
 import { roleLabel } from "../../utils/player-roles.js";
 import { FifaCard } from "./FifaCard.jsx";
 import { RatingForm } from "./RatingForm.jsx";
+import { RatingLegend } from "./RatingLegend.jsx";
 import "./Fifa.css";
 
 const EMPTY_FORM = { stats: Object.fromEntries(STAT_KEYS.map((key) => [key, ""])) };
@@ -199,6 +200,7 @@ export const RateTeammates = ({ userId = null, players = [], seasonLabel = "this
             <>
               <FifaCard name={selected.name} position={role?.position || "POS"} playerType={role?.playerType} stats={previewStats} ovr={previewOvr} photo={selected.photo} />
               <span className="fifa__caption">{complete ? "Your rating, as a card" : "Rate all six stats"}</span>
+              {role ? <RatingLegend /> : null}
             </>
           ) : (
             <p className="fifa__muted">Choose a teammate to start.</p>

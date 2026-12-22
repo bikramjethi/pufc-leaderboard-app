@@ -370,18 +370,69 @@
   border-radius: 0.6rem;
 }
 
-.fifa-form__guide {
-  padding: 0.6rem 0.8rem;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
+.fifa-form__entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Rating bands: one small coloured label per band, used in the legend and next to each number. */
+.rating-band {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+  background: #64748b;
+  border-radius: 999px;
+}
+
+.rating-band--outstanding { color: #3b2a05; background: linear-gradient(135deg, #ffe27a, #ffb300); }
+.rating-band--excellent { background: #15803d; }
+.rating-band--very-good { background: #22a05a; }
+.rating-band--good { background: #0d9488; }
+.rating-band--average { background: #64748b; }
+.rating-band--below-average { background: #d97706; }
+.rating-band--needs-work { background: #dc2626; }
+
+.rating-legend {
+  width: 100%;
+  max-width: 260px;
+  padding: 0.7rem 0.8rem;
   background: var(--bg-secondary);
-  border-left: 3px solid var(--accent-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.7rem;
+}
+
+.rating-legend__title {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.rating-legend ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rating-legend li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.1rem 0.25rem;
   border-radius: 0.4rem;
 }
 
-.fifa-form__guide strong {
-  color: var(--text-primary);
+.rating-legend__range {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
 .fifa-form__stat {

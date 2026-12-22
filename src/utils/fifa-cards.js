@@ -94,6 +94,27 @@ export const TIERS = [
 /** The tier of an overall rating (bronze below 65, silver 65-74, gold 75-84, elite 85+). */
 export const tierFor = (ovr) => TIERS.find((tier) => Number(ovr) >= tier.min) ?? TIERS[TIERS.length - 1];
 
+/**
+ * The wording behind a number when rating, best first. Everyone rates against our own group, not
+ * against professionals, so a typical regular is "Average" (50 to 59), not a 75.
+ */
+export const RATING_BANDS = [
+  { id: "outstanding", min: 90, range: "90+", label: "Outstanding" },
+  { id: "excellent", min: 80, range: "80 to 89", label: "Excellent" },
+  { id: "very-good", min: 70, range: "70 to 79", label: "Very good" },
+  { id: "good", min: 60, range: "60 to 69", label: "Good" },
+  { id: "average", min: 50, range: "50 to 59", label: "Average" },
+  { id: "below-average", min: 35, range: "35 to 49", label: "Below average" },
+  { id: "needs-work", min: 0, range: "Under 35", label: "Needs work" },
+];
+
+/** The band a rating falls in, or null for anything that is not a whole rating from 1 to 99. */
+export const ratingBandFor = (value) => {
+  if (value === "" || value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= RATING_MIN && n <= RATING_MAX ? RATING_BANDS.find((band) => n >= band.min) : null;
+};
+
 /** True when switching between these two positions changes what the six stats mean (GK vs outfield). */
 export const changesStatMeaning = (from, to) => Boolean(from) && Boolean(to) && isGoalkeeper(from) !== isGoalkeeper(to);
 
