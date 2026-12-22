@@ -72,6 +72,18 @@ export function getNavItems({ adminOverride = false } = {}) {
       ],
     },
     {
+      group: "Community",
+      items: [
+        { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(Boolean(config.FEED?.enabled)) },
+        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(Boolean(config.PLAYER_CARDS?.enabled)) },
+        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(Boolean(config.FIFA_CARDS?.enabled)) },
+        // Members only: App.jsx hides it unless a member is logged in.
+        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },
+        // Members only: App.jsx hides it unless a member is logged in.
+        { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
+      ],
+    },
+    {
       group: "Analysis",
       items: [
         { id: "insights", label: "Insights", icon: "📈", enabled: isEnabled(config.INSIGHTS?.enabled) },
@@ -115,18 +127,6 @@ export function getNavItems({ adminOverride = false } = {}) {
         { id: "weekend-roster", label: "Weekend Roster", icon: "☀️", enabled: true },
         { id: "inactive-players", label: "Inactive Players", icon: "💤", enabled: true },
         { id: "onloan-roster", label: "On Loan", icon: "🔄", enabled: true },
-      ],
-    },
-    {
-      group: "Community",
-      items: [
-        { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(Boolean(config.FEED?.enabled)) },
-        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(Boolean(config.PLAYER_CARDS?.enabled)) },
-        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(Boolean(config.FIFA_CARDS?.enabled)) },
-        // Members only: App.jsx hides it unless a member is logged in.
-        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },
-        // Members only: App.jsx hides it unless a member is logged in.
-        { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
       ],
     },
     {
