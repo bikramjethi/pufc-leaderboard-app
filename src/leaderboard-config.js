@@ -292,6 +292,11 @@ export const config = {
     finalSeasons: ["2026"],            // Seasons that are finished: their badges are no longer provisional
   },
 
+  // Badge Library tab: every badge, how to earn it, and a signed-in member's progress towards each
+  BADGE_LIBRARY: {
+    enabled: false,                    // Show/hide the Badge Library tab
+  },
+
   // Rate Teammates tab: members rate each other to build the FIFA cards (members only)
   RATE_TEAMMATES: {
     enabled: false,                    // Show/hide the Rate Teammates tab

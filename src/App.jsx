@@ -26,6 +26,7 @@ import {
   FifaCards,
   RateTeammates,
   Feed,
+  BadgeLibrary,
 } from "./navigation/lazy-tabs.js";
 import "./App.css";
 import "./components/fun-stats/FunStats.css";
@@ -231,6 +232,7 @@ function App() {
       "rate-teammates": "Rate your teammates",
       feed: "Threads from the squad",
       "my-profile": "My Profile",
+      "badge-library": "Every badge, and how to earn it",
       "admins-corner": "Admin tools",
       "create-lineup": "Create Lineup",
     };
@@ -625,6 +627,8 @@ function App() {
             <Feed userId={authSession?.user?.id ?? null} isStaff={showAdminTools} />
           ) : activeTab === "my-profile" ? (
             authSession ? <MyProfile userId={authSession.user.id} players={players} seasonDataMap={seasonDataMap} /> : null
+          ) : activeTab === "badge-library" ? (
+            <BadgeLibrary memberName={memberName} players={players} seasonDataMap={seasonDataMap} />
           ) : activeTab === "admins-corner" ? (
             <AdminsCorner />
           ) : activeTab === "create-lineup" ? (

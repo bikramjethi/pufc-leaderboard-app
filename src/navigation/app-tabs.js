@@ -81,6 +81,7 @@ export function getNavItems({ adminOverride = false } = {}) {
         { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },
         // Members only: App.jsx hides it unless a member is logged in.
         { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
+        { id: "badge-library", label: "Badge Library", icon: "📚", enabled: isEnabled(Boolean(config.BADGE_LIBRARY?.enabled)) },
       ],
     },
     {

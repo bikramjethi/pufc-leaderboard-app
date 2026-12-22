@@ -1,0 +1,113 @@
+.badge-lib {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+.badge-lib__intro,
+.badge-lib__section-blurb {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.badge-lib__section-title {
+  margin: 0 0 0.15rem;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.badge-lib__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.8rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge-lib__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 0.9rem;
+}
+
+.badge-lib__card--earned {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary);
+}
+
+.badge-lib__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.badge-lib__icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.badge-lib__title {
+  flex: 1;
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.badge-lib__tag {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--accent-primary);
+  border-radius: 999px;
+}
+
+.badge-lib__how,
+.badge-lib__message,
+.badge-lib__note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.badge-lib__note {
+  color: var(--text-muted);
+}
+
+.badge-lib__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: auto;
+}
+
+.badge-lib__bar {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--border-color);
+  border-radius: 999px;
+}
+
+.badge-lib__fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #0d9488);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.badge-lib__fill--done {
+  background: linear-gradient(90deg, #ffb300, #ffe27a);
+}
+
+.badge-lib__message strong {
+  color: var(--text-primary);
+}
