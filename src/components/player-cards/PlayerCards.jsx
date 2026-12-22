@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured } from "../../lib/supabaseClient";
 import { fetchMemberProfiles } from "../../services/supabase/data";
@@ -111,13 +112,13 @@ export const PlayerCards = ({
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search players"
         />
-        <select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort cards">
+        <Select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort cards">
           {CARD_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="player-cards__toggle">
           <input type="checkbox" checked={filledOnly} onChange={(e) => setFilledOnly(e.target.checked)} />
           Profiles filled in

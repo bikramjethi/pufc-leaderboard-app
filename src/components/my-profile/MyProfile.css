@@ -181,7 +181,11 @@
 }
 
 .my-profile__field input,
-.my-profile__field select,
+.my-profile__field .ui-select {
+  width: 100%;
+}
+
+.my-profile__field .ui-select__trigger,
 .my-profile__field textarea {
   width: 100%;
   box-sizing: border-box;
@@ -194,7 +198,7 @@
 }
 
 .my-profile__field input:focus,
-.my-profile__field select:focus,
+.my-profile__field .ui-select__trigger:focus,
 .my-profile__field textarea:focus {
   outline: none;
   border-color: var(--accent-primary);

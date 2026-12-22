@@ -1,3 +1,4 @@
+import { Select } from "../ui/index.js";
 import { Fragment, useEffect, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchMemberProfiles, fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
@@ -158,7 +159,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
                     <span aria-hidden="true">{field.icon}</span> {field.label}
                   </span>
                   {field.type === "player" ? (
-                    <select
+                    <Select
                       value={profile[field.key]}
                       onChange={(e) => setField(field.key, e.target.value)}
                     >
@@ -168,7 +169,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
                           {getDisplayName(name)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   ) : field.multiline ? (
                     <textarea
                       rows={3}

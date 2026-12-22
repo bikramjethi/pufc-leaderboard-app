@@ -196,7 +196,7 @@
 }
 
 .player-cards__search,
-.player-cards__toolbar select {
+.player-cards__toolbar .ui-select__trigger {
   padding: 0.55rem 0.75rem;
   font: inherit;
   color: var(--text-primary);
