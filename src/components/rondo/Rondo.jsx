@@ -370,7 +370,7 @@ export const Rondo = ({
             <p className="rondo__message">{bubble.text}</p>
           )}
           {yearReview ? (
-            <button type="button" className="rondo__review" onClick={openYearReview}>
+            <button type="button" className={`rondo__review${bubble.text ? "" : " rondo__review--alone"}`} onClick={openYearReview}>
               🎬 Your {yearReview.year} year in review <span aria-hidden="true">→</span>
             </button>
           ) : null}

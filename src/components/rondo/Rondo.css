@@ -186,7 +186,7 @@
   cursor: pointer;
 }
 
-.rondo__review:first-child {
+.rondo__review--alone {
   width: calc(100% - 1.4rem); /* clear of the close button when it is the only row */
   margin-top: 0;
 }
