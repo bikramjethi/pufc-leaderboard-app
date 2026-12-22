@@ -37,6 +37,12 @@ function getDefaultAppTabId({ adminOverride = false } = {}) {
   return "leaderboard";
 }
 
+/**
+ * The sidebar, grouped by what people come for. Grouping is only layout: whether a tab shows is
+ * decided per tab id (config flag here, then member-only / staff-only checks in App.jsx), so moving
+ * a tab between groups never changes who can open it. Leaderboard stays first: the first enabled
+ * item is the default landing tab.
+ */
 export function getNavItems({ adminOverride = false } = {}) {
   const isEnabled = (value) => (adminOverride ? true : value);
   return [
@@ -49,27 +55,8 @@ export function getNavItems({ adminOverride = false } = {}) {
           icon: "📊",
           enabled: isEnabled(config.STATS_LEADERBOARD?.enabled !== false),
         },
-        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(Boolean(config.PLAYER_CARDS?.enabled)) },
-        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(Boolean(config.FIFA_CARDS?.enabled)) },
-        // Members only: App.jsx hides it unless a member is logged in.
-        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },
-        { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(Boolean(config.FEED?.enabled)) },
-        // Members only: App.jsx hides it unless a member is logged in.
-        { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
-        { id: "insights", label: "Insights", icon: "📈", enabled: isEnabled(config.INSIGHTS?.enabled) },
-        { id: "scoring-trends", label: "Trends", icon: "📉", enabled: isEnabled(config.SCORING_TRENDS?.enabled) },
-        {
-          id: "scorers-chart",
-          label: "Scorers chart",
-          icon: "🎯",
-          enabled: isEnabled(config.SCORERS_CHART?.enabled),
-        },
-        { id: "fun-stats", label: "Fun Stats", icon: "🎲", enabled: isEnabled(config.FUN_STATS?.enabled) },
-        { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: isEnabled(config.ANNUAL_AWARDS?.enabled) },
-        { id: "h2h", label: "Head to Head", icon: "⚔️", enabled: isEnabled(config.H2H?.enabled) },
         { id: "mvp-leaderboard", label: "MVP Leaderboard", icon: "🏆", enabled: isEnabled(config.MVP_LEADERBOARD?.enabled) },
         { id: "defenders-corner", label: "Defenders Corner", icon: "🛡️", enabled: isEnabled(config.DEFENDERS_CORNER?.enabled) },
-        { id: "hall-of-fame", label: "Hall of Fame", icon: "⭐", enabled: isEnabled(config.HALL_OF_FAME?.enabled) },
         {
           id: "outstanding-scoring",
           label: "Outstanding scoring",
@@ -85,10 +72,37 @@ export function getNavItems({ adminOverride = false } = {}) {
       ],
     },
     {
+      group: "Analysis",
+      items: [
+        { id: "insights", label: "Insights", icon: "📈", enabled: isEnabled(config.INSIGHTS?.enabled) },
+        { id: "scoring-trends", label: "Trends", icon: "📉", enabled: isEnabled(config.SCORING_TRENDS?.enabled) },
+        {
+          id: "scorers-chart",
+          label: "Scorers chart",
+          icon: "🎯",
+          enabled: isEnabled(config.SCORERS_CHART?.enabled),
+        },
+        { id: "h2h", label: "Head to Head", icon: "⚔️", enabled: isEnabled(config.H2H?.enabled) },
+        { id: "fun-stats", label: "Fun Stats", icon: "🎲", enabled: isEnabled(config.FUN_STATS?.enabled) },
+      ],
+    },
+    {
+      group: "Awards",
+      items: [
+        { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: isEnabled(config.ANNUAL_AWARDS?.enabled) },
+        { id: "hall-of-fame", label: "Hall of Fame", icon: "⭐", enabled: isEnabled(config.HALL_OF_FAME?.enabled) },
+      ],
+    },
+    {
       group: "Attendance",
       items: [
         { id: "attendance", label: "Leaderboard", icon: "📅", enabled: isEnabled(config.ATTENDANCE?.enabled) },
         { id: "weekly-tracker", label: "Weekly Tracker", icon: "🗓️", enabled: isEnabled(config.ATTENDANCE?.TRACKER?.enabled) },
+      ],
+    },
+    {
+      group: "Squad",
+      items: [
         { id: "weekly-teams", label: "Weekly Teams", icon: "👥", enabled: isEnabled(config.WEEKLY_TEAMS?.enabled) },
         {
           id: "who-plays-where",
@@ -96,27 +110,29 @@ export function getNavItems({ adminOverride = false } = {}) {
           icon: "🧭",
           enabled: isEnabled(config.WHO_PLAYS_WHERE?.enabled),
         },
+        { id: "create-lineup", label: "Create Lineup", icon: "⚽", enabled: isEnabled(config.CREATE_LINEUP?.enabled) },
+        { id: "midweek-roster", label: "Midweek Roster", icon: "🌙", enabled: true },
+        { id: "weekend-roster", label: "Weekend Roster", icon: "☀️", enabled: true },
+        { id: "inactive-players", label: "Inactive Players", icon: "💤", enabled: true },
+        { id: "onloan-roster", label: "On Loan", icon: "🔄", enabled: true },
       ],
     },
     {
-      group: "Team",
+      group: "Community",
       items: [
-        { id: "midweek-roster", label: "Midweek", icon: "🌙", enabled: true },
-        { id: "weekend-roster", label: "Weekend", icon: "☀️", enabled: true },
-        { id: "inactive-players", label: "Inactive", icon: "💤", enabled: true },
-        { id: "onloan-roster", label: "On Loan", icon: "🔄", enabled: true },
+        { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(Boolean(config.FEED?.enabled)) },
+        { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(Boolean(config.PLAYER_CARDS?.enabled)) },
+        { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(Boolean(config.FIFA_CARDS?.enabled)) },
+        // Members only: App.jsx hides it unless a member is logged in.
+        { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },
+        // Members only: App.jsx hides it unless a member is logged in.
+        { id: "my-profile", label: "My Profile", icon: "🙋", enabled: true },
       ],
     },
     {
       group: "Admin",
       items: [
         { id: "admins-corner", label: "Admins Corner", icon: "🛠️", enabled: isEnabled(isAdminsCornerEnabled()) },
-      ],
-    },
-    {
-      group: "Tools",
-      items: [
-        { id: "create-lineup", label: "Create Lineup", icon: "⚽", enabled: isEnabled(config.CREATE_LINEUP?.enabled) },
       ],
     },
   ];
