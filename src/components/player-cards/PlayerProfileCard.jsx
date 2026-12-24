@@ -2,7 +2,7 @@ import { roleLabel } from "../../utils/player-roles.js";
 import { getPlayerImage } from "../../utils/playerImages";
 import { getPlayerPhotoUrl } from "../../services/supabase/data";
 import { getDisplayName } from "../../utils/playerDisplayName";
-import { PROFILE_FIELDS, profileFilledCount } from "../../utils/member-profile.js";
+import { PROFILE_FIELDS, profileCompletion, profileFilledCount } from "../../utils/member-profile.js";
 import { MemberName } from "../member-highlight";
 import { PlayerBadges } from "../player-badges/PlayerBadges.jsx";
 import "./PlayerCards.css";
@@ -48,10 +48,11 @@ export const PlayerProfileCard = ({
   children = null,
 }) => {
   const filled = profileFilledCount(profile) > 0;
+  const complete = profileCompletion(profile, photo).complete; // 100%: gold frame
   const hasMore = MORE_DETAILS.some(({ key }) => profile?.[key]);
 
   return (
-    <article className={`profile-card${isMe ? " is-me" : ""}`}>
+    <article className={`profile-card${isMe ? " is-me" : ""}${complete ? " is-complete" : ""}`}>
       <div className="profile-card__photo">
         <img src={getPlayerPhotoUrl(photo) || getPlayerImage(name)} alt={name} loading="lazy" />
         {profile?.shirtNumber ? <span className="profile-card__number">#{profile.shirtNumber}</span> : null}

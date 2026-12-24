@@ -6,10 +6,9 @@ import { roleLabel } from "../../utils/player-roles.js";
 import { fetchMemberProfiles, fetchMyMemberProfile, saveMemberProfile } from "../../services/supabase/data";
 import {
   EMPTY_PROFILE,
-  PROFILE_COUNTED_TOTAL,
   photoFromRow,
   PROFILE_SECTIONS,
-  profileFilledCount,
+  profileCompletion,
   profileToRow,
   rowToProfile,
   validateProfile,
@@ -38,6 +37,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [photo, setPhoto] = useState(null); // { path, version } of the uploaded photo, if any
+  const [photoChanges, setPhotoChanges] = useState(0); // bumps on upload/remove so the badges refetch
   // Everyone's saved profiles, only to work out the badges that depend on them.
   const [allProfileRows, setAllProfileRows] = useState(null);
   // The player's official position, if an admin has set one (it then replaces "Best position").
@@ -58,7 +58,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
     return () => {
       cancelled = true;
     };
-  }, [justSaved]);
+  }, [justSaved, photoChanges]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,6 +98,12 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
   };
 
   const dirty = JSON.stringify(profile) !== JSON.stringify(saved);
+  const completion = profileCompletion(profile, photo);
+
+  const handlePhotoChange = (next) => {
+    setPhoto(next);
+    setPhotoChanges((n) => n + 1);
+  };
 
   const handleSave = async (event) => {
     event.preventDefault();
@@ -151,13 +157,35 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
         </p>
       </header>
 
+      <section className={`my-profile__completion${completion.complete ? " is-complete" : ""}`} aria-label="Profile completion">
+        <div className="my-profile__completion-head">
+          <strong>{completion.complete ? "🏅 Profile 100% complete" : `Profile ${completion.pct}% complete`}</strong>
+          <span className="my-profile__hint">
+            {completion.complete
+              ? dirty
+                ? "Save your changes to keep the badge and the gold card."
+                : "You have the Profile complete badge and a gold card."
+              : "Answer every question and add your own photo for the Profile complete badge and a gold card."}
+          </span>
+        </div>
+        <div
+          className="my-profile__completion-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={completion.pct}
+        >
+          <span style={{ width: `${completion.pct}%` }} />
+        </div>
+      </section>
+
       <div className="my-profile__layout">
         <div className="my-profile__main">
         <PhotoUpload
           playerId={identity.playerId}
           playerName={identity.playerName ?? ""}
           photo={photo}
-          onChange={setPhoto}
+          onChange={handlePhotoChange}
         />
         <form className="my-profile__form" onSubmit={handleSave}>
           {PROFILE_SECTIONS.map((section) => (
@@ -231,7 +259,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
               {saving ? "Saving..." : "Save profile"}
             </button>
             {justSaved ? <span className="my-profile__saved">Saved ✓</span> : null}
-            <span className="my-profile__hint">{profileFilledCount(profile)} of {PROFILE_COUNTED_TOTAL} filled</span>
+            <span className="my-profile__hint">{completion.filled} of {completion.total} done</span>
           </div>
         </form>
         <PrivateDetails playerId={identity.playerId} />

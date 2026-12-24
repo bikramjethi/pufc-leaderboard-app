@@ -233,9 +233,9 @@ export const BADGE_TYPES = {
     order: 20,
     icon: "🎨",
     title: "Profile complete",
-    howToEarn: "Answer every question on My Profile.",
+    howToEarn: "Reach 100% on My Profile: answer every question and add your own photo. Your card gets a gold frame too.",
     label: () => "Profile complete",
-    describe: () => "Filled in every profile question",
+    describe: () => "100% profile: every question answered and a photo added",
   },
   joined: {
     order: 21,

@@ -13,6 +13,48 @@
   color: var(--text-muted);
 }
 
+.my-profile__completion {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+}
+
+.my-profile__completion-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.my-profile__completion-bar {
+  height: 0.6rem;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  border-radius: 999px;
+}
+
+.my-profile__completion-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-primary);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.my-profile__completion.is-complete {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+}
+
+.my-profile__completion.is-complete .my-profile__completion-bar span {
+  background: linear-gradient(90deg, #fcd34d, #f59e0b, #b45309);
+}
+
 .my-profile__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;

@@ -128,3 +128,14 @@ export const PROFILE_COUNTED_TOTAL = COUNTED_FIELDS.length;
 
 export const profileFilledCount = (profile) =>
   COUNTED_FIELDS.filter(({ key }) => String(profile?.[key] ?? "").trim() !== "").length;
+
+/**
+ * Profile completion: every counted question plus the uploaded photo, one point each. `photo` is
+ * { path, version } (see photoFromRow) or null. `pct` is rounded down, so it only reads 100 when
+ * `complete` is true. Date of birth is private and not part of the public profile, so it is not counted.
+ */
+export const profileCompletion = (profile, photo) => {
+  const total = PROFILE_COUNTED_TOTAL + 1;
+  const filled = profileFilledCount(profile) + (photo ? 1 : 0);
+  return { filled, total, pct: Math.floor((filled / total) * 100), complete: filled === total };
+};

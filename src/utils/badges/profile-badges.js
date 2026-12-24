@@ -1,5 +1,5 @@
 import { normalizeName } from "../member-match.js";
-import { PROFILE_COUNTED_TOTAL, profileFilledCount, rowToProfile } from "../member-profile.js";
+import { photoFromRow, profileCompletion, rowToProfile } from "../member-profile.js";
 import { entry, makeBadge } from "./rank.js";
 import { PARTNER_BADGE_MIN_VOTES } from "./badge-rules.js";
 
@@ -22,7 +22,7 @@ export const buildProfileBadges = ({ profileRows }) => {
   const out = [];
 
   rows.forEach((row) => {
-    if (row?.player_name && profileFilledCount(rowToProfile(row)) === PROFILE_COUNTED_TOTAL) {
+    if (row?.player_name && profileCompletion(rowToProfile(row), photoFromRow(row)).complete) {
       out.push(entry(row.player_name, makeBadge("profileComplete")));
     }
   });

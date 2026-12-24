@@ -1,5 +1,5 @@
 import { normalizeName } from "../member-match.js";
-import { PROFILE_COUNTED_TOTAL, profileFilledCount, rowToProfile } from "../member-profile.js";
+import { photoFromRow, profileCompletion, rowToProfile } from "../member-profile.js";
 import { BADGE_TYPES, describeBadge } from "./badge-types.js";
 import {
   ATTENDANCE_BADGE_TOP,
@@ -230,11 +230,10 @@ export const progressFor = (type, ctx) => {
       return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "matches"), EVER_PRESENT_TIERS, "games");
     case "profileComplete": {
       const row = (ctx.profileRows ?? []).find((r) => normalizeName(r?.player_name) === ctx.key);
-      const filled = row ? profileFilledCount(rowToProfile(row)) : 0;
-      const total = PROFILE_COUNTED_TOTAL;
-      return filled >= total
-        ? make(total, total, "answers", "Every question answered.", { done: true })
-        : make(filled, total, "answers", `${total - filled} more ${total - filled === 1 ? "question" : "questions"} to answer on My Profile.`);
+      const { filled, total, complete } = profileCompletion(rowToProfile(row), photoFromRow(row));
+      return complete
+        ? make(total, total, "steps", "Every question answered and your own photo added.", { done: true })
+        : make(filled, total, "steps", `${total - filled} more ${total - filled === 1 ? "step" : "steps"} on My Profile (questions and your own photo).`);
     }
     case "partnerVotes": {
       const picks = partnerPickCounts(ctx.profileRows);

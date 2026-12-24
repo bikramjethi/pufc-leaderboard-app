@@ -22,6 +22,20 @@
   box-shadow: 0 0 0 1px var(--gold), 0 0 22px var(--accent-glow);
 }
 
+/* 100% profile: a gold gradient frame (gradient in the border box, card background in the padding box). */
+.profile-card.is-complete,
+.profile-card.is-complete:hover {
+  border: 3px solid transparent;
+  background:
+    radial-gradient(circle at 50% -20%, var(--accent-glow) 0%, transparent 55%) padding-box,
+    linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+    linear-gradient(135deg, #fef3c7 0%, #fbbf24 22%, #b45309 48%, #fcd34d 74%, #f59e0b 100%) border-box;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.35);
+}
+.profile-card.is-complete:hover {
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.6), 0 0 26px rgba(251, 191, 36, 0.55);
+}
+
 .profile-card__photo {
   position: relative;
   aspect-ratio: 4 / 3;
