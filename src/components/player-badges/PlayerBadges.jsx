@@ -13,13 +13,15 @@ const BadgeIcon = ({ badge }) =>
     <span aria-hidden="true">{BADGE_TYPES[badge.type]?.icon}</span>
   );
 
+// Count badges (month / week / match day) open the list of what they were won for.
+const isClickable = (badge) => Boolean(BADGE_TYPES[badge.type]) && badge.wins?.length > 0;
+
 const Badge = ({ badge }) => {
   const [open, setOpen] = useState(false);
   const kind = BADGE_TYPES[badge.type];
   if (!kind) return null;
   const description = describeBadge(badge);
-  // Count badges (month / week / match day) open the list of what they were won for.
-  const clickable = badge.wins?.length > 0;
+  const clickable = isClickable(badge);
   const content = (
     <>
       {kind.showRank?.(badge) ? <strong>#{badge.rank}</strong> : null}
@@ -29,6 +31,7 @@ const Badge = ({ badge }) => {
         {badge.season && badge.type !== "hallOfFame" ? ` ${badge.season}` : ""}
       </span>
       {kind.showValue ? <strong>{kind.showValue(badge)}</strong> : null}
+      {clickable ? <span className="player-badge__chevron" aria-hidden="true">›</span> : null}
     </>
   );
   return (
@@ -59,17 +62,22 @@ export const PlayerBadges = ({ badges }) => {
   const shown = showAll ? badges : badges.slice(0, VISIBLE_BADGES);
   const hidden = badges.length - shown.length;
   return (
-    <ul className="player-badges" aria-label="Badges">
-      {shown.map((badge) => (
-        <Badge key={badge.id} badge={badge} />
-      ))}
-      {hidden > 0 || showAll ? (
-        <li>
-          <button type="button" className="player-badge player-badge--more" onClick={() => setShowAll((open) => !open)}>
-            {showAll ? "Show less" : `+${hidden} more`}
-          </button>
-        </li>
+    <>
+      <ul className="player-badges" aria-label="Badges">
+        {shown.map((badge) => (
+          <Badge key={badge.id} badge={badge} />
+        ))}
+        {hidden > 0 || showAll ? (
+          <li>
+            <button type="button" className="player-badge player-badge--more" onClick={() => setShowAll((open) => !open)}>
+              {showAll ? "Show less" : `+${hidden} more`}
+            </button>
+          </li>
+        ) : null}
+      </ul>
+      {badges.some(isClickable) ? (
+        <p className="player-badges__hint">👆 Tap a badge marked › to see every win</p>
       ) : null}
-    </ul>
+    </>
   );
 };

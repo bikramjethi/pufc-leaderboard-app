@@ -38,6 +38,17 @@
   cursor: pointer;
 }
 
+.player-badge__chevron {
+  font-weight: 800;
+  color: #d4a017;
+}
+
+.player-badges__hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
 .player-badge--clickable:hover,
 .player-badge--clickable:focus-within {
   border-color: #d4a017;
