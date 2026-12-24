@@ -147,8 +147,8 @@ export const toNumericStats = (stats) => Object.fromEntries(STAT_KEYS.map((key) 
 
 /** What the gallery can be sorted by. */
 export const CARD_SORT_OPTIONS = [
-  { value: "ovr", label: "Overall (high to low)" },
   { value: "name", label: "Name (A-Z)" },
+  { value: "ovr", label: "Overall (high to low)" },
   ...["pac", "sho", "pas", "dri", "def", "phy"].map((key) => ({
     value: key,
     label: `${OUTFIELD_LABELS[key]} (high to low)`,

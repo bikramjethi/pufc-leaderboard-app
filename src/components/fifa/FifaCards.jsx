@@ -18,7 +18,7 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [sortKey, setSortKey] = useState("ovr");
+  const [sortKey, setSortKey] = useState("name");
 
   useEffect(() => {
     let cancelled = false;
