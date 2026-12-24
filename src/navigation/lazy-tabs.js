@@ -19,6 +19,7 @@ export const WhoPlaysWhere = lazyNamed(
   "WhoPlaysWhere"
 );
 export const PlayerCards = lazyNamed(() => import("../components/player-cards"), "PlayerCards");
+export const MembersWithLogins = lazyNamed(() => import("../components/members-with-logins"), "MembersWithLogins");
 export const FifaCards = lazyNamed(() => import("../components/fifa"), "FifaCards");
 export const RateTeammates = lazyNamed(() => import("../components/fifa"), "RateTeammates");
 export const Feed = lazyNamed(() => import("../components/feed"), "Feed");

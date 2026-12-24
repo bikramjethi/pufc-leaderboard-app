@@ -76,6 +76,7 @@ export function getNavItems({ adminOverride = false } = {}) {
       items: [
         { id: "feed", label: "Feed", icon: "💬", enabled: isEnabled(Boolean(config.FEED?.enabled)) },
         { id: "player-cards", label: "Profile Cards", icon: "🃏", enabled: isEnabled(Boolean(config.PLAYER_CARDS?.enabled)) },
+        { id: "members-with-logins", label: "Members with logins", icon: "🔑", enabled: true },
         { id: "fifa-cards", label: "FIFA Cards", icon: "🎴", enabled: isEnabled(Boolean(config.FIFA_CARDS?.enabled)) },
         // Members only: App.jsx hides it unless a member is logged in.
         { id: "rate-teammates", label: "Rate Teammates", icon: "📝", enabled: isEnabled(Boolean(config.RATE_TEAMMATES?.enabled)) },

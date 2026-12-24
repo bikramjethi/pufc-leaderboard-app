@@ -23,6 +23,7 @@ import {
   MyProfile,
   Rondo,
   PlayerCards,
+  MembersWithLogins,
   FifaCards,
   RateTeammates,
   Feed,
@@ -256,6 +257,7 @@ function App() {
       "inactive-players": "Inactive Players",
       "onloan-roster": "On Loan Players",
       "player-cards": "Profile Cards",
+      "members-with-logins": "Members with logins",
       "fifa-cards": "FIFA Cards, rated by teammates",
       "rate-teammates": "Rate your teammates",
       feed: "Threads from the squad",
@@ -673,6 +675,8 @@ function App() {
               extraNames={HALL_OF_FAME_NAMES}
               onEditProfile={memberName ? () => handleNavClick("my-profile") : null}
             />
+          ) : activeTab === "members-with-logins" ? (
+            <MembersWithLogins />
           ) : activeTab === "fifa-cards" ? (
             <FifaCards
               userId={authSession?.user?.id ?? null}

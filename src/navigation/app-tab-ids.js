@@ -2,6 +2,7 @@
 export const APP_TAB_IDS = [
   "leaderboard",
   "player-cards",
+  "members-with-logins",
   "fifa-cards",
   "rate-teammates",
   "feed",
@@ -33,6 +34,7 @@ export const APP_TAB_IDS = [
 export const APP_TAB_LABELS = {
   leaderboard: "Leaderboard",
   "player-cards": "Profile Cards",
+  "members-with-logins": "Members with logins",
   "fifa-cards": "FIFA Cards",
   "rate-teammates": "Rate Teammates",
   feed: "Feed",
