@@ -1,0 +1,111 @@
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1500; /* above Rondo and the page, below the entry screen */
+}
+
+/* Catches every click outside the card so the page behind cannot be used mid-tour. */
+.tour__shield {
+  position: absolute;
+  inset: 0;
+}
+
+/* The dimming is this box's huge shadow, so the highlighted element stays bright. */
+.tour__spotlight {
+  position: absolute;
+  border: 2px solid var(--gold, #fbbf24);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+.tour__card {
+  position: absolute;
+  width: min(340px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 1rem 1.1rem;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--gold, #fbbf24);
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* No room beside the highlight (or a phone): a sheet along the bottom of the screen. */
+.tour__card--docked {
+  top: auto;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: auto;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.tour__count {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tour__title {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.tour__text {
+  margin: 0 0 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.tour__link {
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+}
+
+.tour__link:hover {
+  color: var(--text-primary);
+}
+
+.tour__next {
+  margin-left: auto;
+  padding: 0.45rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: #111;
+  cursor: pointer;
+  background: var(--gold, #fbbf24);
+  border: 0;
+  border-radius: 999px;
+}
+
+.tour__next:focus-visible,
+.tour__link:focus-visible {
+  outline: 2px solid var(--accent-primary, #22c55e);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour__spotlight {
+    transition: none;
+  }
+}

@@ -28,7 +28,7 @@ import "./MyProfile.css";
  * The member's own profile: optional fun details, with a live preview of their card. `players` is
  * the career list (all seasons combined): it feeds the "pick a teammate" answers and the card's totals.
  */
-export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
+export const MyProfile = ({ userId, players = [], seasonDataMap = null, onStartTour = null }) => {
   const [identity, setIdentity] = useState(undefined); // undefined = loading, null = no member row
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [saved, setSaved] = useState(EMPTY_PROFILE);
@@ -155,9 +155,14 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null }) => {
           Everything here is optional. Whatever you fill in shows on your card on the Profile Cards tab,
           which everyone can see. Clear a box and save to remove it.
         </p>
+        {onStartTour ? (
+          <button type="button" className="my-profile__tour-link" onClick={onStartTour}>
+            🧭 Take the tour
+          </button>
+        ) : null}
       </header>
 
-      <section className={`my-profile__completion${completion.complete ? " is-complete" : ""}`} aria-label="Profile completion">
+      <section className={`my-profile__completion${completion.complete ? " is-complete" : ""}`} aria-label="Profile completion" data-tour="profile-completion">
         <div className="my-profile__completion-head">
           <strong>{completion.complete ? "🏅 Profile 100% complete" : `Profile ${completion.pct}% complete`}</strong>
           <span className="my-profile__hint">

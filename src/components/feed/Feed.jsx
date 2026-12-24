@@ -216,7 +216,7 @@ export const Feed = ({ userId = null, isStaff = false, focusThreadId = null, onF
 
   return (
     <div className="feed">
-      <div className="feed__toolbar">
+      <div className="feed__toolbar" data-tour="feed-toolbar">
         <p className="feed__muted feed__intro">
           Chat about the games, the table, anything PUFC. Text only, keep it friendly.
         </p>

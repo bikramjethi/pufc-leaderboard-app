@@ -55,7 +55,7 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
 
   return (
     <div className="fifa">
-      <div className="fifa__toolbar">
+      <div className="fifa__toolbar" data-tour="fifa-toolbar">
         <input
           type="search"
           placeholder="Search a player"

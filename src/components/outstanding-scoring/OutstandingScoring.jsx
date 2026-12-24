@@ -132,7 +132,7 @@ export const OutstandingScoring = () => {
             no year picker.
           </p>
 
-          <div className="osp-range-bar" role="group" aria-label="Goals in one match">
+          <div className="osp-range-bar" role="group" aria-label="Goals in one match" data-tour="osp-slider">
             <span className="osp-range-label">Minimum goals (one match)</span>
             <div className="osp-slider">
               <div className="osp-slider-track" aria-hidden>

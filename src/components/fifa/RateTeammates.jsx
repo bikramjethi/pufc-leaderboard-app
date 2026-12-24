@@ -177,7 +177,7 @@ export const RateTeammates = ({ userId = null }) => {
         change a rating any time.
       </p>
 
-      <section className="fifa-picker" aria-labelledby="fifa-picker-title">
+      <section className="fifa-picker" aria-labelledby="fifa-picker-title" data-tour="rate-picker">
         <h3 className="fifa-form__title" id="fifa-picker-title">Who are you rating? Tap a teammate.</h3>
         <ul className="fifa-picker__list">
           {ratable.map((player) => {

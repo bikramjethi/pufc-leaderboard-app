@@ -122,7 +122,7 @@ export const PlayerCards = ({
 
   return (
     <div className="player-cards">
-      <div className="player-cards__toolbar">
+      <div className="player-cards__toolbar" data-tour="player-cards-toolbar">
         <input
           type="search"
           className="player-cards__search"

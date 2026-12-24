@@ -44,6 +44,7 @@ import { usePersonalization } from "./hooks/usePersonalization.js";
 import { useYearReview } from "./hooks/useYearReview.js";
 import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
+import { useTour } from "./hooks/useTour.js";
 import { LoginModal, WelcomeToast } from "./components/login";
 import { MemberContext } from "./context/member-context.js";
 import { MemberCard } from "./components/member-card";
@@ -68,6 +69,7 @@ import {
 import hallOfFameData from "./components/hall-of-fame/hall-of-fame.json";
 
 const YearReview = lazy(() => import("./components/year-review").then((m) => ({ default: m.YearReview })));
+const Tour = lazy(() => import("./components/tour/Tour.jsx").then((m) => ({ default: m.Tour })));
 
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
 
@@ -360,6 +362,14 @@ function App() {
     return getEnabledAppTabIds({ adminOverride: adminViewOverride }).includes(tabId);
   };
 
+  // The guided tour for a signed-in member: starts once on its own (see useTour) and can be replayed
+  // from My Profile. It waits while the login modal, a card or the year review is open.
+  const tour = useTour({
+    userId: authSession?.user?.id ?? null,
+    ready: Boolean(memberName),
+    blocked: loginPrompt.isOpen || myCardOpen || Boolean(welcomeName) || yearReviewOpen,
+    isTabAvailable: isRondoTabAvailable,
+  });
   // Opening a thread from the notification bell: go to the Feed and let it expand and scroll to the thread.
   const [feedFocusThreadId, setFeedFocusThreadId] = useState(null);
   const clearFeedFocus = useCallback(() => setFeedFocusThreadId(null), []);
@@ -541,6 +551,7 @@ function App() {
                         <button
                           type="button"
                           className="header-auth-greeting header-auth-greeting--link"
+                          data-tour="greeting"
                           onClick={() => setMyCardOpen(true)}
                           title="Open my card"
                         >
@@ -594,7 +605,7 @@ function App() {
           </>
         )}
 
-        <main className="main-content">
+        <main className="main-content" data-tour="content">
           <Suspense
             fallback={
               <div className="tab-loading" role="status">
@@ -679,7 +690,7 @@ function App() {
               onFocusHandled={clearFeedFocus}
             />
           ) : activeTab === "my-profile" ? (
-            authSession ? <MyProfile userId={authSession.user.id} players={careerPlayers} seasonDataMap={seasonDataMap} /> : null
+            authSession ? <MyProfile userId={authSession.user.id} players={careerPlayers} seasonDataMap={seasonDataMap} onStartTour={tour.start} /> : null
           ) : activeTab === "badge-library" ? (
             <BadgeLibrary memberName={memberName} players={players} seasonDataMap={seasonDataMap} />
           ) : activeTab === "admins-corner" ? (
@@ -715,6 +726,18 @@ function App() {
           <YearReview review={yearReview.review} onClose={closeYearReview} />
         </Suspense>
       )}
+      {tour.active ? (
+        <Suspense fallback={null}>
+          <Tour
+            step={tour.step}
+            index={tour.index}
+            total={tour.total}
+            onNext={tour.next}
+            onSkipTour={tour.skipTour}
+            onNavigate={handleNavClick}
+          />
+        </Suspense>
+      ) : null}
       <Suspense fallback={null}>
         <Rondo
           memberName={memberName}
@@ -724,7 +747,7 @@ function App() {
           isTabAvailable={isRondoTabAvailable}
           onNavigate={handleNavClick}
           onToggleTheme={toggleTheme}
-          paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName) || yearReviewOpen}
+          paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName) || yearReviewOpen || tour.active}
           yearReview={reviewReady ? { year: yearReview.review.year, onOpen: () => setYearReviewOpen(true) } : null}
         />
       </Suspense>

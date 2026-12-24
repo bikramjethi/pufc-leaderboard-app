@@ -777,6 +777,7 @@ export function ScorersChart({ memberName = null }) {
               type="button"
               role="tab"
               id={view.tabId}
+              data-tour={`scorers-view-${view.id}`}
               aria-selected={lineView === view.id}
               aria-controls="scorers-line-chart-panel"
               className={`stats-view-tab${lineView === view.id ? " active" : ""}`}
@@ -799,6 +800,7 @@ export function ScorersChart({ memberName = null }) {
       <div
         className="scorers-chart__canvas-wrap"
         id="scorers-line-chart-panel"
+        data-tour="scorers-chart-panel"
         role="tabpanel"
         aria-labelledby={activeViewDef?.tabId ?? "scorers-line-view-season"}
       >
