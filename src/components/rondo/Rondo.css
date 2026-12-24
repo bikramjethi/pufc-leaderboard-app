@@ -28,6 +28,34 @@
   user-select: none;
 }
 
+/* Small "hide Rondo for an hour" button on the ball's top-right corner. */
+.rondo__dismiss {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  background: rgba(20, 33, 61, 0.85);
+  border: 1px solid #fff;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+
+.rondo__dismiss:hover,
+.rondo__dismiss:focus-visible {
+  opacity: 1;
+  background: #14213d;
+}
+
 .rondo--dragging {
   transition: none; /* follow the pointer exactly */
 }

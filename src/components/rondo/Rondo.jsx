@@ -22,6 +22,8 @@ const GREETED_KEY = "pufc-rondo-greeted"; // sessionStorage: say hello once per 
 const POSITION_KEY = "pufc-rondo-position"; // where the visitor dropped Rondo (fractions of the screen)
 const BIRTHDAY_KEY = "pufc-rondo-birthday"; // localStorage: the day the birthday wish was last shown
 const MOBILE_QUERY = "(max-width: 768px)"; // the app's phone breakpoint: no automatic bubbles here
+const HIDE_UNTIL_KEY = "pufc-rondo-hide-until"; // localStorage: epoch ms until which this device hides Rondo
+const HIDE_FOR_MS = 60 * 60 * 1000; // "Hide Rondo" lasts one hour
 const DRAG_THRESHOLD_PX = 5; // less movement than this is a click, not a drag
 
 const BALL_SIZE = 80;
@@ -71,6 +73,22 @@ const clearPinnedSpot = () => {
   }
 };
 
+/** Epoch ms until which Rondo stays hidden, or 0 when it is not hidden (nothing saved, or the hour is over). */
+const readHiddenUntil = () => {
+  try {
+    const until = Number(window.localStorage.getItem(HIDE_UNTIL_KEY));
+    return until > Date.now() ? until : 0;
+  } catch {
+    return 0;
+  }
+};
+const saveHiddenUntil = (until) => {
+  try {
+    window.localStorage.setItem(HIDE_UNTIL_KEY, String(until));
+  } catch {
+    // storage unavailable: Rondo just stays hidden until the page is reloaded
+  }
+};
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -125,7 +143,8 @@ const RondoFace = () => (
 /**
  * Rondo: a football buddy that roams the bottom of the screen and now and then offers a tip that
  * opens a page of the app. Timers stay quiet while `paused` (a modal is open) or the tab is in the
- * background. Rondo cannot be hidden by visitors (only an admin can switch it off in config).
+ * background. A visitor can hide Rondo for one hour with the × on the ball (remembered on that device); an admin
+ * can switch it off for everyone in config.
  *
  * Props: memberName (to greet by name), userId (the signed-in login, for birthday and profile tips),
  * players (the leaderboard rows, for the catch-up tip), activeTab, isTabAvailable(tabId),
@@ -150,6 +169,8 @@ export const Rondo = ({
   const isMobile = useMediaQuery(MOBILE_QUERY);
   // Rondo used to be hideable: forget any old "hidden" choice so those visitors get Rondo back.
   useEffect(() => writeFlag(window.localStorage, HIDDEN_KEY, false), []);
+  const [hiddenUntil, setHiddenUntil] = useState(readHiddenUntil); // 0 = visible
+  const hidden = hiddenUntil > 0;
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
   // A spot the visitor dropped Rondo on is "pinned": Rondo stays there and no longer roams.
   const [pinned, setPinned] = useState(() => readPinnedSpot() !== null);
@@ -247,7 +268,7 @@ export const Rondo = ({
     // Wait for the saved timing, so a changed first delay or gap applies from the very first bubble.
     // (and for the member's birthday lookup, so the birthday wish is not missed).
     // On mobile Rondo never pops up by itself (it crowds the small screen); tapping the ball still works.
-    if (!ready || !facts.ready || paused || bubble || isMobile || config.RONDO?.enabled === false) return undefined;
+    if (!ready || !facts.ready || paused || hidden || bubble || isMobile || config.RONDO?.enabled === false) return undefined;
     const greeted = readFlag(window.sessionStorage, GREETED_KEY);
     const delay = timingMs(greeted ? "tipGapSeconds" : "firstDelaySeconds", greeted ? tipGapSeconds : firstDelaySeconds);
     const timer = setTimeout(() => {
@@ -255,7 +276,13 @@ export const Rondo = ({
       setTicks((n) => n + 1);
     }, delay);
     return () => clearTimeout(timer);
-  }, [ready, facts.ready, paused, bubble, isMobile, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
+  }, [ready, facts.ready, paused, hidden, bubble, isMobile, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
+  // Bring Rondo back by itself once the hour is up, even if the page stays open.
+  useEffect(() => {
+    if (!hidden) return undefined;
+    const timer = setTimeout(() => setHiddenUntil(0), Math.max(hiddenUntil - Date.now(), 0));
+    return () => clearTimeout(timer);
+  }, [hidden, hiddenUntil]);
 
   // A bubble fades by itself after a while.
   useEffect(() => {
@@ -266,13 +293,13 @@ export const Rondo = ({
 
   // Wander to a new spot every so often while idle.
   useEffect(() => {
-    if (bubble || paused || pinned || dragging || reduceMotion.current) return undefined;
+    if (bubble || paused || hidden || pinned || dragging || reduceMotion.current) return undefined;
     const hopTimer = setTimeout(() => {
       setSpot(randomSpot());
       setMoving(true);
     }, MIN_HOP_MS + Math.random() * (MAX_HOP_MS - MIN_HOP_MS));
     return () => clearTimeout(hopTimer);
-  }, [bubble, paused, pinned, dragging, spot]);
+  }, [bubble, paused, hidden, pinned, dragging, spot]);
 
   // The ball rolls while it travels, then settles.
   useEffect(() => {
@@ -324,6 +351,12 @@ export const Rondo = ({
     savePinnedSpot(d.last);
   };
 
+  const hideForAnHour = () => {
+    const until = Date.now() + HIDE_FOR_MS;
+    saveHiddenUntil(until);
+    setBubble(null);
+    setHiddenUntil(until);
+  };
   const letRoam = () => {
     clearPinnedSpot();
     setPinned(false);
@@ -351,7 +384,7 @@ export const Rondo = ({
     setBubble(null);
   };
 
-  if (config.RONDO?.enabled === false) return null;
+  if (config.RONDO?.enabled === false || hidden) return null;
 
   const onRight = spot.x > window.innerWidth / 2;
   const onTop = spot.y < 210;
@@ -404,6 +437,15 @@ export const Rondo = ({
         aria-label="Rondo, your PUFC buddy. Activate for a suggestion, or drag to move."
       >
         <RondoFace />
+      </button>
+      <button
+        type="button"
+        className="rondo__dismiss"
+        onClick={hideForAnHour}
+        title="Hide Rondo for 1 hour"
+        aria-label="Hide Rondo for 1 hour"
+      >
+        ×
       </button>
     </div>
   );
