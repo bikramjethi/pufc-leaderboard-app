@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { config } from "../../leaderboard-config.js";
 import { useRondoContent } from "../../hooks/useRondoContent.js";
 import { useRondoMemberFacts } from "../../hooks/useRondoMemberFacts.js";
+import { useMediaQuery } from "../../hooks/useMediaQuery.js";
 import { buildBirthdayTip, dayKey, pickContextTip } from "../../utils/rondo-context.js";
 import {
   buildGreeting,
@@ -20,6 +21,7 @@ const HIDDEN_KEY = "pufc-rondo-hidden";
 const GREETED_KEY = "pufc-rondo-greeted"; // sessionStorage: say hello once per visit
 const POSITION_KEY = "pufc-rondo-position"; // where the visitor dropped Rondo (fractions of the screen)
 const BIRTHDAY_KEY = "pufc-rondo-birthday"; // localStorage: the day the birthday wish was last shown
+const MOBILE_QUERY = "(max-width: 768px)"; // the app's phone breakpoint: no automatic bubbles here
 const DRAG_THRESHOLD_PX = 5; // less movement than this is a click, not a drag
 
 const BALL_SIZE = 80;
@@ -145,6 +147,7 @@ export const Rondo = ({
   const { ready, suggestions, greeting, labels, smartTips, firstDelaySeconds, tipGapSeconds, bubbleSeconds } =
     useRondoContent();
   const facts = useRondoMemberFacts({ userId, activeTab });
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   // Rondo used to be hideable: forget any old "hidden" choice so those visitors get Rondo back.
   useEffect(() => writeFlag(window.localStorage, HIDDEN_KEY, false), []);
   const [bubble, setBubble] = useState(null); // { key, text, tabId } or null
@@ -243,7 +246,8 @@ export const Rondo = ({
   useEffect(() => {
     // Wait for the saved timing, so a changed first delay or gap applies from the very first bubble.
     // (and for the member's birthday lookup, so the birthday wish is not missed).
-    if (!ready || !facts.ready || paused || bubble || config.RONDO?.enabled === false) return undefined;
+    // On mobile Rondo never pops up by itself (it crowds the small screen); tapping the ball still works.
+    if (!ready || !facts.ready || paused || bubble || isMobile || config.RONDO?.enabled === false) return undefined;
     const greeted = readFlag(window.sessionStorage, GREETED_KEY);
     const delay = timingMs(greeted ? "tipGapSeconds" : "firstDelaySeconds", greeted ? tipGapSeconds : firstDelaySeconds);
     const timer = setTimeout(() => {
@@ -251,7 +255,7 @@ export const Rondo = ({
       setTicks((n) => n + 1);
     }, delay);
     return () => clearTimeout(timer);
-  }, [ready, facts.ready, paused, bubble, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
+  }, [ready, facts.ready, paused, bubble, isMobile, ticks, showNext, firstDelaySeconds, tipGapSeconds]);
 
   // A bubble fades by itself after a while.
   useEffect(() => {
