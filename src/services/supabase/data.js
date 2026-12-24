@@ -515,6 +515,43 @@ export const deleteRondoSuggestion = async (id) => {
   if (error) throw explainMissingRondoTable(error);
 };
 
+const explainMissingTickerTable = (error) =>
+  error?.code === TABLE_MISSING
+    ? new Error("ticker_messages is not in the database yet. Run supabase/schema.sql and rls.sql.")
+    : error;
+
+/**
+ * The leaderboard ticker messages as { id, message } rows, oldest first. Returns null when the
+ * table is not in the database yet, so the app can fall back to src/ticker-messages.js.
+ */
+export const fetchTickerMessages = async () => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("ticker_messages")
+    .select("id,message")
+    .order("id", { ascending: true });
+  if (error) {
+    if (error.code === TABLE_MISSING) return null;
+    throw error;
+  }
+  return data || [];
+};
+
+/** Admin only (the database refuses anyone else). Resolves to the new { id, message } row. */
+export const addTickerMessage = async (message) => {
+  ensureClient();
+  const { data, error } = await supabase.from("ticker_messages").insert({ message }).select("id,message").single();
+  if (error) throw explainMissingTickerTable(error);
+  return data;
+};
+
+/** Admin only. */
+export const deleteTickerMessage = async (id) => {
+  ensureClient();
+  const { error } = await supabase.from("ticker_messages").delete().eq("id", id);
+  if (error) throw explainMissingTickerTable(error);
+};
+
 const FUNCTION_MISSING = "PGRST202";
 
 /** Admin only: every member login with its last sign-in (see get_member_logins() in rls.sql). */

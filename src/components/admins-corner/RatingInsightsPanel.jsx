@@ -1,13 +1,12 @@
-import { Select } from "../ui/index.js";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchRaterVotes, fetchRatingRaters } from "../../services/supabase/ratings";
 import { FifaCard } from "../fifa/FifaCard.jsx";
 import { overallRating } from "../../utils/fifa-cards.js";
 
 /**
- * Admin only. Pick a member (everyone with a login; the list is read fresh each time this tab opens
- * or is refreshed, so new logins appear) and see the card of every player they have rated, built
- * from their own numbers.
+ * Admin only. Every member with a login shows as a name chip with how many players they have
+ * rated (the list is read fresh each time this tab opens or is refreshed, so new logins appear).
+ * Click a chip to see the card of every player they have rated, built from their own numbers.
  */
 export const RatingInsightsPanel = () => {
   const [raters, setRaters] = useState([]);
@@ -29,22 +28,33 @@ export const RatingInsightsPanel = () => {
     }
   }, []);
 
+  const latestRequest = useRef(0);
   const loadVotes = useCallback(async (id) => {
+    const request = ++latestRequest.current; // a slower answer for a member clicked earlier is ignored
     if (!id) {
       setVotes([]);
       return;
     }
     setLoadingVotes(true);
     try {
-      setVotes(await fetchRaterVotes(Number(id)));
+      const rows = await fetchRaterVotes(Number(id));
+      if (request !== latestRequest.current) return;
+      setVotes(rows);
       setError("");
     } catch (e) {
+      if (request !== latestRequest.current) return;
       setVotes([]);
       setError(e?.message || "Could not load their ratings.");
     } finally {
-      setLoadingVotes(false);
+      if (request === latestRequest.current) setLoadingVotes(false);
     }
   }, []);
+
+  const choose = (id) => {
+    setSelectedId(id);
+    setVotes([]); // never show the previous member's cards under the new name
+    loadVotes(id);
+  };
 
   useEffect(() => {
     loadRaters();
@@ -62,6 +72,7 @@ export const RatingInsightsPanel = () => {
         .sort((a, b) => b.ovr - a.ovr || a.player_name.localeCompare(b.player_name)),
     [votes]
   );
+  const sortedRaters = useMemo(() => [...raters].sort((a, b) => a.player_name.localeCompare(b.player_name)), [raters]);
   const selected = raters.find((rater) => String(rater.player_id) === String(selectedId));
   const totalRatings = raters.reduce((sum, rater) => sum + rater.ratings_given, 0);
   const raterCount = raters.filter((rater) => rater.ratings_given > 0).length;
@@ -70,30 +81,34 @@ export const RatingInsightsPanel = () => {
     <div className="player-admin-panel">
       <h3>Rating Insights</h3>
       <p className="player-admin-help">
-        Pick a member to see every player they have rated and the numbers they gave. Only admins can see this;
+        Click a member to see every player they have rated and the numbers they gave. Only admins can see this;
         members are told so on the Rate Teammates page.
       </p>
-      <div className="player-admin-add-row">
-        <Select
-          value={selectedId}
-          disabled={loading}
-          onChange={(e) => {
-            setSelectedId(e.target.value);
-            loadVotes(e.target.value);
-          }}
-          aria-label="Member"
-        >
-          <option value="">{loading ? "Loading members..." : "Choose a member..."}</option>
-          {raters.map((rater) => (
-            <option key={rater.player_id} value={rater.player_id}>
-              {rater.player_name} ({rater.ratings_given} rated){rater.is_active ? "" : " · inactive"}
-            </option>
-          ))}
-        </Select>
+      <div className="player-admin-toolbar">
         <button className="btn btn-secondary" onClick={refresh} disabled={loading || loadingVotes}>
-          Refresh
+          {loading ? "Loading members..." : "Refresh"}
         </button>
       </div>
+      <ul className="fifa-picker__list" aria-label="Members">
+        {sortedRaters.map((rater) => {
+          const isSelected = String(rater.player_id) === String(selectedId);
+          return (
+            <li key={rater.player_id}>
+              <button
+                type="button"
+                className={`fifa-picker__chip${isSelected ? " is-selected" : ""}${rater.ratings_given > 0 ? " is-rated" : ""}`}
+                aria-pressed={isSelected}
+                onClick={() => choose(String(rater.player_id))}
+              >
+                <span>{rater.player_name}</span>
+                <small>
+                  {rater.ratings_given} rated{rater.is_active ? "" : " · inactive"}
+                </small>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       {!loading && raters.length > 0 ? (
         <p className="player-admin-help">
           {raters.length} member{raters.length === 1 ? "" : "s"} with a login · {raterCount} have rated someone ·{" "}

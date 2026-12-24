@@ -336,6 +336,23 @@ create policy "editors can mutate rondo suggestions"
   using (public.current_user_role() in ('admin', 'editor'))
   with check (public.current_user_role() in ('admin', 'editor'));
 
+-- Leaderboard ticker messages: everyone can read them (guests see the ticker); only admins can add
+-- or delete them (Admins Corner > Ticker).
+alter table public.ticker_messages enable row level security;
+
+drop policy if exists "public read ticker messages" on public.ticker_messages;
+create policy "public read ticker messages"
+  on public.ticker_messages for select
+  to authenticated, anon
+  using (true);
+
+drop policy if exists "admins can mutate ticker messages" on public.ticker_messages;
+create policy "admins can mutate ticker messages"
+  on public.ticker_messages for all
+  to authenticated
+  using (public.current_user_role() = 'admin')
+  with check (public.current_user_role() = 'admin');
+
 -- ---------------------------------------------------------------------------------------------
 -- Feed (threads, messages, reactions, personal pins)
 --

@@ -1,9 +1,9 @@
 /**
- * News Ticker Messages
- * 
- * Add your witty one-liners here! These will scroll across the top of the leaderboard.
- * Messages are displayed in random order each time the page loads.
- * Feel free to add more items to the array as you get new ideas.
+ * News Ticker Messages: FALLBACK ONLY.
+ *
+ * The ticker is driven by the ticker_messages table (add and remove messages in Admins Corner >
+ * Ticker). This list is shown only when that table is missing or cannot be read, and it is the
+ * starter data for the table (supabase/schema.sql). Changing it does not change a live ticker.
  */
 
 export const tickerMessages = [

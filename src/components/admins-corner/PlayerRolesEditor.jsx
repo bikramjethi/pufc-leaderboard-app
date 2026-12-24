@@ -1,28 +1,11 @@
 import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { config } from "../../leaderboard-config.js";
-import { fetchSeasonMatches } from "../../services/supabase/data";
+import { loadSeasonMatches } from "../../services/season-matches.js";
 import { fetchPlayerRoles, fetchRatablePlayers, setPlayerRole } from "../../services/supabase/ratings";
 import { FIFA_POSITIONS, changesStatMeaning } from "../../utils/fifa-cards.js";
 import { normalizeName } from "../../utils/member-match.js";
 import { PLAYER_TYPE_MAX, PLAYER_TYPE_SUGGESTIONS, roleLabel, suggestPositions } from "../../utils/player-roles.js";
-
-const staticMatchFiles = import.meta.glob("../../data/attendance-data/20*.json");
-
-/** The match sheets for a season: the database when it is in use, else the bundled file. */
-const loadMatches = async (season) => {
-  if (config.SUPABASE?.enabled && Number(season) >= 2026) {
-    try {
-      return await fetchSeasonMatches(season);
-    } catch {
-      // fall back to the bundled sheets
-    }
-  }
-  const load = staticMatchFiles[`../../data/attendance-data/${season}.json`];
-  if (!load) return [];
-  const module = await load();
-  return (module.default ?? module).matches ?? [];
-};
 
 const savedDraft = (role) => ({ position: role?.position ?? "", type: role?.player_type ?? "" });
 const sameDraft = (a, b) => a.position === b.position && a.type.trim() === b.type.trim();
@@ -58,7 +41,7 @@ export const PlayerRolesEditor = () => {
 
   useEffect(() => {
     let cancelled = false;
-    loadMatches(config.STATS_LEADERBOARD?.defaultSeason ?? "2026")
+    loadSeasonMatches(config.STATS_LEADERBOARD?.defaultSeason ?? "2026")
       .then((matches) => {
         if (!cancelled) setSuggestions(suggestPositions(matches));
       })

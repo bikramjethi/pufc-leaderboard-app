@@ -18,6 +18,8 @@ import { RondoPanel } from "./RondoPanel";
 import { PersonalizationPanel } from "./PersonalizationPanel";
 import { RatingsAdminPanel } from "./RatingsAdminPanel";
 import { RatingInsightsPanel } from "./RatingInsightsPanel";
+import { TickerPanel } from "./TickerPanel";
+import { MissedGamesPanel } from "./MissedGamesPanel";
 import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
 import "./AdminsCorner.css";
 
@@ -181,12 +183,26 @@ export const AdminsCorner = () => {
           >
             🎴 FIFA ratings
           </button>
+          <button
+            className={`stats-view-tab ${activeTab === "missed-games" ? "active" : ""}`}
+            onClick={() => setActiveTab("missed-games")}
+          >
+            🚫 Missed games
+          </button>
           {role === "admin" && (
             <button
               className={`stats-view-tab ${activeTab === "rating-insights" ? "active" : ""}`}
               onClick={() => setActiveTab("rating-insights")}
             >
               📊 Rating Insights
+            </button>
+          )}
+          {role === "admin" && (
+            <button
+              className={`stats-view-tab ${activeTab === "ticker" ? "active" : ""}`}
+              onClick={() => setActiveTab("ticker")}
+            >
+              📰 Ticker
             </button>
           )}
           {role === "admin" && (
@@ -227,8 +243,12 @@ export const AdminsCorner = () => {
         <PersonalizationPanel />
       ) : activeTab === "fifa-ratings" ? (
         <RatingsAdminPanel />
+      ) : activeTab === "missed-games" ? (
+        <MissedGamesPanel />
       ) : activeTab === "rating-insights" && role === "admin" ? (
         <RatingInsightsPanel />
+      ) : activeTab === "ticker" && role === "admin" ? (
+        <TickerPanel />
       ) : activeTab === "member-logins" && role === "admin" ? (
         <MemberLoginsPanel />
       ) : (

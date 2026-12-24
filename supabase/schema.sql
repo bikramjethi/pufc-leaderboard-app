@@ -932,4 +932,58 @@ create table if not exists public.match_lineups (
   updated_at timestamptz not null default now()
 );
 
+-- The scrolling "EXTRA TIME" ticker on the leaderboard. Each row is one message; admins add and
+-- remove them in Admins Corner > Ticker, so new messages need no code change. If this table is
+-- missing (or cannot be read) the app falls back to src/ticker-messages.js; an empty table means
+-- no ticker. Safe to run more than once.
+create table if not exists public.ticker_messages (
+  id bigint generated always as identity primary key,
+  message text not null check (char_length(btrim(message)) >= 1),
+  created_at timestamptz not null default now()
+);
+
+-- Starter messages (the ones that used to live in src/ticker-messages.js), only while the table is
+-- empty (so deleting them later sticks).
+insert into public.ticker_messages (message)
+select message
+from (values
+  ('Vinit: The wall that occasionally lets a few through 🧱'),
+  ('Ashish has played more games than some of us have excuses 📊'),
+  ('Jethi playing defense but forgot to tell his feet 🤣'),
+  ('Breaking: Sourabh seen avoiding teams with Vinit on defense 👀'),
+  ('Rishav''s shooting — powered by pure frustration 😤'),
+  ('Vinit''s motto: Win or lose, at least we vibed 🎶'),
+  ('Rohit Hyd''s pre-match warmup: stretches, sprints, and selecting today''s argument 🥊'),
+  ('Lalit got shouted at again... must be a Tuesday 😅'),
+  ('Breaking: Mathew''s signature move now has its own Wikipedia page 🕺'),
+  ('Vinay: 10/10 performance, 0/10 luck 🍀'),
+  ('Vinit picking teams like it''s someone else''s problem 🤷'),
+  ('CEO Prateek will join next game — pending board approval 💼'),
+  ('Rishav: proof that movement is optional, finishing is not ⚽'),
+  ('Breaking: Prateek''s work-life balance does not include football ⚖️'),
+  ('Pandey receiving the ball... and we''ll check back next week for the turn 🐢'),
+  ('Animesh spotted breaking the sound barrier down the flank ✈️'),
+  ('Akshat''s shooting boots last seen boarding a flight to Bermuda 🚀'),
+  ('Joe hated defending so much he became a goalkeeper instead 🧤'),
+  ('Tushar now requires a visa to play with us 🇺🇸'),
+  ('Ammar''s marking: tighter than your budget after rent 🎯'),
+  ('Breaking: Tushar Lal expected back... sometime next decade ⏳'),
+  ('Ashish negotiating teams harder than salary packages 🤝'),
+  ('Rishav doesn''t chase the ball. The ball comes to him. Eventually 🧘'),
+  ('Subbu''s luck left the chat... in 2024 😭'),
+  ('Open goal? Rishabh: ''But have we considered a 1-2?'' 🤔'),
+  ('Subarna treating forward passes like they''re a paid subscription 🔙'),
+  ('Cross it in — Vivek''s already won the header before it''s kicked 🗿'),
+  ('Soumyadeep: 50% hold-up play, 50% trash talk, 100% entertainment 🎤'),
+  ('David''s win column looking like my bank balance 💸'),
+  ('Breaking: Vikalp spotted at training. Physio on standby 🏥'),
+  ('Breaking: Vinit let an attacker through because confrontation is stressful 😌'),
+  ('Prateek traded matchdays for paydays 💵'),
+  ('Jethi''s hamstrings running on faith and fried food alone 🙏'),
+  ('Rishav''s diet plan: If it''s fried, it''s fine 🍟'),
+  ('Breaking: Rishabh completed 200 passes. We''re still waiting for the shot 📊'),
+  ('Sudeep''s watch collection worth more than our transfer budget 💎')
+) as starter(message)
+where not exists (select 1 from public.ticker_messages);
+
 notify pgrst, 'reload schema';

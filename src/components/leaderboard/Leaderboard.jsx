@@ -3,7 +3,8 @@ import { Row } from "./Row.jsx";
 import { ComparePanel } from "./ComparePanel.jsx";
 import { PlayerModal } from "../player-modal";
 import { config } from "../../leaderboard-config.js";
-import { tickerMessages } from "../../ticker-messages.js";
+import { useTickerMessages } from "../../hooks/useTickerMessages.js";
+import { shuffleMessages } from "../../utils/ticker.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
 import {
@@ -546,15 +547,9 @@ export const Leaderboard = ({
     />
   );
 
-  // Shuffle ticker messages randomly (once on mount)
-  const shuffledMessages = useMemo(() => {
-    const shuffled = [...tickerMessages];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  }, []);
+  // Ticker messages come from the database (Admins Corner > Ticker); shuffled once they have loaded.
+  const { messages: tickerMessages } = useTickerMessages();
+  const shuffledMessages = useMemo(() => shuffleMessages(tickerMessages), [tickerMessages]);
 
   return (
     <div className="leaderboard">
