@@ -11,6 +11,9 @@ import {
   validateRating,
 } from "../../utils/fifa-cards.js";
 import { roleLabel } from "../../utils/player-roles.js";
+import { listSeasonYears, loadSeasonMatches } from "../../services/season-matches.js";
+import { sharedMatches, sortBySharedMatches } from "../../utils/shared-matches.js";
+import { normalizeName } from "../../utils/member-match.js";
 import { FifaCard } from "./FifaCard.jsx";
 import { RatingForm } from "./RatingForm.jsx";
 import { RatingLegend } from "./RatingLegend.jsx";
@@ -18,6 +21,8 @@ import "./Fifa.css";
 
 const EMPTY_FORM = { stats: Object.fromEntries(STAT_KEYS.map((key) => [key, ""])) };
 const BLANK_STATS = Object.fromEntries(STAT_KEYS.map((key) => [key, "--"]));
+
+const matchesWith = (shared, name) => shared.get(normalizeName(name)) ?? 0;
 
 const formFromVote = (vote) =>
   vote ? { stats: Object.fromEntries(STAT_KEYS.map((key) => [key, String(vote[key])])) } : EMPTY_FORM;
@@ -27,8 +32,9 @@ const formFromVote = (vote) =>
  * player's official role (set by an admin), not something the rater chooses; players without one
  * cannot be rated yet.
  * Your own ratings are shown below as cards (your numbers, not the averages) with Edit and Remove.
- * One rating per teammate: saving again replaces it. Props: userId. No match stats are shown while
- * rating, on purpose: raters should go by what they see, not by the numbers.
+ * One rating per teammate: saving again replaces it. Props: userId. No performance stats are shown
+ * while rating, on purpose: raters should go by what they see, not by the numbers. The only match
+ * figure is how many matches the rater shared with each player (same game, teammates or opponents); it also orders the chips.
  */
 export const RateTeammates = ({ userId = null }) => {
   const [me, setMe] = useState(null);
@@ -42,6 +48,8 @@ export const RateTeammates = ({ userId = null }) => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const formRef = useRef(null);
+  // Matches the rater shared with each player (same game, either team), over every season (null until loaded).
+  const [shared, setShared] = useState(null);
 
   const voteByPlayer = useMemo(() => new Map(votes.map((vote) => [vote.player_id, vote])), [votes]);
   const others = useMemo(() => candidates.filter((player) => player.id !== me?.playerId), [candidates, me]);
@@ -77,6 +85,24 @@ export const RateTeammates = ({ userId = null }) => {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const myName = me?.playerName ?? null;
+  useEffect(() => {
+    if (!myName) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const years = await listSeasonYears();
+        const sheets = await Promise.all(years.map((year) => loadSeasonMatches(year)));
+        if (!cancelled) setShared(sharedMatches(sheets.flat(), myName));
+      } catch {
+        // without the match sheets the list stays A to Z, with no counts
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [myName]);
 
   const choose = (id) => {
     setSelectedId(id);
@@ -136,8 +162,11 @@ export const RateTeammates = ({ userId = null }) => {
   const previewStats = Object.fromEntries(STAT_KEYS.map((key) => [key, isSet(key) ? numeric[key] : BLANK_STATS[key]]));
 
   const rated = others.filter((player) => voteByPlayer.has(player.id));
-  // Only players with an official position can be rated; the list is already A to Z.
-  const ratable = others.filter((player) => roleByPlayer.has(player.id));
+  // Only players with an official position can be rated; the most shared matches come first.
+  const ratable = sortBySharedMatches(
+    others.filter((player) => roleByPlayer.has(player.id)),
+    shared
+  );
   const unassignedCount = others.length - ratable.length;
 
   return (
@@ -166,6 +195,11 @@ export const RateTeammates = ({ userId = null }) => {
                   {voteByPlayer.has(player.id) ? <span aria-label="Rated">✓</span> : null}
                   <span>{player.name}</span>
                   <small>{roleLabel(official.position, official.player_type)}</small>
+                  {shared ? (
+                    <small className="fifa-picker__shared">
+                      {matchesWith(shared, player.name)} {matchesWith(shared, player.name) === 1 ? "shared match" : "shared matches"}
+                    </small>
+                  ) : null}
                 </button>
               </li>
             );
