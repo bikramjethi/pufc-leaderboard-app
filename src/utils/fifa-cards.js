@@ -145,7 +145,10 @@ export const validateRating = ({ position, stats }) => {
 /** A form's stats (maybe strings) as numbers for the database. */
 export const toNumericStats = (stats) => Object.fromEntries(STAT_KEYS.map((key) => [key, Number(stats[key])]));
 
-/** What the gallery can be sorted by. */
+/**
+ * What the gallery can be sorted by. The stat options use the outfield names; goalkeepers are in
+ * their own section and simply sort on the same columns.
+ */
 export const CARD_SORT_OPTIONS = [
   { value: "name", label: "Name (A-Z)" },
   { value: "ovr", label: "Overall (high to low)" },
@@ -155,8 +158,17 @@ export const CARD_SORT_OPTIONS = [
   })),
 ];
 
-/** Gallery rows (get_fifa_cards plus an `ovr` field) filtered by name and sorted; the viewer's own card comes first. */
-export const sortCards = (cards, { sortKey = "ovr", search = "", myPlayerId = null } = {}) => {
+/** The gallery rows split into outfield players and goalkeepers (their stats are not comparable). */
+export const splitGoalkeepers = (cards) => ({
+  outfield: cards.filter((card) => !isGoalkeeper(card.position)),
+  goalkeepers: cards.filter((card) => isGoalkeeper(card.position)),
+});
+
+/**
+ * Gallery rows (get_fifa_cards plus an `ovr` field) filtered by name and sorted. With `pinMine`
+ * (the default) the viewer's own card comes first; without it, it sorts like any other card.
+ */
+export const sortCards = (cards, { sortKey = "ovr", search = "", myPlayerId = null, pinMine = true } = {}) => {
   const needle = String(search).trim().toLowerCase();
   const byName = (a, b) => a.player_name.localeCompare(b.player_name);
   const compare = {
@@ -165,7 +177,7 @@ export const sortCards = (cards, { sortKey = "ovr", search = "", myPlayerId = nu
   }[sortKey] ?? ((a, b) => b[sortKey] - a[sortKey] || byName(a, b));
   return cards
     .filter((card) => !needle || card.player_name.toLowerCase().includes(needle))
-    .sort((a, b) => Number(b.player_id === myPlayerId) - Number(a.player_id === myPlayerId) || compare(a, b));
+    .sort((a, b) => (pinMine ? Number(b.player_id === myPlayerId) - Number(a.player_id === myPlayerId) : 0) || compare(a, b));
 };
 
 /** A get_fifa_cards row with the numbers coerced and the overall rating added. */

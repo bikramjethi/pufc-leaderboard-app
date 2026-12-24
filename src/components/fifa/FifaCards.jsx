@@ -2,14 +2,15 @@ import { Select } from "../ui/index.js";
 import { useEffect, useMemo, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchFifaCards } from "../../services/supabase/ratings";
-import { CARD_SORT_OPTIONS, MIN_RATERS, sortCards } from "../../utils/fifa-cards.js";
+import { CARD_SORT_OPTIONS, MIN_RATERS, sortCards, splitGoalkeepers } from "../../utils/fifa-cards.js";
 import { roleLabel } from "../../utils/player-roles.js";
 import { FifaCard } from "./FifaCard.jsx";
 import "./Fifa.css";
 
 /**
  * The FIFA Cards gallery: every player that at least 3 teammates have rated, with the averaged
- * ratings. Open to everyone; a signed-in member's own card comes first and glows.
+ * ratings. Open to everyone; a signed-in member's own card glows gold and leads the default view,
+ * then sorts like any other card once a sort is chosen.
  * Props: userId (the login, or null), onRate (opens the Rate Teammates tab, or null).
  */
 export const FifaCards = ({ userId = null, onRate = null }) => {
@@ -19,6 +20,8 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState("name");
+  // Your own card leads the default view; once the sort is changed it takes its place in the order.
+  const [sortChosen, setSortChosen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +54,26 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
     };
   }, [userId]);
 
-  const visible = useMemo(() => sortCards(cards, { sortKey, search, myPlayerId }), [cards, sortKey, search, myPlayerId]);
+  // Goalkeepers have their own section: their stats (DIV, HAN, KIC...) are not comparable with the outfield ones.
+  const { outfield, goalkeepers } = useMemo(() => {
+    const parts = splitGoalkeepers(cards);
+    const sort = (list) => sortCards(list, { sortKey, search, myPlayerId, pinMine: !sortChosen });
+    return { outfield: sort(parts.outfield), goalkeepers: sort(parts.goalkeepers) };
+  }, [cards, sortKey, sortChosen, search, myPlayerId]);
+  const visibleCount = outfield.length + goalkeepers.length;
+
+  const renderGrid = (list) => (
+    <ul className="fifa__grid">
+      {list.map((card) => (
+        <li key={card.player_id} className={`fifa__cell${card.player_id === myPlayerId ? " fifa__cell--me" : ""}`}>
+          <FifaCard name={card.player_name} position={card.position} playerType={card.player_type} stats={card} ovr={card.ovr} photo={card.photo} />
+          <span className="fifa__caption">
+            {card.player_id === myPlayerId ? "That's you · " : ""}{roleLabel(card.position, card.player_type)} · rated by {card.raters}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="fifa">
@@ -63,7 +85,14 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search players"
         />
-        <Select value={sortKey} onChange={(e) => setSortKey(e.target.value)} aria-label="Sort cards">
+        <Select
+          value={sortKey}
+          onChange={(e) => {
+            setSortKey(e.target.value);
+            setSortChosen(true);
+          }}
+          aria-label="Sort cards"
+        >
           {CARD_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -89,18 +118,24 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
       {!loading && !error && cards.length === 0 ? (
         <p className="fifa__muted">No cards yet. A card shows up once {MIN_RATERS} teammates have rated a player.</p>
       ) : null}
-      {!loading && cards.length > 0 && visible.length === 0 ? <p className="fifa__muted">No players match.</p> : null}
+      {!loading && cards.length > 0 && visibleCount === 0 ? <p className="fifa__muted">No players match.</p> : null}
 
-      <ul className="fifa__grid">
-        {visible.map((card) => (
-          <li key={card.player_id} className={`fifa__cell${card.player_id === myPlayerId ? " fifa__cell--me" : ""}`}>
-            <FifaCard name={card.player_name} position={card.position} playerType={card.player_type} stats={card} ovr={card.ovr} photo={card.photo} />
-            <span className="fifa__caption">
-              {card.player_id === myPlayerId ? "That's you · " : ""}{roleLabel(card.position, card.player_type)} · rated by {card.raters}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {goalkeepers.length === 0 ? (
+        renderGrid(outfield)
+      ) : (
+        <>
+          {outfield.length > 0 ? (
+            <section>
+              <h3 className="fifa__section-title">Outfield players ({outfield.length})</h3>
+              {renderGrid(outfield)}
+            </section>
+          ) : null}
+          <section>
+            <h3 className="fifa__section-title">Goalkeepers ({goalkeepers.length})</h3>
+            {renderGrid(goalkeepers)}
+          </section>
+        </>
+      )}
     </div>
   );
 };
