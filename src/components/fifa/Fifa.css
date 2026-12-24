@@ -128,13 +128,6 @@
   object-fit: cover;
 }
 
-.fifa-card__silhouette {
-  width: 100%;
-  height: 100%;
-  fill: var(--fc-fg);
-  opacity: 0.35;
-}
-
 .fifa-card__name {
   position: absolute;
   top: 74cqw;
@@ -321,6 +314,62 @@
 .fifa-btn--small {
   padding: 0.4rem 0.8rem;
   font-size: 0.78rem;
+}
+
+/* ---- Player picker (name chips) ------------------------------------------------------------- */
+
+.fifa-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.fifa-picker__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fifa-picker__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.fifa-picker__chip small {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.fifa-picker__chip.is-rated {
+  border-color: var(--accent-primary);
+}
+
+.fifa-picker__chip:hover:not(:disabled),
+.fifa-picker__chip:focus-visible {
+  border-color: var(--gold);
+}
+
+.fifa-picker__chip.is-selected {
+  color: var(--text-primary);
+  background: var(--accent-glow);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
 }
 
 /* ---- Rating form ---------------------------------------------------------------------------- */

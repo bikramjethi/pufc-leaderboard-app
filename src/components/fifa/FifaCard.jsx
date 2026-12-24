@@ -1,4 +1,5 @@
 import { getPlayerPhotoUrl } from "../../services/supabase/data";
+import { getPlayerImage } from "../../utils/playerImages";
 import { statLabels, tierFor } from "../../utils/fifa-cards.js";
 import { roleLabel } from "../../utils/player-roles.js";
 import "./Fifa.css";
@@ -6,12 +7,6 @@ import "./Fifa.css";
 const LEFT_COLUMN = ["pac", "sho", "pas"];
 const RIGHT_COLUMN = ["dri", "def", "phy"];
 
-const Silhouette = () => (
-  <svg className="fifa-card__silhouette" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <circle cx="50" cy="34" r="17" />
-    <path d="M14 96c0-22 15-36 36-36s36 14 36 36z" />
-  </svg>
-);
 
 // A small football in the card's own colour (an emoji looks different on every phone).
 const Ball = () => (
@@ -26,7 +21,7 @@ const isNumber = (value) => value !== "" && value !== null && Number.isFinite(Nu
 
 /**
  * A FIFA-style player card. `stats` is { pac, sho, pas, dri, def, phy }, `ovr` the overall rating,
- * `playerType` ("False 9") only feeds the accessible label. `photo` the member's profile photo ({ path, version }) or null for a silhouette. Goalkeepers
+ * `playerType` ("False 9") only feeds the accessible label. `photo` the member's profile photo ({ path, version }) or null for the player's built-in picture (the default one if they have none). Goalkeepers
  * automatically get their own stat names (DIV, HAN, KIC, REF, SPE, POS).
  * A card whose `ovr` is not a number yet (e.g. "--" while rating) is drawn neutral and "unrated", so
  * it is not mistaken for a real bronze card; stats that are not numbers show dimmed.
@@ -35,7 +30,7 @@ export const FifaCard = ({ name, position, stats, ovr, photo = null, playerType 
   const labels = statLabels(position);
   const unrated = !isNumber(ovr);
   const tier = unrated ? { id: "unrated", label: "Unrated" } : tierFor(ovr);
-  const url = getPlayerPhotoUrl(photo);
+  const url = getPlayerPhotoUrl(photo) || getPlayerImage(name); // uploaded photo, else the built-in picture
   const renderStat = (key) => (
     <li key={key} className={isNumber(stats[key]) ? undefined : "fifa-card__stat--empty"}>
       <strong>{stats[key]}</strong> <span>{labels[key]}</span>
@@ -55,7 +50,7 @@ export const FifaCard = ({ name, position, stats, ovr, photo = null, playerType 
           <span className="fifa-card__pos">{position}</span>
           <Ball />
         </div>
-        <div className="fifa-card__photo">{url ? <img src={url} alt="" loading="lazy" /> : <Silhouette />}</div>
+        <div className="fifa-card__photo"><img src={url} alt="" loading="lazy" /></div>
         <div className="fifa-card__name">{name}</div>
         <div className="fifa-card__stats">
           <ul>{LEFT_COLUMN.map(renderStat)}</ul>

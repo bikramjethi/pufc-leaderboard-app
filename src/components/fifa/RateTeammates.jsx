@@ -1,4 +1,3 @@
-import { Select } from "../ui/index.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
 import { fetchMyVotes, fetchPlayerRoles, fetchRatablePlayers, ratePlayer, removeMyVote } from "../../services/supabase/ratings";
@@ -24,7 +23,7 @@ const formFromVote = (vote) =>
   vote ? { stats: Object.fromEntries(STAT_KEYS.map((key) => [key, String(vote[key])])) } : EMPTY_FORM;
 
 /**
- * Rate Teammates: pick a player, rate the six stats and watch the card build. The position is the
+ * Rate Teammates: tap a player's name chip (all ratable players are listed at once), rate the six stats and watch the card build. The position is the
  * player's official role (set by an admin), not something the rater chooses; players without one
  * cannot be rated yet.
  * Your own ratings are shown below as cards (your numbers, not the averages) with Edit and Remove.
@@ -137,6 +136,9 @@ export const RateTeammates = ({ userId = null }) => {
   const previewStats = Object.fromEntries(STAT_KEYS.map((key) => [key, isSet(key) ? numeric[key] : BLANK_STATS[key]]));
 
   const rated = others.filter((player) => voteByPlayer.has(player.id));
+  // Only players with an official position can be rated; the list is already A to Z.
+  const ratable = others.filter((player) => roleByPlayer.has(player.id));
+  const unassignedCount = others.length - ratable.length;
 
   return (
     <div className="fifa">
@@ -146,25 +148,38 @@ export const RateTeammates = ({ userId = null }) => {
         change a rating any time.
       </p>
 
+      <section className="fifa-picker" aria-labelledby="fifa-picker-title">
+        <h3 className="fifa-form__title" id="fifa-picker-title">Who are you rating? Tap a teammate.</h3>
+        <ul className="fifa-picker__list">
+          {ratable.map((player) => {
+            const official = roleByPlayer.get(player.id);
+            const isSelected = player.id === selected?.id;
+            return (
+              <li key={player.id}>
+                <button
+                  type="button"
+                  className={`fifa-picker__chip${isSelected ? " is-selected" : ""}${voteByPlayer.has(player.id) ? " is-rated" : ""}`}
+                  aria-pressed={isSelected}
+                  disabled={busy}
+                  onClick={() => choose(String(player.id))}
+                >
+                  {voteByPlayer.has(player.id) ? <span aria-label="Rated">✓</span> : null}
+                  <span>{player.name}</span>
+                  <small>{roleLabel(official.position, official.player_type)}</small>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {unassignedCount > 0 ? (
+          <p className="fifa__muted">
+            {unassignedCount} {unassignedCount === 1 ? "player is" : "players are"} not listed because an admin has not set their position yet.
+          </p>
+        ) : null}
+      </section>
+
       <form className="fifa-rate" onSubmit={save} ref={formRef}>
         <div className="fifa-rate__inputs">
-          <label className="fifa-form__field">
-            <span className="fifa-form__title">Who are you rating?</span>
-            <Select value={selectedId} disabled={busy} onChange={(e) => choose(e.target.value)} aria-label="Player to rate">
-              <option value="">Choose a teammate...</option>
-              {others.map((player) => {
-                const official = roleByPlayer.get(player.id);
-                return (
-                  <option key={player.id} value={player.id} disabled={!official}>
-                    {voteByPlayer.has(player.id) ? "✓ " : ""}
-                    {player.name}
-                    {official ? ` · ${roleLabel(official.position, official.player_type)}` : " · position not set yet"}
-                  </option>
-                );
-              })}
-            </Select>
-          </label>
-
           {selected && !role ? (
             <p className="fifa__muted">An admin has not set {selected.name}'s position yet, so they cannot be rated for now.</p>
           ) : selected ? (
