@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import annualAwardsData from "../data/annual-awards-data.json";
 import hallOfFameData from "../components/hall-of-fame/hall-of-fame.json";
 import { config } from "../leaderboard-config.js";
-import { fetchSeasonMatches } from "../services/supabase/data";
+import { fetchAttendanceLeaderboard, fetchSeasonMatches } from "../services/supabase/data";
 import { fetchRaterCounts } from "../services/supabase/ratings";
 import { buildEligibleProfileMap } from "../utils/player-position-aggregates.js";
 import { collectBadges } from "../utils/player-badges.js";
@@ -30,13 +30,17 @@ const byYear = (modules) =>
     })
   );
 const staticMatches = byYear(matchModules);
-const attendanceBySeason = byYear(attendanceBoardModules);
+const staticAttendanceBySeason = byYear(attendanceBoardModules);
 
 const MATCH_SEASONS = config.DEFENDERS_CORNER?.trackerSeasons || ["2024", "2025", "2026"];
 // Only seasons whose sheets list the full lineup can say who was absent (see SCORERS_CHART).
 const LINEUP_SEASONS = config.SCORERS_CHART?.rosterAbsenceSeasons || ["2026"];
 const UTILITY_SEASONS = config.WHO_PLAYS_WHERE?.seasons || ["2026"];
 const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
+// Same switch as the Attendance tab, so the badges and the tab always read the same source.
+const isAttendanceRemote = (season) =>
+  isSeasonRemote(season) && config.SUPABASE?.readModules?.attendanceLeaderboard !== false;
+const ATTENDANCE_SEASONS = [...new Set([...Object.keys(staticAttendanceBySeason), ...MATCH_SEASONS])].sort();
 
 // Read at render time: the remote config can change these flags after this module loads.
 const isRatingEnabled = () => Boolean(config.RATE_TEAMMATES?.enabled) && Boolean(config.SUPABASE?.enabled);
@@ -78,6 +82,15 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
     fetcher: fetchSeasonMatches,
   });
 
+  // The attendance leaderboard (Mr. Midweek, Mr. Weekend, Iron Man): the live season comes from the
+  // database; the bundled files only stand in for seasons the database has no row for (or when it fails).
+  const { dataBySeason: remoteAttendance, isLoading: isAttendanceLoading } = useRemoteSeasonResource({
+    seasons: ATTENDANCE_SEASONS,
+    isSeasonRemote: isAttendanceRemote,
+    fetcher: fetchAttendanceLeaderboard,
+  });
+  const attendanceBySeason = useMemo(() => ({ ...staticAttendanceBySeason, ...remoteAttendance }), [remoteAttendance]);
+
   const matchesBySeason = useMemo(() => {
     const bySeason = {};
     MATCH_SEASONS.forEach((season) => {
@@ -103,11 +116,12 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
               liveSeason,
             }),
         isLoading ? [] : buildScorerPeriodBadges({ matchesBySeason }),
-        buildAttendanceBadges({ attendanceBySeason, liveSeason }),
+        // Wait for the live numbers rather than briefly awarding badges from the old snapshot.
+        isAttendanceLoading ? [] : buildAttendanceBadges({ attendanceBySeason, liveSeason }),
         buildProfileBadges({ profileRows }),
         buildRaterBadges({ counts: raterCounts }),
       ]),
-    [seasonDataMap, matchesBySeason, isLoading, playerProfiles, profileRows, liveSeason, raterCounts]
+    [seasonDataMap, matchesBySeason, isLoading, attendanceBySeason, isAttendanceLoading, playerProfiles, profileRows, liveSeason, raterCounts]
   );
 
   return {
