@@ -30,6 +30,16 @@ export const fetchFifaCards = async () =>
     photo: photoFromRow(row),
   }));
 
+/**
+ * Players who can be rated, with how many teammates have rated them so far (no stats). Open to guests.
+ * Fails quietly with [] if the database function is not there yet, so the gallery itself still loads.
+ */
+export const fetchCardWaitlist = async () => {
+  const { data, error } = await client().rpc("get_fifa_card_waitlist");
+  if (error) return [];
+  return (data ?? []).map((row) => ({ ...row, raters: Number(row.raters), photo: photoFromRow(row) }));
+};
+
 /** How many players each member has rated, as { player_name, rated } rows (no names of who was rated). Open to guests. */
 export const fetchRaterCounts = async () => check(await client().rpc("get_rater_counts")) ?? [];
 

@@ -78,17 +78,18 @@ export const partitionByLogin = (cards) => {
 };
 
 /**
- * Names offered by a "pick a player" answer: everyone in `players` except the member themselves,
- * A to Z. A saved pick that is no longer in the list (a renamed or removed player) stays selectable
- * so opening the form never silently drops it.
+ * Names offered by a "pick a player" answer: everyone in `players` plus `extraNames` (e.g. members
+ * with a login who have no recent stats), except the member themselves, A to Z, each once whatever
+ * the casing. A saved pick that is no longer in the list (a renamed or removed player) stays
+ * selectable so opening the form never silently drops it.
  */
-export const playerChoices = (players, ownName, currentValue = "") => {
+export const playerChoices = (players, ownName, currentValue = "", extraNames = []) => {
   const own = normalizeName(ownName);
   const names = new Map();
-  (players ?? []).forEach((player) => {
-    const key = normalizeName(player?.name);
-    if (!key || player.name === "Others" || key === own) return;
-    names.set(key, player.name);
+  [...(players ?? []).map((player) => player?.name), ...(extraNames ?? [])].forEach((name) => {
+    const key = normalizeName(name);
+    if (!key || name === "Others" || key === own || names.has(key)) return;
+    names.set(key, String(name).trim());
   });
   if (currentValue && !names.has(normalizeName(currentValue))) {
     names.set(normalizeName(currentValue), currentValue);

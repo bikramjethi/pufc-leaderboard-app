@@ -1372,6 +1372,48 @@ $$;
 revoke all on function public.get_fifa_cards() from public;
 grant execute on function public.get_fifa_cards() to anon, authenticated;
 
+-- The FIFA Cards "waiting for ratings" list: every player who can be rated (tracked, with an official
+-- role) and how many teammates have rated them so far, with no stats. The app shows the ones that do not
+-- have a card yet as "?" placeholders. Only votes on the role's side (goalkeeper or outfield) count, the
+-- same as in get_fifa_cards. Runs as the owner (members cannot read other people's votes) and returns
+-- only a count, never who rated.
+create or replace function public.get_fifa_card_waitlist()
+returns table (
+  player_id bigint,
+  player_name text,
+  "position" text,
+  player_type text,
+  raters int,
+  photo_path text,
+  photo_updated_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    p.id,
+    p.player_name,
+    o.position,
+    o.player_type,
+    (
+      select count(*)::int
+      from public.player_rating_votes v
+      where v.player_id = p.id and (v.position = 'GK') = (o.position = 'GK')
+    ),
+    mp.photo_path,
+    mp.photo_updated_at
+  from public.player_card_overrides o
+  join public.players p on p.id = o.player_id
+  left join public.member_profiles mp on mp.player_id = p.id
+  where p.is_tracked
+  order by p.player_name;
+$$;
+
+revoke all on function public.get_fifa_card_waitlist() from public;
+grant execute on function public.get_fifa_card_waitlist() to anon, authenticated;
+
 -- How many players each member has rated, for the "N players rated" and "Top rater" badges. It
 -- returns only a name and a count: never who was rated, the position or any number. Open to guests
 -- like get_fifa_cards(); members who have rated nobody are not listed.

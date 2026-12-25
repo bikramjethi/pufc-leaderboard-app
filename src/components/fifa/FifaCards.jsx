@@ -1,20 +1,25 @@
 import { Select } from "../ui/index.js";
 import { useEffect, useMemo, useState } from "react";
 import { getMyPlayer } from "../../services/supabase/auth";
-import { fetchFifaCards } from "../../services/supabase/ratings";
-import { CARD_SORT_OPTIONS, MIN_RATERS, sortCards, splitGoalkeepers } from "../../utils/fifa-cards.js";
+import { fetchCardWaitlist, fetchFifaCards } from "../../services/supabase/ratings";
+import { CARD_SORT_OPTIONS, MIN_RATERS, pendingCards, sortCards, splitGoalkeepers, waitingCaption } from "../../utils/fifa-cards.js";
 import { roleLabel } from "../../utils/player-roles.js";
 import { FifaCard } from "./FifaCard.jsx";
 import "./Fifa.css";
 
+// Placeholder cards show "?" on every stat.
+const UNKNOWN_STATS = { pac: "?", sho: "?", pas: "?", dri: "?", def: "?", phy: "?" };
+
 /**
  * The FIFA Cards gallery: every player that at least 3 teammates have rated, with the averaged
- * ratings. Open to everyone; a signed-in member's own card glows gold and leads the default view,
+ * ratings, then a "Waiting for ratings" section of "?" placeholders for rateable players who are
+ * short of ratings. Open to everyone; a signed-in member's own card glows gold and leads the default view,
  * then sorts like any other card once a sort is chosen.
  * Props: userId (the login, or null), onRate (opens the Rate Teammates tab, or null).
  */
 export const FifaCards = ({ userId = null, onRate = null }) => {
   const [cards, setCards] = useState([]);
+  const [waitlist, setWaitlist] = useState([]);
   const [myPlayerId, setMyPlayerId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,6 +47,18 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
 
   useEffect(() => {
     let cancelled = false;
+    fetchCardWaitlist()
+      .then((rows) => {
+        if (!cancelled) setWaitlist(rows);
+      })
+      .catch(() => {}); // the cards still show without the placeholders
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
     setMyPlayerId(null);
     if (!userId) return undefined;
     getMyPlayer(userId)
@@ -60,7 +77,13 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
     const sort = (list) => sortCards(list, { sortKey, search, myPlayerId, pinMine: !sortChosen });
     return { outfield: sort(parts.outfield), goalkeepers: sort(parts.goalkeepers) };
   }, [cards, sortKey, sortChosen, search, myPlayerId]);
-  const visibleCount = outfield.length + goalkeepers.length;
+  // Players who can be rated but are short of ratings get a "?" card in a section of their own.
+  const waiting = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return pendingCards(waitlist, cards).filter((row) => !needle || row.player_name.toLowerCase().includes(needle));
+  }, [waitlist, cards, search]);
+  const visibleCount = outfield.length + goalkeepers.length + waiting.length;
+  const hasAnything = cards.length > 0 || waitlist.length > 0;
 
   const renderGrid = (list) => (
     <ul className="fifa__grid">
@@ -115,12 +138,12 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
 
       {error ? <div className="error-message">{error}</div> : null}
       {loading ? <p className="fifa__muted">Loading...</p> : null}
-      {!loading && !error && cards.length === 0 ? (
+      {!loading && !error && !hasAnything ? (
         <p className="fifa__muted">No cards yet. A card shows up once {MIN_RATERS} teammates have rated a player.</p>
       ) : null}
-      {!loading && cards.length > 0 && visibleCount === 0 ? <p className="fifa__muted">No players match.</p> : null}
+      {!loading && hasAnything && visibleCount === 0 ? <p className="fifa__muted">No players match.</p> : null}
 
-      {goalkeepers.length === 0 ? (
+      {goalkeepers.length === 0 && waiting.length === 0 ? (
         renderGrid(outfield)
       ) : (
         <>
@@ -130,10 +153,30 @@ export const FifaCards = ({ userId = null, onRate = null }) => {
               {renderGrid(outfield)}
             </section>
           ) : null}
-          <section>
-            <h3 className="fifa__section-title">Goalkeepers ({goalkeepers.length})</h3>
-            {renderGrid(goalkeepers)}
-          </section>
+          {goalkeepers.length > 0 ? (
+            <section>
+              <h3 className="fifa__section-title">Goalkeepers ({goalkeepers.length})</h3>
+              {renderGrid(goalkeepers)}
+            </section>
+          ) : null}
+          {waiting.length > 0 ? (
+            <section>
+              <h3 className="fifa__section-title">Waiting for ratings ({waiting.length})</h3>
+              <p className="fifa__muted">
+                These players can be rated but do not have a card yet. A card appears once {MIN_RATERS} teammates have rated them.
+              </p>
+              <ul className="fifa__grid">
+                {waiting.map((row) => (
+                  <li key={row.player_id} className={`fifa__cell fifa__cell--waiting${row.player_id === myPlayerId ? " fifa__cell--me" : ""}`}>
+                    <FifaCard name={row.player_name} position={row.position} playerType={row.player_type} stats={UNKNOWN_STATS} ovr="?" photo={row.photo} />
+                    <span className="fifa__caption">
+                      {row.player_id === myPlayerId ? "That's you · " : ""}{waitingCaption(row.raters)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </>
       )}
     </div>

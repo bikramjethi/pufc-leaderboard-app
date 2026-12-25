@@ -14,6 +14,8 @@ import {
   validateProfile,
 } from "../../utils/member-profile.js";
 import { playerChoices } from "../../utils/player-cards.js";
+import { filterLoginMembers } from "../../utils/login-members.js";
+import { usePlayerProfiles } from "../../hooks/usePlayerProfiles.js";
 import { normalizeName } from "../../utils/member-match.js";
 import { usePlayerBadges } from "../../hooks/usePlayerBadges.js";
 import { badgesFor } from "../../utils/player-badges.js";
@@ -29,6 +31,8 @@ import "./MyProfile.css";
  * the career list (all seasons combined): it feeds the "pick a teammate" answers and the card's totals.
  */
 export const MyProfile = ({ userId, players = [], seasonDataMap = null, onStartTour = null }) => {
+  const playerProfiles = usePlayerProfiles();
+  const loginNames = useMemo(() => filterLoginMembers(playerProfiles), [playerProfiles]); // members with a login, active or not
   const [identity, setIdentity] = useState(undefined); // undefined = loading, null = no member row
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [saved, setSaved] = useState(EMPTY_PROFILE);
@@ -222,7 +226,7 @@ export const MyProfile = ({ userId, players = [], seasonDataMap = null, onStartT
                       onChange={(e) => setField(field.key, e.target.value)}
                     >
                       <option value="">Not saying</option>
-                      {playerChoices(players, identity.playerName, profile[field.key]).map((name) => (
+                      {playerChoices(players, identity.playerName, profile[field.key], loginNames).map((name) => (
                         <option key={name} value={name}>
                           {getDisplayName(name)}
                         </option>

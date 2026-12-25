@@ -180,6 +180,25 @@ export const sortCards = (cards, { sortKey = "ovr", search = "", myPlayerId = nu
     .sort((a, b) => (pinMine ? Number(b.player_id === myPlayerId) - Number(a.player_id === myPlayerId) : 0) || compare(a, b));
 };
 
+/**
+ * The placeholder cards: ratable players (get_fifa_card_waitlist rows) who do not have a card yet,
+ * A to Z. Anyone already in `cards` is left out, so nobody shows twice.
+ */
+export const pendingCards = (waitlist, cards) => {
+  const hasCard = new Set(cards.map((card) => card.player_id));
+  return (waitlist ?? [])
+    .filter((row) => !hasCard.has(row.player_id))
+    .map((row) => ({ ...row, raters: Math.min(Number(row.raters) || 0, MIN_RATERS - 1) }))
+    .sort((a, b) => a.player_name.localeCompare(b.player_name));
+};
+
+/** "Not rated yet, needs 3 ratings" / "Rated by 1 teammate, needs 2 more" for a placeholder card. */
+export const waitingCaption = (raters) => {
+  const n = Math.max(0, MIN_RATERS - raters);
+  if (raters <= 0) return `Not rated yet, needs ${n} ratings`;
+  return `Rated by ${raters} ${raters === 1 ? "teammate" : "teammates"}, needs ${n} more`;
+};
+
 /** A get_fifa_cards row with the numbers coerced and the overall rating added. */
 export const withOverall = (row) => {
   const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, Number(row[key])]));
