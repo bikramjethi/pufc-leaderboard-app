@@ -20,6 +20,7 @@ import "./Rondo.css";
 const HIDDEN_KEY = "pufc-rondo-hidden";
 const GREETED_KEY = "pufc-rondo-greeted"; // sessionStorage: say hello once per visit
 const POSITION_KEY = "pufc-rondo-position"; // where the visitor dropped Rondo (fractions of the screen)
+const CELEBRATION_KEY = "pufc-rondo-celebration"; // localStorage: the day the admin-set birthday message was last said
 const BIRTHDAY_KEY = "pufc-rondo-birthday"; // localStorage: the day the birthday wish was last shown
 const MOBILE_QUERY = "(max-width: 768px)"; // the app's phone breakpoint: no automatic bubbles here
 const HIDE_UNTIL_KEY = "pufc-rondo-hide-until"; // localStorage: epoch ms until which this device hides Rondo
@@ -150,7 +151,8 @@ const RondoFace = () => (
  * players (the leaderboard rows, for the catch-up tip), activeTab, isTabAvailable(tabId),
  * onNavigate(tabId), onToggleTheme (for the light/dark mode tip), paused, yearReview ({ year, onOpen },
  * or null): when set, every bubble carries a "Your <year> year in review" row, and clicking Rondo
- * always shows a bubble so the row is always reachable.
+ * always shows a bubble so the row is always reachable. celebration ({ key, rondo }, or null) is today's
+ * admin-set birthday message, said once a day.
  */
 export const Rondo = ({
   memberName = null,
@@ -162,6 +164,7 @@ export const Rondo = ({
   onToggleTheme,
   paused = false,
   yearReview = null,
+  celebration = null,
 }) => {
   const { ready, suggestions, greeting, labels, smartTips, firstDelaySeconds, tipGapSeconds, bubbleSeconds } =
     useRondoContent();
@@ -186,11 +189,12 @@ export const Rondo = ({
   // The timers read the freshest props through a ref so they are not restarted on every render.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { hasYearReview: Boolean(yearReview), suggestions, greeting, smartTips, facts, players, memberName, activeTab, isTabAvailable, onToggleTheme };
+    latest.current = { celebration, hasYearReview: Boolean(yearReview), suggestions, greeting, smartTips, facts, players, memberName, activeTab, isTabAvailable, onToggleTheme };
   });
 
   const showNext = useCallback(() => {
     const {
+      celebration: party,
       suggestions: tips,
       greeting: hello,
       smartTips: smart,
@@ -200,6 +204,27 @@ export const Rondo = ({
       activeTab: tab,
       isTabAvailable: available,
     } = latest.current;
+    // A date an admin set up in Birthdays: Rondo says its message once a day on this device, for guests too.
+    // It counts as the hello and replaces the member's own date-of-birth wish so two birthday bubbles never stack.
+    if (party?.rondo) {
+      let lastParty = null;
+      try {
+        lastParty = window.localStorage.getItem(CELEBRATION_KEY);
+      } catch {
+        // storage unavailable: the message may repeat on each visit that day
+      }
+      if (lastParty !== party.key) {
+        try {
+          window.localStorage.setItem(CELEBRATION_KEY, party.key);
+          window.localStorage.setItem(BIRTHDAY_KEY, dayKey());
+        } catch {
+          // see above
+        }
+        writeFlag(window.sessionStorage, GREETED_KEY, true);
+        setBubble({ key: "celebration", text: party.rondo, tabId: null });
+        return true;
+      }
+    }
     // On a member's birthday the next bubble is the birthday wish (once a day per device), whether or
     // not Rondo has said hello yet: a visitor who signs in later still gets it.
     let lastShownDay = null;

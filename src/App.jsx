@@ -46,6 +46,7 @@ import { useYearReview } from "./hooks/useYearReview.js";
 import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
 import { useTour } from "./hooks/useTour.js";
+import { useTodaysCelebration } from "./hooks/useTodaysCelebration.js";
 import { LoginModal, WelcomeToast } from "./components/login";
 import { MemberContext } from "./context/member-context.js";
 import { MemberCard } from "./components/member-card";
@@ -70,6 +71,7 @@ import {
 import hallOfFameData from "./components/hall-of-fame/hall-of-fame.json";
 
 const YearReview = lazy(() => import("./components/year-review").then((m) => ({ default: m.YearReview })));
+const BirthdayBanner = lazy(() => import("./components/birthday/BirthdayBanner.jsx").then((m) => ({ default: m.BirthdayBanner })));
 const Tour = lazy(() => import("./components/tour/Tour.jsx").then((m) => ({ default: m.Tour })));
 
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
@@ -366,6 +368,8 @@ function App() {
 
   // The guided tour for a signed-in member: starts once on its own (see useTour) and can be replayed
   // from My Profile. It waits while the login modal, a card or the year review is open.
+  // On a configured birthday date the whole site celebrates (Admins Corner > Birthdays); open to guests.
+  const celebration = useTodaysCelebration();
   const tour = useTour({
     userId: authSession?.user?.id ?? null,
     ready: Boolean(memberName),
@@ -413,7 +417,12 @@ function App() {
 
   return (
     <MemberContext.Provider value={memberName}>
-    <div className={`app ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+    <div className={`app ${sidebarCollapsed ? "sidebar-collapsed" : ""}${celebration ? " birthday-day" : ""}`}>
+      {celebration ? (
+        <Suspense fallback={null}>
+          <BirthdayBanner celebration={celebration} />
+        </Suspense>
+      ) : null}
       {/* Sidebar Navigation - Desktop */}
       <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
         <div className="sidebar-header">
@@ -752,6 +761,7 @@ function App() {
           onNavigate={handleNavClick}
           onToggleTheme={toggleTheme}
           paused={loginPrompt.isOpen || myCardOpen || Boolean(welcomeName) || yearReviewOpen || tour.active}
+          celebration={celebration}
           yearReview={reviewReady ? { year: yearReview.review.year, onOpen: () => setYearReviewOpen(true) } : null}
         />
       </Suspense>

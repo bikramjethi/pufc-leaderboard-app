@@ -11,7 +11,6 @@ import {
   isAdminViewOverrideEnabled,
   setAdminViewOverrideEnabled,
 } from "../../navigation/app-tabs.js";
-import { refreshPlayerProfiles } from "../../services/refreshPlayerProfiles";
 import { PlayerAdminPanel } from "./PlayerAdminPanel";
 import { MemberLoginsPanel } from "./MemberLoginsPanel";
 import { RondoPanel } from "./RondoPanel";
@@ -19,6 +18,10 @@ import { PersonalizationPanel } from "./PersonalizationPanel";
 import { RatingsAdminPanel } from "./RatingsAdminPanel";
 import { RatingInsightsPanel } from "./RatingInsightsPanel";
 import { TickerPanel } from "./TickerPanel";
+import { BirthdayPanel } from "./BirthdayPanel";
+import { BackfillPanel } from "./BackfillPanel";
+import { AdminNav } from "./AdminNav";
+import { resolveSectionId, sectionsForRole } from "./admin-sections.js";
 import { MissedGamesPanel } from "./MissedGamesPanel";
 import { FIELD_META, SECTION_META, ENUM_OPTIONS, formatKeyLabel, getFieldMeta } from "./config-field-meta.js";
 import "./AdminsCorner.css";
@@ -49,9 +52,6 @@ export const AdminsCorner = () => {
   const hasStaffAccess = status === "ready" && isStaffRole(role);
   const [activeTab, setActiveTab] = useState("match-entry");
   const [authError, setAuthError] = useState("");
-  const [backfillYear, setBackfillYear] = useState("2026");
-  const [backfillRunning, setBackfillRunning] = useState(false);
-  const [backfillMessage, setBackfillMessage] = useState("");
   const [adminViewOverride, setAdminViewOverride] = useState(() =>
     isAdminViewOverrideEnabled()
   );
@@ -70,32 +70,6 @@ export const AdminsCorner = () => {
   const toggleAdminViewOverride = (enabled) => {
     setAdminViewOverride(Boolean(enabled));
     setAdminViewOverrideEnabled(Boolean(enabled));
-  };
-
-  const runBackfill = async () => {
-    setBackfillRunning(true);
-    setBackfillMessage("");
-    try {
-      const response = await fetch("http://localhost:3001/api/backfill-from-supabase", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ season: Number(backfillYear) }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.error || "Backfill failed.");
-      }
-      const files = Array.isArray(data.filesUpdated) ? data.filesUpdated.join(", ") : "";
-      setBackfillMessage(`Backfill completed for ${backfillYear}. Updated: ${files}`);
-      await refreshPlayerProfiles();
-    } catch (e) {
-      setBackfillMessage(
-        e?.message ||
-          "Backfill failed. Ensure local server is running with Supabase service credentials."
-      );
-    } finally {
-      setBackfillRunning(false);
-    }
   };
 
   if (status === "loading") {
@@ -137,145 +111,60 @@ export const AdminsCorner = () => {
     );
   }
 
+  const sections = sectionsForRole(role);
+  const currentId = resolveSectionId(activeTab, sections);
+
+  const renderPanel = (id) => {
+    switch (id) {
+      case "add-player":
+        return <PlayerAdminPanel />;
+      case "app-config":
+        return <ConfigAdminPanel />;
+      case "rondo":
+        return <RondoPanel />;
+      case "personalization":
+        return <PersonalizationPanel />;
+      case "fifa-ratings":
+        return <RatingsAdminPanel />;
+      case "missed-games":
+        return <MissedGamesPanel />;
+      case "rating-insights":
+        return <RatingInsightsPanel />;
+      case "ticker":
+        return <TickerPanel />;
+      case "birthdays":
+        return <BirthdayPanel />;
+      case "member-logins":
+        return <MemberLoginsPanel />;
+      case "backfill":
+        return <BackfillPanel />;
+      default:
+        return <MatchEntry />;
+    }
+  };
+
   return (
-    <div className="attendance">
-      <div className="sub-tab-nav">
-        <div className="stats-view-tabs">
-          <button
-            className={`stats-view-tab ${activeTab === "match-entry" ? "active" : ""}`}
-            onClick={() => setActiveTab("match-entry")}
-          >
-            📝 Match Entry
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "add-player" ? "active" : ""}`}
-            onClick={() => setActiveTab("add-player")}
-          >
-            ➕ Add Player
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "app-config" ? "active" : ""}`}
-            onClick={() => setActiveTab("app-config")}
-          >
-            ⚙️ Config
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "backfill" ? "active" : ""}`}
-            onClick={() => setActiveTab("backfill")}
-          >
-            🔁 Backfill
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "rondo" ? "active" : ""}`}
-            onClick={() => setActiveTab("rondo")}
-          >
-            🤖 Rondo
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "personalization" ? "active" : ""}`}
-            onClick={() => setActiveTab("personalization")}
-          >
-            ✨ Personalization
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "fifa-ratings" ? "active" : ""}`}
-            onClick={() => setActiveTab("fifa-ratings")}
-          >
-            🎴 FIFA ratings
-          </button>
-          <button
-            className={`stats-view-tab ${activeTab === "missed-games" ? "active" : ""}`}
-            onClick={() => setActiveTab("missed-games")}
-          >
-            🚫 Missed games
-          </button>
-          {role === "admin" && (
-            <button
-              className={`stats-view-tab ${activeTab === "rating-insights" ? "active" : ""}`}
-              onClick={() => setActiveTab("rating-insights")}
-            >
-              📊 Rating Insights
-            </button>
-          )}
-          {role === "admin" && (
-            <button
-              className={`stats-view-tab ${activeTab === "ticker" ? "active" : ""}`}
-              onClick={() => setActiveTab("ticker")}
-            >
-              📰 Ticker
-            </button>
-          )}
-          {role === "admin" && (
-            <button
-              className={`stats-view-tab ${activeTab === "member-logins" ? "active" : ""}`}
-              onClick={() => setActiveTab("member-logins")}
-            >
-              🔑 Member logins
-            </button>
-          )}
-        </div>
-        <div className="attendance-year-selector">
-          <label className="player-admin-tracked" title="Show all app tabs regardless of config visibility flags">
-            <input
-              type="checkbox"
-              checked={adminViewOverride}
-              onChange={(e) => toggleAdminViewOverride(e.target.checked)}
-            />
-            Admin view (show all tabs)
-          </label>
-          <label>{session.user?.email}</label>
-          <button className="btn btn-secondary" onClick={handleSignOut}>
-            Sign out
-          </button>
-        </div>
+    <div className="attendance admins-corner">
+      <div className="admin-account-bar">
+        <label className="player-admin-tracked" title="Show all app tabs regardless of config visibility flags">
+          <input
+            type="checkbox"
+            checked={adminViewOverride}
+            onChange={(e) => toggleAdminViewOverride(e.target.checked)}
+          />
+          Admin view (show all tabs)
+        </label>
+        <label>{session.user?.email}</label>
+        <button className="btn btn-secondary" onClick={handleSignOut}>
+          Sign out
+        </button>
       </div>
 
       {authError ? <div className="error-message">{authError}</div> : null}
-      {activeTab === "match-entry" ? (
-        <MatchEntry />
-      ) : activeTab === "add-player" ? (
-        <PlayerAdminPanel />
-      ) : activeTab === "app-config" ? (
-        <ConfigAdminPanel />
-      ) : activeTab === "rondo" ? (
-        <RondoPanel />
-      ) : activeTab === "personalization" ? (
-        <PersonalizationPanel />
-      ) : activeTab === "fifa-ratings" ? (
-        <RatingsAdminPanel />
-      ) : activeTab === "missed-games" ? (
-        <MissedGamesPanel />
-      ) : activeTab === "rating-insights" && role === "admin" ? (
-        <RatingInsightsPanel />
-      ) : activeTab === "ticker" && role === "admin" ? (
-        <TickerPanel />
-      ) : activeTab === "member-logins" && role === "admin" ? (
-        <MemberLoginsPanel />
-      ) : (
-        <div className="player-admin-panel">
-          <h3>Backfill JSON from Supabase</h3>
-          <p className="player-admin-help">
-            One-click backfill. 2024/2025 updates weekly attendance JSON only. 2026+ updates weekly,
-            attendance leaderboard, stats leaderboard, and player profiles JSON.
-          </p>
-          <div className="player-admin-add-row">
-            <Select value={backfillYear} onChange={(e) => setBackfillYear(e.target.value)}>
-              {["2024", "2025", "2026", "2027", "2028", "2029", "2030"].map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </Select>
-            <button className="btn btn-primary" onClick={runBackfill} disabled={backfillRunning}>
-              {backfillRunning ? "Running..." : "Backfill"}
-            </button>
-          </div>
-          {backfillMessage ? <div className="info-message">{backfillMessage}</div> : null}
-          <p className="player-admin-help">
-            Start local server with: <code>node --env-file=.env scripts/save-match-server.js</code>
-          </p>
-        </div>
-      )}
+      <div className="admin-layout">
+        <AdminNav sections={sections} activeId={currentId} onSelect={setActiveTab} />
+        <div className="admin-layout__panel">{renderPanel(currentId)}</div>
+      </div>
     </div>
   );
 };

@@ -1,0 +1,239 @@
+/* The festive look of a birthday date. The app root gets .birthday-day; the banner and confetti are in BirthdayBanner. */
+.birthday-day::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  z-index: 1200;
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #a855f7, #f43f5e);
+  background-size: 200% 100%;
+  animation: birthday-shimmer 3s linear infinite;
+}
+
+.birthday-day .brand-icon {
+  display: inline-block;
+  animation: birthday-bounce 1.6s ease-in-out infinite;
+}
+
+.birthday-banner {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: min(94vw, 720px);
+  padding: 0.8rem 1.1rem;
+  color: #1f1300;
+  font-size: 1.1rem;
+  font-weight: 800;
+  background: linear-gradient(120deg, #fde047, #fb7185, #c084fc, #60a5fa, #fde047);
+  background-size: 300% 100%;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.45), 0 0 34px rgba(244, 63, 94, 0.65), 0 10px 30px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  animation:
+    birthday-drop 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both,
+    birthday-gradient 4s linear infinite,
+    birthday-pulse 1.6s ease-in-out 0.8s infinite;
+}
+
+.birthday-banner__icon {
+  font-size: 1.7rem;
+  animation: birthday-bounce 1.2s ease-in-out infinite;
+}
+
+.birthday-banner__text {
+  overflow-wrap: anywhere;
+}
+
+.birthday-banner__close {
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.55);
+  border: 0;
+  border-radius: 50%;
+}
+
+.birthday-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.birthday-confetti span {
+  position: absolute;
+  top: -16px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: birthday-fall linear infinite;
+}
+
+@keyframes birthday-gradient {
+  to { background-position: -300% 0; }
+}
+
+@keyframes birthday-pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.05; }
+}
+
+@keyframes birthday-fall {
+  0% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0.9; translate: 30px 105vh; rotate: 540deg; }
+}
+
+@keyframes birthday-drop {
+  from { opacity: 0; translate: 0 -40px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes birthday-shimmer {
+  to { background-position: -200% 0; }
+}
+
+@keyframes birthday-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* The first-visit splash */
+.birthday-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, rgba(147, 51, 234, 0.82), rgba(15, 23, 42, 0.92) 70%);
+  animation: birthday-fade 0.5s ease-out both;
+}
+
+.birthday-splash__card {
+  position: relative;
+  z-index: 2;
+  max-width: min(92vw, 640px);
+  padding: 1.6rem 1.4rem 1.8rem;
+  text-align: center;
+  cursor: default;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 28px;
+  box-shadow: 0 0 60px rgba(250, 204, 21, 0.55), 0 0 120px rgba(244, 63, 94, 0.4);
+  backdrop-filter: blur(6px);
+  animation: birthday-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.birthday-splash__cake {
+  font-size: clamp(4rem, 16vw, 7rem);
+  line-height: 1;
+  animation: birthday-bounce 1s ease-in-out infinite;
+}
+
+.birthday-splash__kicker {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.birthday-splash__greeting {
+  margin: 0.4rem 0 1.2rem;
+  font-size: clamp(1.9rem, 7vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  color: transparent;
+  background: linear-gradient(90deg, #fde047, #fb7185, #c084fc, #60a5fa, #fde047);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: birthday-gradient 3s linear infinite;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
+}
+
+.birthday-splash__button {
+  padding: 0.75rem 1.6rem;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1f1300;
+  cursor: pointer;
+  background: linear-gradient(135deg, #fde047, #fb923c);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(251, 146, 60, 0.6);
+  animation: birthday-pulse 1.3s ease-in-out infinite;
+}
+
+.birthday-splash__balloons,
+.birthday-splash__bursts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.birthday-splash__balloons span {
+  position: absolute;
+  bottom: -4rem;
+  animation: birthday-rise linear infinite;
+}
+
+.birthday-splash__bursts span {
+  position: absolute;
+  font-size: 3.4rem;
+  opacity: 0;
+  animation: birthday-burst 2.4s ease-out infinite;
+}
+
+@keyframes birthday-rise {
+  0% { translate: 0 0; rotate: -8deg; }
+  50% { rotate: 8deg; }
+  100% { translate: 0 -120vh; rotate: -8deg; }
+}
+
+@keyframes birthday-burst {
+  0% { opacity: 0; scale: 0.2; }
+  25% { opacity: 1; scale: 1.6; }
+  100% { opacity: 0; scale: 2.4; }
+}
+
+@keyframes birthday-pop {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes birthday-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .birthday-confetti,
+  .birthday-splash__balloons,
+  .birthday-splash__bursts { display: none; }
+  .birthday-day::before,
+  .birthday-day .brand-icon,
+  .birthday-banner,
+  .birthday-banner__icon,
+  .birthday-splash,
+  .birthday-splash__card,
+  .birthday-splash__cake,
+  .birthday-splash__greeting,
+  .birthday-splash__button { animation: none; }
+}

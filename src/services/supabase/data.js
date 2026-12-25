@@ -568,6 +568,59 @@ export const deleteTickerMessage = async (id) => {
   if (error) throw explainMissingTickerTable(error);
 };
 
+const BIRTHDAY_COLUMNS = "id,month,day,player_name,greeting,rondo_message,enabled";
+const UNIQUE_VIOLATION = "23505";
+
+const explainBirthdayError = (error) => {
+  if (error?.code === TABLE_MISSING) {
+    return new Error("birthday_celebrations is not in the database yet. Run supabase/schema.sql and rls.sql.");
+  }
+  if (error?.code === UNIQUE_VIOLATION) return new Error("That date already has a celebration. Edit it instead.");
+  return error;
+};
+
+/** Every birthday celebration (open to guests, so the site can celebrate). Returns null when the table is not there yet. */
+export const fetchBirthdayCelebrations = async () => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("birthday_celebrations")
+    .select(BIRTHDAY_COLUMNS)
+    .order("month", { ascending: true })
+    .order("day", { ascending: true });
+  if (error) {
+    if (error.code === TABLE_MISSING) return null;
+    throw error;
+  }
+  return data || [];
+};
+
+/** Admin only. Adds a celebration (no `id`) or changes one (with `id`); resolves to the saved row. */
+export const saveBirthdayCelebration = async ({ id = null, month, day, playerName, greeting, rondoMessage, enabled }) => {
+  ensureClient();
+  const row = {
+    month,
+    day,
+    player_name: playerName.trim(),
+    greeting: greeting.trim(),
+    rondo_message: rondoMessage.trim(),
+    enabled,
+    updated_at: new Date().toISOString(),
+  };
+  const query = id
+    ? supabase.from("birthday_celebrations").update(row).eq("id", id)
+    : supabase.from("birthday_celebrations").insert(row);
+  const { data, error } = await query.select(BIRTHDAY_COLUMNS).single();
+  if (error) throw explainBirthdayError(error);
+  return data;
+};
+
+/** Admin only. */
+export const deleteBirthdayCelebration = async (id) => {
+  ensureClient();
+  const { error } = await supabase.from("birthday_celebrations").delete().eq("id", id);
+  if (error) throw explainBirthdayError(error);
+};
+
 const FUNCTION_MISSING = "PGRST202";
 
 /** Admin only: every member login with its last sign-in (see get_member_logins() in rls.sql). */

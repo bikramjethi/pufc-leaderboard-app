@@ -987,3 +987,24 @@ from (values
 where not exists (select 1 from public.ticker_messages);
 
 notify pgrst, 'reload schema';
+
+-- Birthday celebrations, set up in Admins Corner > Birthdays. One row per calendar date (month and
+-- day, no year), so it repeats every year: on that date (in each visitor's own timezone) the whole
+-- site shows the greeting with confetti, and Rondo says the Rondo message. `player_name` is whatever
+-- the admin wants shown (a nickname, say). {name} in the texts is replaced by it. 29 Feb is shown on
+-- 28 Feb in years without one. Safe to run more than once.
+create table if not exists public.birthday_celebrations (
+  id bigint generated always as identity primary key,
+  month smallint not null check (month between 1 and 12),
+  day smallint not null check (day between 1 and 31),
+  player_name text not null check (char_length(btrim(player_name)) >= 1),
+  greeting text not null default '',
+  rondo_message text not null default '',
+  enabled boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint birthday_celebrations_one_per_date unique (month, day),
+  constraint birthday_celebrations_valid_date check (
+    day <= case when month = 2 then 29 when month in (4, 6, 9, 11) then 30 else 31 end
+  )
+);

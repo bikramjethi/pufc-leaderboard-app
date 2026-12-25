@@ -1866,3 +1866,20 @@ $$;
 revoke all on function public.admin_all_rating_votes() from public;
 revoke execute on function public.admin_all_rating_votes() from anon;
 grant execute on function public.admin_all_rating_votes() to authenticated;
+
+-- Birthday celebrations: everyone can read them (guests see the celebration too); only admins can
+-- add, change or delete them (Admins Corner > Birthdays).
+alter table public.birthday_celebrations enable row level security;
+
+drop policy if exists "public read birthday celebrations" on public.birthday_celebrations;
+create policy "public read birthday celebrations"
+  on public.birthday_celebrations for select
+  to authenticated, anon
+  using (true);
+
+drop policy if exists "admins can mutate birthday celebrations" on public.birthday_celebrations;
+create policy "admins can mutate birthday celebrations"
+  on public.birthday_celebrations for all
+  to authenticated
+  using (public.current_user_role() = 'admin')
+  with check (public.current_user_role() = 'admin');
