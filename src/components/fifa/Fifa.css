@@ -584,3 +584,9 @@
     order: -1;
   }
 }
+
+.fifa__rated-by {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}

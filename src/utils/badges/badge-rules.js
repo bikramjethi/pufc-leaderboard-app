@@ -30,7 +30,7 @@ export const STREAK_BADGE_MIN_WEEKS = 4;
 /** Appearances with a listed position before Utility + is awarded. */
 export const UTILITY_MIN_APPEARANCES = 10;
 
-/** Votes needed before "most wanted partner" is awarded. */
-export const PARTNER_BADGE_MIN_VOTES = 2;
+/** Picks needed before a teammate-pick badge (Partner in crime, First pick, ...) is awarded. */
+export const PICK_BADGE_MIN_VOTES = 2;
 /** Ballon d'Or places that earn a badge: 1 = winner, 2 = runner-up. */
 export const BALLON_DOR_BADGE_TOP = 2;

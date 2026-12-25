@@ -126,6 +126,8 @@
 
 .profile-card__detail dd {
   margin: 0;
+  min-width: 0; /* let a long answer shrink inside the flex row */
+  overflow-wrap: anywhere; /* wrap even with no spaces, e.g. "jethi,rishav,vinay" */
   text-align: right;
   color: var(--text-primary);
 }

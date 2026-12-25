@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { getPlayerPhotoUrl, removeMemberPhoto, uploadMemberPhoto } from "../../services/supabase/data";
+import { setPlayerPhoto } from "../../services/playerPhotosStore.js";
 import { getPlayerImage } from "../../utils/playerImages";
 import { resizeToJpeg } from "../../utils/image-resize.js";
 
@@ -27,7 +28,9 @@ export const PhotoUpload = ({ playerId, playerName, photo, onChange }) => {
     setError("");
     try {
       const blob = await resizeToJpeg(file);
-      onChange(await uploadMemberPhoto(playerId, blob));
+      const uploaded = await uploadMemberPhoto(playerId, blob);
+      setPlayerPhoto(playerName, uploaded); // the other tabs show it without a reload
+      onChange(uploaded);
     } catch (e) {
       setError(e?.message || "Could not upload the photo.");
     } finally {
@@ -40,6 +43,7 @@ export const PhotoUpload = ({ playerId, playerName, photo, onChange }) => {
     setError("");
     try {
       await removeMemberPhoto(playerId);
+      setPlayerPhoto(playerName, null);
       onChange(null);
     } catch (e) {
       setError(e?.message || "Could not remove the photo.");

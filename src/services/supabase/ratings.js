@@ -105,3 +105,10 @@ export const fetchRaterVotes = async (raterPlayerId) =>
     ...row,
     photo: photoFromRow(row),
   }));
+
+/** Admin only: every rating given to anyone, with the rater's and the rated player's names (and photo). */
+export const fetchAllRatingVotes = async () =>
+  (check(await client().rpc("admin_all_rating_votes")) ?? []).map((row) => ({
+    ...row,
+    photo: photoFromRow(row),
+  }));

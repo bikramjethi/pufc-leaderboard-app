@@ -1773,3 +1773,54 @@ create trigger notify_lineup_posted
   for each row execute function public.notify_lineup_posted();
 
 notify pgrst, 'reload schema';
+
+-- Admins Corner "Rating Insights", "Rated by whom": every rating given to anyone, with who gave it.
+-- Admin only, like the two functions above. One call feeds both the per-player counts and the cards.
+create or replace function public.admin_all_rating_votes()
+returns table (
+  rater_player_id bigint,
+  rater_name text,
+  player_id bigint,
+  player_name text,
+  "position" text,
+  pac int,
+  sho int,
+  pas int,
+  dri int,
+  def int,
+  phy int,
+  updated_at timestamptz,
+  photo_path text,
+  photo_updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select
+      v.rater_player_id,
+      r.player_name,
+      p.id,
+      p.player_name,
+      v.position,
+      v.pac::int, v.sho::int, v.pas::int, v.dri::int, v.def::int, v.phy::int,
+      v.updated_at,
+      mp.photo_path,
+      mp.photo_updated_at
+    from public.player_rating_votes v
+    join public.players p on p.id = v.player_id
+    join public.players r on r.id = v.rater_player_id
+    left join public.member_profiles mp on mp.player_id = p.id
+    order by p.player_name, r.player_name;
+end;
+$$;
+
+revoke all on function public.admin_all_rating_votes() from public;
+revoke execute on function public.admin_all_rating_votes() from anon;
+grant execute on function public.admin_all_rating_votes() to authenticated;

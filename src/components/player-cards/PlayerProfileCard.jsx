@@ -13,6 +13,9 @@ const DETAILS = PROFILE_FIELDS.filter((field) => field.cardLabel);
 const BASIC_DETAILS = DETAILS.filter((field) => field.group === "basics");
 const MORE_DETAILS = DETAILS.filter((field) => field.group !== "basics");
 
+// "a,b,c" typed without spaces has no break points; allow a line break after each comma.
+const breakAfterCommas = (text) => (typeof text === "string" ? text.replace(/,(?=\S)/g, ",\u200b") : text);
+
 const DetailList = ({ fields, profile }) => (
   <dl className="profile-card__details">
     {fields
@@ -22,7 +25,7 @@ const DetailList = ({ fields, profile }) => (
           <dt>
             <span aria-hidden="true">{icon}</span> {cardLabel}
           </dt>
-          <dd>{type === "player" ? <MemberName name={profile[key]} /> : profile[key]}</dd>
+          <dd>{type === "player" ? <MemberName name={profile[key]} /> : breakAfterCommas(profile[key])}</dd>
         </div>
       ))}
   </dl>

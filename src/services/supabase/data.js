@@ -342,6 +342,22 @@ export const getPlayerPhotoUrl = (photo) => {
   return photo.version ? `${data.publicUrl}?v=${encodeURIComponent(photo.version)}` : data.publicUrl;
 };
 
+/** Every uploaded profile photo as { name, photo: { path, version } }. Public data; members without one are left out. */
+export const fetchPlayerPhotos = async () => {
+  ensureClient();
+  const { data, error } = await supabase
+    .from("member_profiles")
+    .select("photo_path,photo_updated_at,players(player_name)")
+    .not("photo_path", "is", null);
+  if (error) throw explainMissingProfilesTable(error);
+  return (data || [])
+    .filter((row) => row.players?.player_name)
+    .map((row) => ({
+      name: row.players.player_name,
+      photo: { path: row.photo_path, version: row.photo_updated_at ?? "" },
+    }));
+};
+
 /**
  * Store the member's photo (already resized to JPEG) as <playerId>.jpg, replacing any earlier one,
  * and record it on their profile. Returns { path, version }. The storage policy only lets a member

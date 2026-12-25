@@ -1,7 +1,7 @@
 import { Select } from "../ui/index.js";
 import { useState, useMemo } from "react";
 import { config } from "../../leaderboard-config.js";
-import { getPlayerImage } from "../../utils/playerImages.js";
+import { usePlayerPhotos } from "../../hooks/usePlayerPhotos.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
@@ -54,6 +54,7 @@ const MemberRow = ({ name, className, children, ...rest }) => {
 const isSeasonRemote = (season) => Boolean(config.SUPABASE?.enabled) && Number(season) >= 2026;
 
 export const DefendersCorner = () => {
+  const photoFor = usePlayerPhotos();
   const trackerSeasons = useMemo(() => getTrackerSeasons(), []);
   const minMatches = config.DEFENDERS_CORNER?.minMatches || 5;
   
@@ -295,7 +296,7 @@ export const DefendersCorner = () => {
                   {leastConceded.slice(0, 3).map((p, idx) => (
                     <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
-                        <img src={getPlayerImage(p.name)} alt={p.name} />
+                        <img src={photoFor(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
@@ -358,7 +359,7 @@ export const DefendersCorner = () => {
                   {topScoringDefenders.slice(0, 3).map((p, idx) => (
                     <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
-                        <img src={getPlayerImage(p.name)} alt={p.name} />
+                        <img src={photoFor(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
@@ -421,7 +422,7 @@ export const DefendersCorner = () => {
                   {highestWinPct.slice(0, 3).map((p, idx) => (
                     <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
-                        <img src={getPlayerImage(p.name)} alt={p.name} />
+                        <img src={photoFor(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
@@ -484,7 +485,7 @@ export const DefendersCorner = () => {
                   {mostWins.slice(0, 3).map((p, idx) => (
                     <MemberRow key={p.name} name={p.name} className={`podium-card position-${idx + 1}`}>
                       <div className="podium-bg">
-                        <img src={getPlayerImage(p.name)} alt={p.name} />
+                        <img src={photoFor(p.name)} alt={p.name} />
                       </div>
                       <div className="podium-overlay"></div>
                       <div className="podium-medal">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</div>
@@ -551,8 +552,8 @@ export const DefendersCorner = () => {
                       <div key={`${duo.player1}-${duo.player2}`} className={`duo-card ${idx === 0 ? 'top-duo' : ''}`}>
                         <div className="duo-rank">#{idx + 1}</div>
                         <div className="duo-images">
-                          <img src={getPlayerImage(duo.player1)} alt={duo.player1} />
-                          <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
+                          <img src={photoFor(duo.player1)} alt={duo.player1} />
+                          <img src={photoFor(duo.player2)} alt={duo.player2} />
                         </div>
                         <div className="duo-names">
                           <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
@@ -578,8 +579,8 @@ export const DefendersCorner = () => {
                         <div key={`${duo.player1}-${duo.player2}`} className={`duo-card ${idx === 0 ? 'top-duo' : ''}`}>
                           <div className="duo-rank">#{idx + 1}</div>
                           <div className="duo-images">
-                            <img src={getPlayerImage(duo.player1)} alt={duo.player1} />
-                            <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
+                            <img src={photoFor(duo.player1)} alt={duo.player1} />
+                            <img src={photoFor(duo.player2)} alt={duo.player2} />
                           </div>
                           <div className="duo-names">
                             <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
@@ -605,8 +606,8 @@ export const DefendersCorner = () => {
                       <div key={`${duo.player1}-${duo.player2}`} className={`duo-card ${idx === 0 ? 'top-duo' : ''}`}>
                         <div className="duo-rank">#{idx + 1}</div>
                         <div className="duo-images">
-                          <img src={getPlayerImage(duo.player1)} alt={duo.player1} />
-                          <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
+                          <img src={photoFor(duo.player1)} alt={duo.player1} />
+                          <img src={photoFor(duo.player2)} alt={duo.player2} />
                         </div>
                         <div className="duo-names">
                           <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>
@@ -631,8 +632,8 @@ export const DefendersCorner = () => {
                       <div key={`${duo.player1}-${duo.player2}`} className={`duo-card ${idx === 0 ? 'top-duo' : ''}`}>
                         <div className="duo-rank">#{idx + 1}</div>
                         <div className="duo-images">
-                          <img src={getPlayerImage(duo.player1)} alt={duo.player1} />
-                          <img src={getPlayerImage(duo.player2)} alt={duo.player2} />
+                          <img src={photoFor(duo.player1)} alt={duo.player1} />
+                          <img src={photoFor(duo.player2)} alt={duo.player2} />
                         </div>
                         <div className="duo-names">
                           <span><MemberName name={duo.player1}>{duo.player1}</MemberName></span>

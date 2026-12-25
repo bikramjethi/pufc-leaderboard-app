@@ -1,23 +1,11 @@
-import { normalizeName } from "../member-match.js";
 import { photoFromRow, profileCompletion, rowToProfile } from "../member-profile.js";
 import { entry, makeBadge } from "./rank.js";
-import { PARTNER_BADGE_MIN_VOTES } from "./badge-rules.js";
+import { PICK_BADGE_MIN_VOTES } from "./badge-rules.js";
+import { PICK_BADGES, pickCounts } from "./pick-badges.js";
 
 /** Badges from what members put in their profiles (`profileRows` are member_profiles rows with player_name). */
 
-/** "Partner in crime" picks are stored as the picked player's name: normalised name -> { name, count }. */
-export const partnerPickCounts = (rows) => {
-  const votes = new Map();
-  (rows ?? []).forEach((row) => {
-    const picked = String(row?.partner_in_crime ?? "").trim();
-    const key = normalizeName(picked);
-    if (!key || key === normalizeName(row.player_name)) return;
-    votes.set(key, { name: picked, count: (votes.get(key)?.count ?? 0) + 1 });
-  });
-  return votes;
-};
-
-export const buildProfileBadges = ({ profileRows }) => {
+export const buildProfileBadges = ({ profileRows, rosterNames }) => {
   const rows = profileRows ?? [];
   const out = [];
 
@@ -27,12 +15,14 @@ export const buildProfileBadges = ({ profileRows }) => {
     }
   });
 
-  const votes = partnerPickCounts(rows);
-  const top = Math.max(0, ...[...votes.values()].map((v) => v.count));
-  if (top >= PARTNER_BADGE_MIN_VOTES) {
+  // Each teammate question gives its badge to whoever is picked most (a tie shares it).
+  PICK_BADGES.forEach(({ type, column }) => {
+    const votes = pickCounts(rows, column, [...(rosterNames ?? []), ...rows.map((row) => row?.player_name)]);
+    const top = Math.max(0, ...[...votes.values()].map((v) => v.count));
+    if (top < PICK_BADGE_MIN_VOTES) return;
     votes.forEach((v) => {
-      if (v.count === top) out.push(entry(v.name, makeBadge("partnerVotes", { value: v.count })));
+      if (v.count === top) out.push(entry(v.name, makeBadge(type, { value: v.count })));
     });
-  }
+  });
   return out;
 };

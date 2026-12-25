@@ -51,7 +51,7 @@ export const PROFILE_FIELDS = [
   { key: "warmupSong", column: "warmup_song", group: "offpitch", label: "Warm-up song", icon: "🎧", placeholder: "What's on before kickoff?", maxLength: 60, cardLabel: "Warm-up song" },
   { key: "postMatchOrder", column: "post_match_order", group: "offpitch", label: "Post-match order", icon: "🍕", placeholder: "Chai, pizza, biryani?", maxLength: 40, cardLabel: "After the game" },
   { key: "superstition", column: "superstition", group: "offpitch", label: "Pre-match superstition", icon: "🧦", placeholder: "Same socks, same breakfast?", maxLength: 60, cardLabel: "Superstition" },
-  { key: "dreamFive", column: "dream_five", group: "offpitch", label: "Dream five-a-side", icon: "🌍", placeholder: "Three famous players you'd want on your team", maxLength: 80, cardLabel: "Dream five-a-side" },
+  { key: "dreamFive", column: "dream_five", group: "offpitch", label: "Dream five-a-side", icon: "🌍", placeholder: "Your dream PUFC 5-a-side", maxLength: 80, cardLabel: "Dream five-a-side" },
   { key: "bucketList", column: "bucket_list", group: "offpitch", label: "Football bucket list", icon: "🏆", placeholder: "Win a title, hit a hat trick, play abroad?", maxLength: 80, cardLabel: "Bucket list" },
 
   { key: "funniestMoment", column: "funniest_moment", group: "banter", label: "Funniest PUFC moment", icon: "😂", placeholder: "Your favourite memory with the group", maxLength: 140, multiline: true, cardLabel: "Funniest moment" },

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { config } from "../../leaderboard-config.js";
-import { getPlayerImage } from "../../utils/playerImages.js";
+import { usePlayerPhotos } from "../../hooks/usePlayerPhotos.js";
 import { useIsMember } from "../../context/member-context.js";
 import { MemberName } from "../member-highlight";
 import hallOfFameData from "./hall-of-fame.json";
@@ -12,6 +12,7 @@ const HofCardShell = ({ name, children }) => {
 };
 
 export const HallOfFame = () => {
+  const photoFor = usePlayerPhotos();
   // Sort by induction year (newest first), then by name
   const sortedPlayers = useMemo(() => {
     return [...hallOfFameData].sort((a, b) => {
@@ -48,7 +49,7 @@ export const HallOfFame = () => {
               <div className="hof-card-header">
                 <div className="hof-card-image-container">
                   <img
-                    src={getPlayerImage(player.name)}
+                    src={photoFor(player.name)}
                     alt={player.name}
                     className="hof-card-image"
                   />

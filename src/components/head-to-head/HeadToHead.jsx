@@ -1,7 +1,7 @@
 import { Select } from "../ui/index.js";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { config } from "../../leaderboard-config.js";
-import { getPlayerImage } from "../../utils/playerImages.js";
+import { usePlayerPhotos } from "../../hooks/usePlayerPhotos.js";
 import { fetchSeasonMatches } from "../../services/supabase/data";
 import { useRemoteSeasonResource } from "../../hooks/useRemoteSeasonResource.js";
 import { DataSourceBadge } from "../data-source-badge/DataSourceBadge";
@@ -104,12 +104,13 @@ const getPlayerStats = (matches) => {
 
 // Player Card Component
 const PlayerCard = ({ player, isSelected, onClick, isMini = false }) => {
+  const photoFor = usePlayerPhotos();
   const cardClass = `player-card ${isSelected ? 'selected' : ''} ${isMini ? 'mini' : ''}`;
   
   return (
     <div className={cardClass} onClick={onClick}>
       <div className="player-card-image">
-        <img src={getPlayerImage(player.name)} alt={player.name} />
+        <img src={photoFor(player.name)} alt={player.name} />
         {isSelected && <div className="selected-indicator">✓</div>}
       </div>
       <div className="player-card-info">
@@ -276,6 +277,7 @@ const PlayerCarousel = ({
 };
 
 export const HeadToHead = () => {
+  const photoFor = usePlayerPhotos();
   const selectableSeasons = useMemo(() => getSelectableSeasons(), []);
   const defaultSeason = config.H2H?.defaultSeason || "all";
   
@@ -471,7 +473,7 @@ export const HeadToHead = () => {
               <div className="h2h-versus-display">
                 <div className={`player-stats ${h2hStats.player1.wins > h2hStats.player2.wins ? 'winner' : ''}`}>
                   <img 
-                    src={getPlayerImage(player1)} 
+                    src={photoFor(player1)} 
                     alt={player1} 
                     className="versus-avatar"
                   />
@@ -485,7 +487,7 @@ export const HeadToHead = () => {
                 </div>
                 <div className={`player-stats ${h2hStats.player2.wins > h2hStats.player1.wins ? 'winner' : ''}`}>
                   <img 
-                    src={getPlayerImage(player2)} 
+                    src={photoFor(player2)} 
                     alt={player2} 
                     className="versus-avatar"
                   />
@@ -502,8 +504,8 @@ export const HeadToHead = () => {
               <h3>🤝 Playing Together</h3>
               <div className="together-stats">
                 <div className="together-avatars">
-                  <img src={getPlayerImage(player1)} alt={player1} />
-                  <img src={getPlayerImage(player2)} alt={player2} />
+                  <img src={photoFor(player1)} alt={player1} />
+                  <img src={photoFor(player2)} alt={player2} />
                 </div>
                 <div className="together-record">
                   <span className="record-win">{h2hStats.together.wins}W</span>

@@ -8,7 +8,7 @@ import {
   IRON_MAN_MIN_SEASON_GAMES,
   IRON_MAN_MIN_SHARE,
   MATCH_HERO_MIN_GOALS,
-  PARTNER_BADGE_MIN_VOTES,
+  PICK_BADGE_MIN_VOTES,
   RATE_BADGE_MIN_MATCHES,
   SCORER_BADGE_TOP,
   SCORER_MONTH_MIN_GOALS,
@@ -16,6 +16,7 @@ import {
   STREAK_BADGE_MIN_WEEKS,
   UTILITY_MIN_APPEARANCES,
 } from "./badge-rules.js";
+import { PICK_BADGES } from "./pick-badges.js";
 
 /**
  * Every badge type in one place: how it reads on a chip, its icon, where it sorts, and the hover
@@ -220,15 +221,20 @@ export const BADGE_TYPES = {
     label: () => "Own-goal champion",
     describe: (b) => `Most own goals in ${b.season} (${b.value}${live(b)})`,
   },
-  partnerVotes: {
-    order: 19,
-    icon: "🤝",
-    title: "Most wanted partner",
-    howToEarn: `Be picked as "partner in crime" by more teammates than anyone else (at least ${PARTNER_BADGE_MIN_VOTES} picks).`,
-    label: () => "Most wanted partner",
-    showValue: (b) => `×${b.value}`,
-    describe: (b) => `Picked as "partner in crime" by ${plural(b.value, "teammate")}`,
-  },
+  ...Object.fromEntries(
+    PICK_BADGES.map(({ type, icon, title, ask }, i) => [
+      type,
+      {
+        order: 19 + i * 0.1,
+        icon,
+        title,
+        howToEarn: `Be named as ${ask} by more teammates than anyone else (at least ${PICK_BADGE_MIN_VOTES} picks).`,
+        label: () => title,
+        showValue: (b) => `×${b.value}`,
+        describe: (b) => `Named as ${ask} by ${plural(b.value, "teammate")}`,
+      },
+    ])
+  ),
   profileComplete: {
     order: 20,
     icon: "🎨",

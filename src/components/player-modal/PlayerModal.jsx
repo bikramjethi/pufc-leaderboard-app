@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { getPlayerImage } from "../../utils/playerImages";
+import { usePlayerPhotos } from "../../hooks/usePlayerPhotos.js";
 import { DEFAULT_STATS_LEADERBOARD_COLUMNS } from "../../utils/stats-leaderboard-columns.js";
 
 export const PlayerModal = ({
@@ -11,6 +11,7 @@ export const PlayerModal = ({
   extraSections = null,
   onClose,
 }) => {
+  const photoFor = usePlayerPhotos();
   // Close on Escape key
   useEffect(() => {
     const handleEscape = (e) => {
@@ -92,7 +93,7 @@ export const PlayerModal = ({
           {/* Player Image Container */}
           <div className="card-image-container">
             <img 
-              src={getPlayerImage(player.name)} 
+              src={photoFor(player.name)} 
               alt={player.name}
               className="card-player-image"
             />

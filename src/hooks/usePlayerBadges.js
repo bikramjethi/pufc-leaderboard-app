@@ -70,10 +70,11 @@ const useRaterCounts = () => {
  * - profileRows:   member_profiles rows with player_name, for the profile badges (optional)
  * Season stats badges are ready at once; match-sheet badges join them once 2026 matches have loaded.
  * Returns { badgesByPlayer (Map keyed by normalised name; read it with badgesFor), liveSeason,
- * matchesBySeason, attendanceBySeason, lineupSeasons, raterCounts, ratingEnabled }.
+ * matchesBySeason, attendanceBySeason, lineupSeasons, raterCounts, rosterNames, ratingEnabled }.
  */
 export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
   const playerProfiles = usePlayerProfiles();
+  const rosterNames = useMemo(() => playerProfiles.map((profile) => profile.name).filter((name) => name && name !== "Others"), [playerProfiles]);
   const liveSeason = liveSeasonOf(config);
   const raterCounts = useRaterCounts();
   const { dataBySeason: remoteMatches, isLoading } = useRemoteSeasonResource({
@@ -118,10 +119,10 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
         isLoading ? [] : buildScorerPeriodBadges({ matchesBySeason }),
         // Wait for the live numbers rather than briefly awarding badges from the old snapshot.
         isAttendanceLoading ? [] : buildAttendanceBadges({ attendanceBySeason, liveSeason }),
-        buildProfileBadges({ profileRows }),
+        buildProfileBadges({ profileRows, rosterNames }),
         buildRaterBadges({ counts: raterCounts }),
       ]),
-    [seasonDataMap, matchesBySeason, isLoading, attendanceBySeason, isAttendanceLoading, playerProfiles, profileRows, liveSeason, raterCounts]
+    [seasonDataMap, matchesBySeason, isLoading, attendanceBySeason, isAttendanceLoading, playerProfiles, profileRows, rosterNames, liveSeason, raterCounts]
   );
 
   return {
@@ -131,6 +132,7 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
     attendanceBySeason,
     lineupSeasons: LINEUP_SEASONS,
     raterCounts,
+    rosterNames,
     ratingEnabled: isRatingEnabled(),
   };
 };

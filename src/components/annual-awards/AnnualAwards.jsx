@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import annualAwardsSeed from "../../data/annual-awards-data.json";
-import { getPlayerImage } from "../../utils/playerImages";
+import { usePlayerPhotos } from "../../hooks/usePlayerPhotos.js";
 import { useIsMember } from "../../context/member-context.js";
 import { MemberName } from "../member-highlight";
 import "./AnnualAwards.css";
@@ -27,18 +27,14 @@ const normalizeYears = (records) =>
     .filter((record) => Number.isFinite(record.year) && record.year > 0)
     .sort((a, b) => b.year - a.year);
 
-const getBackgroundImage = (winner) => {
-  if (winner.playerPhoto) return winner.playerPhoto;
-  return getPlayerImage(winner.playerName);
-};
-
 const WinnerCard = ({ winner, index }) => {
+  const photoFor = usePlayerPhotos();
   const rank = index + 1;
   const isMe = useIsMember(winner.playerName);
   return (
     <article
       className={`golden-boot-card rank-${rank}${isMe ? " member-row-highlight" : ""}`}
-      style={{ backgroundImage: `url(${getBackgroundImage(winner)})` }}
+      style={{ backgroundImage: `url(${photoFor(winner.playerName, winner.playerPhoto)})` }}
     >
       <div className="golden-boot-overlay" />
       <div className="golden-boot-card-content">

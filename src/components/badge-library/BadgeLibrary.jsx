@@ -75,7 +75,7 @@ export const BadgeLibrary = ({ memberName = null, players = [], seasonDataMap = 
     };
   }, [memberName]);
 
-  const { badgesByPlayer, liveSeason, attendanceBySeason, matchesBySeason, lineupSeasons, raterCounts, ratingEnabled } =
+  const { badgesByPlayer, liveSeason, attendanceBySeason, matchesBySeason, lineupSeasons, raterCounts, rosterNames, ratingEnabled } =
     usePlayerBadgeData({ seasonDataMap, profileRows });
   const playerName = memberName ? (findMemberPlayer(players, seasonDataMap, memberName)?.name ?? memberName) : null;
   const defaultSeason = Number(config.STATS_LEADERBOARD?.defaultSeason);
@@ -93,9 +93,10 @@ export const BadgeLibrary = ({ memberName = null, players = [], seasonDataMap = 
         lineupSeasons,
         profileRows,
         raterCounts,
+        rosterNames,
         ratingEnabled,
       }),
-    [playerName, badgesByPlayer, seasonDataMap, liveSeason, attendanceBySeason, matchesBySeason, lineupSeasons, profileRows, raterCounts, ratingEnabled, defaultSeason]
+    [playerName, badgesByPlayer, seasonDataMap, liveSeason, attendanceBySeason, matchesBySeason, lineupSeasons, profileRows, raterCounts, rosterNames, ratingEnabled, defaultSeason]
   );
 
   const all = sections.flatMap((section) => section.badges);

@@ -8,14 +8,14 @@ import {
   HAT_TRICK_TIERS,
   IRON_MAN_MIN_SEASON_GAMES,
   IRON_MAN_MIN_SHARE,
-  PARTNER_BADGE_MIN_VOTES,
+  PICK_BADGE_MIN_VOTES,
   RATE_BADGE_MIN_MATCHES,
   SCORER_BADGE_TOP,
   STREAK_BADGE_MIN_WEEKS,
 } from "./badge-rules.js";
 import { longestWeekStreaks } from "./match-badges.js";
 import { SCORER_PERIOD_MIN, bestMatchGoals, currentRace } from "./scorer-badges.js";
-import { partnerPickCounts } from "./profile-badges.js";
+import { PICK_BADGE_BY_TYPE, PICK_BADGES, pickCounts } from "./pick-badges.js";
 import { rankRows, round3 } from "./rank.js";
 
 /**
@@ -38,7 +38,7 @@ export const LIBRARY_SECTIONS = [
   },
   { id: "winning", title: "Winning and defending", blurb: "Results and clean defending.", types: ["winner", "defender"] },
   { id: "versatility", title: "Versatility", blurb: "Play anywhere.", types: ["utility", "allRounder"] },
-  { id: "community", title: "Profile and community", blurb: "Be part of the squad.", types: ["profileComplete", "partnerVotes", "joined"] },
+  { id: "community", title: "Profile and community", blurb: "Be part of the squad.", types: ["profileComplete", ...PICK_BADGES.map((badge) => badge.type), "joined"] },
   { id: "recognition", title: "Recognition", blurb: "Given by the group.", types: ["hallOfFame", "ballonDor"] },
   { id: "miscellaneous", title: "Miscellaneous", blurb: "The odd ones out.", types: ["ownGoals"] },
 ];
@@ -211,6 +211,17 @@ const periodProgress = (type, ctx) => {
 const careerTotal = (seasonDataMap, key, field) =>
   Object.values(seasonDataMap ?? {}).reduce((sum, rows) => sum + (Number(findByName(rows, key)?.[field]) || 0), 0);
 
+/** Progress for a teammate-pick badge: picks you have against the most picks anyone has (or the minimum). */
+const pickProgress = ({ column, ask }, ctx) => {
+  const roster = [...(ctx.rosterNames ?? []), ...(ctx.profileRows ?? []).map((row) => row?.player_name)];
+  const picks = pickCounts(ctx.profileRows, column, roster);
+  const mine = picks.get(ctx.key)?.count ?? 0;
+  const top = Math.max(0, ...[...picks.values()].map((v) => v.count));
+  const target = Math.max(PICK_BADGE_MIN_VOTES, top);
+  if (mine >= target) return make(mine, mine, "picks", `${mine} teammates picked you.`, { done: true });
+  return make(mine, target, "picks", `Be the teammate others name as ${ask}.`);
+};
+
 /** Progress for one badge type, or null. `ctx.key` is the normalised member name (null for guests). */
 export const progressFor = (type, ctx) => {
   if (!ctx.key || AWARDED.has(type) || AUTOMATIC_NOTE[type]) return null;
@@ -221,6 +232,7 @@ export const progressFor = (type, ctx) => {
       ? message(`The ${ctx.nextSeason ?? "next"} season race opens with its first game.`)
       : seasonProgress(type, ctx);
   }
+  if (PICK_BADGE_BY_TYPE[type]) return pickProgress(PICK_BADGE_BY_TYPE[type], ctx);
   switch (type) {
     case "hatTricks":
       return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "hatTricks"), HAT_TRICK_TIERS, "hat-tricks");
@@ -234,14 +246,6 @@ export const progressFor = (type, ctx) => {
       return complete
         ? make(total, total, "steps", "Every question answered and your own photo added.", { done: true })
         : make(filled, total, "steps", `${total - filled} more ${total - filled === 1 ? "step" : "steps"} on My Profile (questions and your own photo).`);
-    }
-    case "partnerVotes": {
-      const picks = partnerPickCounts(ctx.profileRows);
-      const mine = picks.get(ctx.key)?.count ?? 0;
-      const top = Math.max(0, ...[...picks.values()].map((v) => v.count));
-      const target = Math.max(PARTNER_BADGE_MIN_VOTES, top);
-      if (mine >= target) return make(mine, mine, "picks", `${mine} teammates picked you.`, { done: true });
-      return make(mine, target, "picks", "Be the teammate others pick as their partner in crime.");
     }
     default:
       return null;
