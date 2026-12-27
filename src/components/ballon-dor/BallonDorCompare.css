@@ -1,0 +1,437 @@
+/* Comparing nominees: sort chips, leader chips, stat bars, the desktop table and the phone side-by-side sheet. */
+
+.bd-grid[hidden] {
+  display: none;
+}
+
+/* ---- Toolbar and sort chips ---------------------------------------------------------------- */
+.bd-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.bd-toolbar .bd-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.bd-viewtoggle {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bd-viewtoggle button {
+  padding: 0.55rem 0.9rem;
+  border: none;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bd-viewtoggle button.is-active {
+  background: var(--accent-primary);
+  color: #fff;
+}
+
+.bd-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.bd-sort__label {
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.bd-sort__chips {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bd-sort__chip {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bd-sort__chip.is-active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
+/* On a phone the chips scroll sideways in one line instead of wrapping into a tall block. */
+.bd-vote--mobile .bd-sort__chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+  scrollbar-width: none;
+}
+
+.bd-vote--mobile .bd-sort__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.bd-vote--mobile .bd-sort__chip {
+  padding: 0.45rem 0.85rem;
+}
+
+/* ---- Rank pill: where a nominee stands on the stat the list is sorted by ---------------------- */
+.bd-rankpill {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent-primary);
+  color: var(--accent-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---- Stat tiles: bar and tint grow with the value ------------------------------------------ */
+.bd-tile {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, #f5c542 calc(var(--bd-r, 0) * 26%), var(--bg-secondary));
+}
+
+.bd-tile__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: calc(var(--bd-r, 0) * 100%);
+  background: linear-gradient(90deg, var(--accent-primary), #f5c542);
+  border-radius: 0 3px 0 0;
+}
+
+.bd-tile.is-best dd {
+  color: #f5c542;
+}
+
+.bd-tile__star {
+  margin-right: 0.15rem;
+  font-size: 0.8em;
+}
+
+/* ---- Desktop table -------------------------------------------------------------------------- */
+.bd-compare-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-card);
+}
+
+.bd-compare {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-compare th,
+.bd-compare td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.bd-compare thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-secondary);
+  font-size: 0.78rem;
+}
+
+.bd-compare__sort {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bd-compare__sort:hover,
+.bd-compare__sort.is-active {
+  color: var(--accent-primary);
+}
+
+.bd-compare__player {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 170px;
+  background: var(--bg-card);
+  text-align: left;
+  font-weight: 700;
+}
+
+.bd-compare thead th:first-child {
+  left: 0;
+  z-index: 3;
+  text-align: left;
+}
+
+.bd-compare .bd-mono {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.8rem;
+}
+
+.bd-compare tbody tr:hover > * {
+  background-color: var(--bg-hover);
+}
+
+.bd-compare tr.is-held-1 .bd-compare__player {
+  box-shadow: inset 4px 0 0 #f5c542;
+}
+
+.bd-compare tr.is-held-2 .bd-compare__player {
+  box-shadow: inset 4px 0 0 #cfd4da;
+}
+
+.bd-compare tr.is-held-3 .bd-compare__player {
+  box-shadow: inset 4px 0 0 #d9955a;
+}
+
+.bd-compare__cell {
+  position: relative;
+  min-width: 78px;
+  background: color-mix(in srgb, #f5c542 calc(var(--bd-r, 0) * 30%), transparent);
+}
+
+.bd-compare__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: calc(var(--bd-r, 0) * 100%);
+  background: linear-gradient(90deg, var(--accent-primary), #f5c542);
+}
+
+.bd-compare__value {
+  position: relative;
+  font-weight: 700;
+}
+
+.bd-compare__cell.is-best .bd-compare__value {
+  color: #f5c542;
+  font-weight: 900;
+}
+
+.bd-compare__pick {
+  min-width: 170px;
+}
+
+.bd-compare__pick .bd-pick__btn {
+  padding: 0.3rem 0;
+  font-size: 0.78rem;
+}
+
+/* ---- Phones: compare toggle, bar button and the side-by-side sheet --------------------------- */
+.bd-cmp-toggle {
+  align-self: flex-start;
+  padding: 0.4rem 0.8rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bd-cmp-toggle.is-on {
+  border-style: solid;
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  background: var(--accent-glow);
+}
+
+.bd-cmp-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bd-bar__compare {
+  width: 100%;
+}
+
+.bd-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.bd-sheet__panel {
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 1rem 0.9rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  background: var(--bg-card);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.bd-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+
+.bd-sheet__head h3 {
+  margin: 0;
+}
+
+.bd-sheet__close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.bd-sheet__grid {
+  display: grid;
+  gap: 0.4rem 0.5rem;
+}
+
+.bd-sheet__who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.bd-sheet__remove {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-decoration: underline;
+}
+
+.bd-sheet__label {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.bd-sheet__cell {
+  position: relative;
+  overflow: hidden;
+  padding: 0.5rem 0.3rem 0.6rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, #f5c542 calc(var(--bd-r, 0) * 22%), var(--bg-secondary));
+  text-align: center;
+}
+
+.bd-sheet__value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-sheet__cell.is-best .bd-sheet__value {
+  color: #f5c542;
+}
+
+.bd-sheet__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: calc(var(--bd-r, 0) * 100%);
+  background: linear-gradient(90deg, var(--accent-primary), #f5c542);
+}
+
+.bd-sheet__pick {
+  margin-top: 0.7rem;
+}
+
+.bd-sheet__pick .bd-pick {
+  grid-template-columns: 1fr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-sheet {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---- Phones: compare toggle in the card head, and the hint line under the sort chips --------- */
+.bd-row__head .bd-cmp-toggle {
+  flex: none;
+  align-self: auto;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.bd-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.bd-hint--ready {
+  border-style: solid;
+  border-color: var(--accent-primary);
+  background: var(--accent-glow);
+}
+
+.bd-hint--ready .btn {
+  flex: 1;
+}
+
+.bd-hint__clear {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bd-compare__cell.is-na {
+  color: var(--text-muted);
+  background: transparent;
+}

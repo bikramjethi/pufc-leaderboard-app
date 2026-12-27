@@ -26,13 +26,14 @@ export const STATUS_ACTIONS = {
 export const seasonToForm = (row) => ({
   title: row.title ?? "",
   eligibilityPct: String(row.eligibility_pct),
+  eligibilityBasis: row.eligibility_basis ?? "top_attendee",
   pointsFirst: String(row.points_first),
   pointsSecond: String(row.points_second),
   pointsThird: String(row.points_third),
   placesToPublish: String(row.places_to_publish),
-  showVotingTab: Boolean(row.show_voting_tab),
+  votingTabVisibility: row.voting_tab_visibility ?? "hidden",
   votingTabLabel: row.voting_tab_label ?? "",
-  showResultsTab: Boolean(row.show_results_tab),
+  resultsTabVisibility: row.results_tab_visibility ?? "hidden",
   resultsTabLabel: row.results_tab_label ?? "",
   votingClosesAt: toLocalInput(row.voting_closes_at),
 });
@@ -41,13 +42,14 @@ export const seasonToForm = (row) => ({
 export const formToPatch = (form) => ({
   title: form.title.trim(),
   eligibility_pct: Number(form.eligibilityPct),
+  eligibility_basis: form.eligibilityBasis,
   points_first: Number(form.pointsFirst),
   points_second: Number(form.pointsSecond),
   points_third: Number(form.pointsThird),
   places_to_publish: Number(form.placesToPublish),
-  show_voting_tab: form.showVotingTab,
+  voting_tab_visibility: form.votingTabVisibility,
   voting_tab_label: form.votingTabLabel.trim(),
-  show_results_tab: form.showResultsTab,
+  results_tab_visibility: form.resultsTabVisibility,
   results_tab_label: form.resultsTabLabel.trim(),
   voting_closes_at: fromLocalInput(form.votingClosesAt),
 });
@@ -59,6 +61,19 @@ const wholeNumber = (value, min, max) => {
   return number >= min && number <= max;
 };
 
+/** What the qualifying % is taken of. The ids are the values stored in ballon_dor_seasons.eligibility_basis. */
+export const ELIGIBILITY_BASES = [
+  { id: "top_attendee", label: "of the top attendee's matches", short: "top attendee" },
+  { id: "all_games", label: "of all games played that season", short: "games played" },
+];
+
+/** Who sees a member tab. The ids are the values stored in ballon_dor_seasons.*_tab_visibility. */
+export const TAB_VISIBILITY = [
+  { id: "hidden", label: "Hidden" },
+  { id: "admins", label: "Admins only (test it first)" },
+  { id: "everyone", label: "Everyone" },
+];
+
 const LABEL_MAX = 40;
 const TITLE_MAX = 120;
 
@@ -68,11 +83,14 @@ const TITLE_MAX = 120;
  */
 export const validateSeasonForm = (form, season = null, nowMs = Date.now()) => {
   if (form.title.length > TITLE_MAX) return `The title can be at most ${TITLE_MAX} characters.`;
+  if (!ELIGIBILITY_BASES.some((basis) => basis.id === form.eligibilityBasis)) return "Choose what the percentage is taken of.";
   if (!wholeNumber(form.eligibilityPct, 1, 100)) return "The qualifying percentage must be a whole number from 1 to 100.";
   if (![form.pointsFirst, form.pointsSecond, form.pointsThird].every((points) => wholeNumber(points, 0, 1000))) {
     return "Points must be whole numbers, 0 or more.";
   }
   if (!wholeNumber(form.placesToPublish, 1, 50)) return "Places to publish must be a whole number from 1 to 50.";
+  const visibilityOk = (value) => TAB_VISIBILITY.some((option) => option.id === value);
+  if (!visibilityOk(form.votingTabVisibility) || !visibilityOk(form.resultsTabVisibility)) return "Choose who sees each tab.";
   // The database requires both labels, shown or not.
   const labelOk = (label) => label.trim().length >= 1 && label.trim().length <= LABEL_MAX;
   if (!labelOk(form.votingTabLabel)) return `The voting tab needs a label of 1 to ${LABEL_MAX} characters.`;
@@ -90,16 +108,19 @@ export const validateSeasonForm = (form, season = null, nowMs = Date.now()) => {
 export const isSeasonFormDirty = (form, row) => JSON.stringify(form) !== JSON.stringify(seasonToForm(row));
 
 /**
- * The weekend and weekday cut-offs behind a built nominee list: the top attendee in each sets 100%, and
- * the minimum is that rounded up (50% of 27 is 14), same as the database. The top attendee is always a
- * nominee, so the list itself holds the tops (hand-added nominees are ignored).
+ * The weekend and weekday cut-offs behind a built nominee list, same as the database: the reference
+ * (100%) is the top attendee in each kind, or, for the "all_games" basis, the games played that season
+ * ({ weekend, weekday } from the attendance summary), and the minimum is pct of it rounded up (50% of 27
+ * is 14). The top attendee is always a nominee, so the list itself holds the tops (hand-added nominees
+ * are ignored).
  */
-export const qualifyingThresholds = (nominees, pct) => {
+export const qualifyingThresholds = (nominees, pct, basis = "top_attendee", gameCounts = null) => {
   const built = nominees.filter((nominee) => !nominee.is_manual);
-  const topWeekend = Math.max(0, ...built.map((nominee) => nominee.weekend_matches ?? 0));
-  const topWeekday = Math.max(0, ...built.map((nominee) => nominee.weekday_matches ?? 0));
-  const cut = (top) => Math.ceil((top * pct) / 100);
-  return { topWeekend, topWeekday, minWeekend: cut(topWeekend), minWeekday: cut(topWeekday) };
+  const top = (key) => Math.max(0, ...built.map((nominee) => nominee[key] ?? 0));
+  const refWeekend = basis === "all_games" ? (gameCounts?.weekend ?? 0) : top("weekend_matches");
+  const refWeekday = basis === "all_games" ? (gameCounts?.weekday ?? 0) : top("weekday_matches");
+  const cut = (reference) => Math.ceil((reference * pct) / 100);
+  return { refWeekend, refWeekday, minWeekend: cut(refWeekend), minWeekday: cut(refWeekday) };
 };
 
 /** "Weekend", "Weekday", "Both" or "" (a hand-added nominee) for how a nominee qualified. */
@@ -117,11 +138,22 @@ export const qualifiedVia = (nominee, thresholds) => {
 export const pickBallonDorSeason = (rows) =>
   (rows ?? []).filter((row) => row && row.status !== "draft").sort((a, b) => b.season_year - a.season_year)[0] ?? null;
 
-/** Which member tabs are on for a season, with their names: { vote: { shown, label }, results: { shown, label } }. */
-export const ballonDorTabs = (season) => ({
-  vote: { shown: Boolean(season?.show_voting_tab), label: season?.voting_tab_label || "Vote for your Ballon d'Or" },
-  results: { shown: Boolean(season?.show_results_tab), label: season?.results_tab_label || "Ballon d'Or results" },
-});
+/**
+ * Which member tabs this viewer sees for a season, with their names:
+ * { vote: { shown, adminOnly, label }, results: { ... } }. A tab set to "admins" is shown only to an admin
+ * (`adminOnly` tells the nav to mark it); "everyone" is shown to all; "hidden" to nobody.
+ */
+export const ballonDorTabs = (season, { isAdmin = false } = {}) => {
+  const tab = (visibility, label, fallback) => ({
+    shown: visibility === "everyone" || (visibility === "admins" && isAdmin),
+    adminOnly: visibility === "admins",
+    label: label || fallback,
+  });
+  return {
+    vote: tab(season?.voting_tab_visibility, season?.voting_tab_label, "Vote for your Ballon d'Or"),
+    results: tab(season?.results_tab_visibility, season?.results_tab_label, "Ballon d'Or results"),
+  };
+};
 
 export const CHOICES = [1, 2, 3];
 export const CHOICE_LABELS = { 1: "1st", 2: "2nd", 3: "3rd" };
@@ -169,14 +201,79 @@ export const visibleNominees = (nominees, query) => {
 };
 
 /** The six stats on a nominee card, in the order they are shown (matches won last). */
+/** Goals per match played, to 2 decimals (0 with no matches). Shown instead of clean sheets for outfield players. */
+export const goalsPerGame = (nominee) => (nominee.matches_played > 0 ? Math.round((100 * nominee.goals) / nominee.matches_played) / 100 : 0);
+
 export const NOMINEE_STATS = [
-  { key: "matches_played", label: "Matches played", format: (n) => String(n.matches_played) },
-  { key: "goals", label: "Goals", format: (n) => String(n.goals) },
-  { key: "hat_tricks", label: "Hat-tricks", format: (n) => String(n.hat_tricks) },
-  { key: "clean_sheets", label: "Clean sheets", format: (n) => String(n.clean_sheets) },
-  { key: "win_pct", label: "Win %", format: (n) => `${Number(n.win_pct)}%` },
-  { key: "wins", label: "Matches won", format: (n) => String(n.wins) },
+  { key: "matches_played", short: "Matches", icon: "📅", label: "Matches played", format: (n) => String(n.matches_played) },
+  { key: "goals", short: "Goals", icon: "⚽", label: "Goals", format: (n) => String(n.goals) },
+  { key: "hat_tricks", short: "Hat-tricks", icon: "🎩", label: "Hat-tricks", format: (n) => String(n.hat_tricks) },
+  { key: "goals_per_game", outfieldOnly: true, short: "Goals/game", icon: "🎯", label: "Goals per game", format: (n) => goalsPerGame(n).toFixed(2) },
+  { key: "clean_sheets", gkOnly: true, short: "Clean sheets", icon: "🧤", label: "Clean sheets", format: (n) => String(n.clean_sheets) },
+  { key: "win_pct", short: "Win %", icon: "📈", label: "Win %", format: (n) => `${Number(n.win_pct)}%` },
+  { key: "wins", short: "Wins", icon: "🏆", label: "Matches won", format: (n) => String(n.wins) },
 ];
+
+/**
+ * Whether a stat is shown for a nominee. Clean sheets are a goalkeeper's stat (is_goalkeeper); goals per game
+ * takes its place for everyone else, so every card has six stats.
+ */
+export const statApplies = (stat, nominee) => (stat.gkOnly ? Boolean(nominee?.is_goalkeeper) : stat.outfieldOnly ? !nominee?.is_goalkeeper : true);
+
+/** The stats shown for one nominee, in order. */
+export const nomineeStatList = (nominee) => NOMINEE_STATS.filter((stat) => statApplies(stat, nominee));
+
+/* ---- Comparing nominees ------------------------------------------------------------------------ */
+
+/** A nominee's number for a stat (goals per game is worked out from goals and matches). */
+export const statValue = (nominee, key) => (key === "goals_per_game" ? goalsPerGame(nominee) : Number(nominee[key]) || 0);
+
+/** The most players that can be compared side by side (phones). */
+export const MAX_COMPARE = 3;
+
+/**
+ * Where every nominee stands on each stat: { [statKey]: { max, ranks: Map(playerId -> rank) } }.
+ * Rank 1 is the best; players level on a value share the rank (1, 1, 3).
+ */
+export const statLeaders = (nominees) => {
+  const leaders = {};
+  NOMINEE_STATS.forEach((stat) => {
+    const { key } = stat;
+    // A role-specific stat (clean sheets, goals per game) is ranked only among the players it applies to.
+    const pool = nominees.filter((nominee) => statApplies(stat, nominee));
+    const values = pool.map((nominee) => statValue(nominee, key));
+    leaders[key] = {
+      max: Math.max(0, ...values),
+      count: pool.length,
+      ranks: new Map(pool.map((nominee) => [nominee.player_id, 1 + values.filter((value) => value > statValue(nominee, key)).length])),
+    };
+  });
+  return leaders;
+};
+
+/** 0 to 1: how close a nominee is to the best value of that stat (the bar length and the tile tint). */
+export const statRatio = (nominee, key, leaders) => {
+  const max = leaders?.[key]?.max ?? 0;
+  if (!leaders?.[key]?.ranks.has(nominee.player_id)) return 0;
+  return max > 0 ? Math.min(1, statValue(nominee, key) / max) : 0;
+};
+
+/** Whether this nominee has the best value of a stat (and it is more than zero). */
+export const isStatLeader = (nominee, key, leaders) => statValue(nominee, key) > 0 && leaders?.[key]?.ranks.get(nominee.player_id) === 1;
+
+/** Nominees by one stat, best first (ties A to Z), or A to Z for the key "name". Returns a new list. */
+export const sortNominees = (nominees, sortKey) => {
+  const stat = NOMINEE_STATS.find((item) => item.key === sortKey);
+  // Players the stat does not apply to (clean sheets for outfielders, goals per game for goalkeepers) go after everyone who has it.
+  const value = (nominee) => (stat && !statApplies(stat, nominee) ? -1 : statValue(nominee, sortKey));
+  return [...nominees].sort((a, b) => (stat ? value(b) - value(a) || a.player_name.localeCompare(b.player_name) : a.player_name.localeCompare(b.player_name)));
+};
+
+/** Add or remove a player from the compare selection; a full selection ignores a new player. */
+export const toggleCompare = (ids, id, max = MAX_COMPARE) => {
+  if (ids.includes(id)) return ids.filter((existing) => existing !== id);
+  return ids.length >= max ? ids : [...ids, id];
+};
 
 /* ---- Admin monitoring ------------------------------------------------------------------------ */
 
@@ -234,6 +331,23 @@ export const votingOpen = (season, nowMs = Date.now()) => {
 /** Voting is still "voting" in the database but its cut-off has passed: an admin should stop it to lock the results. */
 export const cutoffPassed = (season, nowMs = Date.now()) =>
   season?.status === "voting" && Boolean(season.voting_closes_at) && new Date(season.voting_closes_at).getTime() <= nowMs;
+
+/** "2d 4h 15m", "3h 12m 05s", "12m 05s" or "45s" for a number of milliseconds (never negative). */
+export const formatTimeLeft = (ms) => {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const two = (n) => String(n).padStart(2, "0");
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${two(s)}s`;
+  if (m > 0) return `${m}m ${two(s)}s`;
+  return `${s}s`;
+};
+
+/** How pressing the countdown feels: "calm" over an hour left, "soon" within the hour, "urgent" in the last 5 minutes. */
+export const countdownTone = (ms) => (ms <= 5 * 60 * 1000 ? "urgent" : ms <= 60 * 60 * 1000 ? "soon" : "calm");
 
 /** The Ceremony tab only exists once voting has closed. */
 export const ceremonyAvailable = (status) => ["closed", "revealing", "final"].includes(status);

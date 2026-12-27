@@ -1,30 +1,43 @@
-import { CHOICES, isBallotComplete } from "../../utils/ballon-dor.js";
-import { BallotSlot, HeldBadge, NomineeStats, PickButtons, SearchBox, VoteHeader } from "./ballot-parts.jsx";
+import { CHOICES, choiceOf, isBallotComplete } from "../../utils/ballon-dor.js";
+import { BallotSlot, HeldBadge, Monogram, NomineeTiles, PickButtons, SearchBox, VoteHeader } from "./ballot-parts.jsx";
+import { CompareTable, RankPill, SortBar, ViewToggle } from "./compare-parts.jsx";
 
 /** Desktop and tablet: a grid of nominee cards with a ballot panel that stays beside it while you scroll. */
 export const VoteDesktop = ({ vote }) => {
-  const { season, title, nominees, shown, ballot, query, setQuery, canVote, dirty, busy, notice, error, byId, hasSaved, onCancel, onPick, onClear, onSubmit } = vote;
+  const { season, title, nominees, shown, ballot, query, setQuery, leaders, sortKey, setSortKey, view, setView, canVote, dirty, busy, notice, error, byId, hasSaved, onCancel, onPick, onClear, onSubmit } = vote;
   const complete = isBallotComplete(ballot);
   const points = { 1: season.points_first, 2: season.points_second, 3: season.points_third };
 
   return (
     <div className="bd-vote bd-vote--desktop">
-      <VoteHeader season={season} title={title} open={canVote} />
+      <VoteHeader season={season} title={title} open={canVote} clockOffset={vote.clockOffset} onElapsed={vote.onElapsed} />
       <div className="bd-vote__body">
         <section className="bd-vote__nominees" aria-label="Nominees">
-          <SearchBox query={query} onQuery={setQuery} count={shown.length} total={nominees.length} />
+          <div className="bd-toolbar">
+            <SearchBox query={query} onQuery={setQuery} count={shown.length} total={nominees.length} />
+            <ViewToggle view={view} onView={setView} />
+          </div>
+          {view === "cards" ? <SortBar sortKey={sortKey} onSort={setSortKey} /> : null}
           {shown.length === 0 ? <p className="bd-empty">No nominee matches "{query}".</p> : null}
-          <ul className="bd-grid">
-            {shown.map((nominee) => (
-              <li key={nominee.player_id} className="bd-card">
-                <div className="bd-card__head">
-                  <h3 className="bd-card__name">{nominee.player_name}</h3>
-                  <HeldBadge nominee={nominee} ballot={ballot} />
-                </div>
-                <NomineeStats nominee={nominee} />
-                {canVote ? <PickButtons nominee={nominee} ballot={ballot} onPick={onPick} disabled={busy} /> : null}
-              </li>
-            ))}
+          {view === "table" ? (
+            <CompareTable nominees={shown} leaders={leaders} ballot={ballot} canVote={canVote} busy={busy} sortKey={sortKey} onSort={setSortKey} onPick={onPick} />
+          ) : null}
+          <ul className="bd-grid" hidden={view === "table"}>
+            {shown.map((nominee) => {
+              const held = choiceOf(ballot, nominee.player_id);
+              return (
+                <li key={nominee.player_id} className={`bd-card${held ? ` is-held is-held-${held}` : ""}`}>
+                  <div className="bd-card__head">
+                    <Monogram name={nominee.player_name} held={held} />
+                    <h3 className="bd-card__name">{nominee.player_name}</h3>
+                    <RankPill nominee={nominee} sortKey={sortKey} leaders={leaders} />
+                    <HeldBadge nominee={nominee} ballot={ballot} />
+                  </div>
+                  <NomineeTiles nominee={nominee} leaders={leaders} />
+                  {canVote ? <PickButtons nominee={nominee} ballot={ballot} onPick={onPick} disabled={busy} /> : null}
+                </li>
+              );
+            })}
           </ul>
         </section>
 

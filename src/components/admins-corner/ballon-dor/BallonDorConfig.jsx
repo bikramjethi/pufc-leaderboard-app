@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import {
   buildBallonDorNominees,
   fetchBallonDorNominees,
+  fetchSeasonGameCounts,
   setBallonDorStatus,
   updateBallonDorSeason,
 } from "../../../services/supabase/ballonDor.js";
 import {
+  ELIGIBILITY_BASES,
   STATUS_ACTIONS,
   STATUS_LABELS,
+  TAB_VISIBILITY,
   formToPatch,
   isSeasonFormDirty,
   seasonToForm,
@@ -25,11 +28,17 @@ const NumberField = ({ label, hint, value, onChange, min, max, disabled }) => (
   </label>
 );
 
-const TabRow = ({ title, hint, shown, label, onShown, onLabel }) => (
+const TabRow = ({ title, hint, visibility, label, onVisibility, onLabel }) => (
   <div className="ballon-dor-admin__tab-row">
-    <label className="player-admin-tracked">
-      <input type="checkbox" checked={shown} onChange={(e) => onShown(e.target.checked)} />
-      <strong>{title}</strong>
+    <label className="ballon-dor-admin__field">
+      <span>{title}</span>
+      <select value={visibility} onChange={(e) => onVisibility(e.target.value)}>
+        {TAB_VISIBILITY.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </label>
     <label className="ballon-dor-admin__field ballon-dor-admin__field--wide">
       <span>Tab name</span>
@@ -48,6 +57,7 @@ export const BallonDorConfig = ({ season, onChanged }) => {
   const year = season.season_year;
   const [form, setForm] = useState(() => seasonToForm(season));
   const [nominees, setNominees] = useState([]);
+  const [gameCounts, setGameCounts] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ kind: "", text: "" });
 
@@ -60,6 +70,7 @@ export const BallonDorConfig = ({ season, onChanged }) => {
   const loadNominees = useCallback(async () => {
     try {
       setNominees(await fetchBallonDorNominees(year));
+      setGameCounts(await fetchSeasonGameCounts(year).catch(() => null));
     } catch (e) {
       setMessage({ kind: "error", text: e?.message || "Could not load the nominees." });
     }
@@ -110,7 +121,8 @@ export const BallonDorConfig = ({ season, onChanged }) => {
     if (ok) onChanged();
   };
 
-  const thresholds = qualifyingThresholds(nominees, season.eligibility_pct);
+  const thresholds = qualifyingThresholds(nominees, season.eligibility_pct, season.eligibility_basis, gameCounts);
+  const allGames = season.eligibility_basis === "all_games";
   const actions = STATUS_ACTIONS[season.status] ?? [];
   const placesTooMany = nominees.length > 0 && Number(form.placesToPublish) > nominees.length;
 
@@ -129,7 +141,7 @@ export const BallonDorConfig = ({ season, onChanged }) => {
           </p>
         ) : null}
         <div className="ballon-dor-admin__grid">
-          <NumberField label="Nominees: % of the top attendee" hint="Weekend and weekday matches are judged separately. Rebuild the nominee list after changing it." value={form.eligibilityPct} onChange={set("eligibilityPct")} min={1} max={100} disabled={locked} />
+          <NumberField label="Nominees: qualifying %" hint="Weekend and weekday matches are judged separately. Rebuild the nominee list after changing the % or what it is taken of." value={form.eligibilityPct} onChange={set("eligibilityPct")} min={1} max={100} disabled={locked} />
           <NumberField label="Places to publish" hint="Results show places 1 to this number." value={form.placesToPublish} onChange={set("placesToPublish")} min={1} max={50} disabled={locked} />
           <NumberField label="Points: 1st choice" value={form.pointsFirst} onChange={set("pointsFirst")} min={0} disabled={locked} />
           <NumberField label="Points: 2nd choice" value={form.pointsSecond} onChange={set("pointsSecond")} min={0} disabled={locked} />
@@ -157,25 +169,45 @@ export const BallonDorConfig = ({ season, onChanged }) => {
           </div>
         ) : null}
 
+        <fieldset className="ballon-dor-admin__basis" disabled={locked}>
+          <legend>The qualifying % is taken...</legend>
+          {ELIGIBILITY_BASES.map((basis) => (
+            <label key={basis.id} className="player-admin-tracked">
+              <input
+                type="radio"
+                name={`eligibility-basis-${year}`}
+                value={basis.id}
+                checked={form.eligibilityBasis === basis.id}
+                onChange={() => set("eligibilityBasis")(basis.id)}
+              />
+              <span>
+                {form.eligibilityPct || "?"}% {basis.label}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
         <h4>Member tabs</h4>
         <p className="player-admin-help">
-          Each tab is shown or hidden on its own and has its own name. A tab only appears to members once the season is
-          out of draft. Both start hidden.
+          Each tab has its own visibility and its own name. A tab only appears once the season is out of draft. Both start
+          hidden. "Admins only" shows the tab to admins alone, so you can rehearse the whole flow (vote, stop, reveal) before
+          members can see it; afterwards clear the votes and set the season back to draft. It only hides the tab: switch it
+          to Everyone when you are ready.
         </p>
         <TabRow
-          title="Show the voting tab"
+          title="Voting tab"
           hint='For example "Vote for your Ballon d&apos;Or" or "Your favourite for the season".'
-          shown={form.showVotingTab}
+          visibility={form.votingTabVisibility}
           label={form.votingTabLabel}
-          onShown={set("showVotingTab")}
+          onVisibility={set("votingTabVisibility")}
           onLabel={set("votingTabLabel")}
         />
         <TabRow
-          title="Show the results tab"
+          title="Results tab"
           hint='For example "Ballon d&apos;Or results" or "The winners".'
-          shown={form.showResultsTab}
+          visibility={form.resultsTabVisibility}
           label={form.resultsTabLabel}
-          onShown={set("showResultsTab")}
+          onVisibility={set("resultsTabVisibility")}
           onLabel={set("resultsTabLabel")}
         />
 
@@ -213,9 +245,12 @@ export const BallonDorConfig = ({ season, onChanged }) => {
       <section className="ballon-dor-admin__card">
         <h4>Nominees ({nominees.length})</h4>
         <p className="player-admin-help">
-          Weekend and weekday matches in {year} are judged separately: the top attendee in each sets 100%, and anyone who
-          reached {season.eligibility_pct}% of that (rounded up) in either one is a nominee, listed once. Nothing else is
-          checked. Stats are copied from the {year} leaderboard when you build the list and stay fixed once voting opens.
+          Weekend and weekday matches in {year} are judged separately.{" "}
+          {allGames
+            ? "The games played that season in each kind set 100%"
+            : "The top attendee in each kind sets 100%"}
+          , and anyone who reached {season.eligibility_pct}% of that (rounded up) in either one is a nominee, listed once.
+          Nothing else is checked. Stats are copied from the {year} leaderboard when you build the list and stay fixed once voting opens.
         </p>
         <div className="player-admin-toolbar">
           <button type="button" className="btn btn-secondary" onClick={build} disabled={busy || !isDraft || dirty}>
@@ -226,8 +261,8 @@ export const BallonDorConfig = ({ season, onChanged }) => {
         </div>
         {nominees.length > 0 ? (
           <p className="player-admin-help">
-            Weekend: {thresholds.minWeekend}+ matches (top attendee {thresholds.topWeekend}). Weekday: {thresholds.minWeekday}+
-            matches (top attendee {thresholds.topWeekday}).
+            Weekend: {thresholds.minWeekend}+ matches ({allGames ? "games played" : "top attendee"} {thresholds.refWeekend}).
+            Weekday: {thresholds.minWeekday}+ matches ({allGames ? "games played" : "top attendee"} {thresholds.refWeekday}).
           </p>
         ) : null}
         {placesTooMany ? (
@@ -259,6 +294,7 @@ export const BallonDorConfig = ({ season, onChanged }) => {
                     <td>{index + 1}</td>
                     <td>
                       {nominee.player_name}
+                      {nominee.is_goalkeeper ? <em> (GK)</em> : null}
                       {nominee.is_manual ? <em> (added by hand)</em> : null}
                     </td>
                     <td>{nominee.matches_played}</td>

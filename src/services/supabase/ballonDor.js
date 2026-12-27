@@ -48,12 +48,36 @@ export const fetchBallonDorNominees = async (season) =>
     check(
       await client()
         .from("ballon_dor_nominees")
-        .select("player_id,matches_played,weekend_matches,weekday_matches,goals,hat_tricks,wins,win_pct,clean_sheets,is_manual,players(player_name)")
+        .select("player_id,matches_played,weekend_matches,weekday_matches,goals,hat_tricks,wins,win_pct,clean_sheets,is_goalkeeper,is_manual,players(player_name)")
         .eq("season_year", season)
     ) ?? []
   )
     .map(({ players, ...row }) => ({ ...row, player_name: players?.player_name ?? `#${row.player_id}` }))
     .sort((a, b) => b.matches_played - a.matches_played || a.player_name.localeCompare(b.player_name));
+
+/** Games played that season, by kind, from the attendance summary: { weekend, weekday } or null when there is no row. */
+export const fetchSeasonGameCounts = async (season) => {
+  const row = check(
+    await client().from("attendance_leaderboard_summary").select("weekend_games,midweek_games").eq("season_year", season).maybeSingle()
+  );
+  return row ? { weekend: row.weekend_games ?? 0, weekday: row.midweek_games ?? 0 } : null;
+};
+
+/**
+ * How far this device's clock is from the database clock, in milliseconds (server minus device), so a
+ * countdown to the voting cut-off matches what the database enforces. 0 when it cannot be read.
+ */
+export const fetchBallonDorClockOffset = async () => {
+  try {
+    const before = Date.now();
+    const iso = check(await client().rpc("ballon_dor_server_time"));
+    const after = Date.now();
+    const server = new Date(iso).getTime();
+    return Number.isFinite(server) ? server - (before + after) / 2 : 0;
+  } catch {
+    return 0;
+  }
+};
 
 /** Seasons that have left draft (open to everyone). The page picks the latest with pickBallonDorSeason. */
 export const fetchOpenBallonDorSeasons = async () =>

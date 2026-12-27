@@ -1,5 +1,5 @@
 import { CHOICES, CHOICE_LABELS } from "../../utils/ballon-dor.js";
-import { NomineeStats } from "./ballot-parts.jsx";
+import { NomineeStats, VoteCountdown } from "./ballot-parts.jsx";
 
 const MEDAL = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
@@ -47,7 +47,7 @@ const Stack = ({ picks }) => (
  * `picks` is { 1: { nominee, points }, 2: ..., 3: ... }. Private to the member: it is built only from the
  * member's own saved ballot, and says so.
  */
-export const MyTopThree = ({ title, year, picks, isMobile, canChange, onChange, notice }) => (
+export const MyTopThree = ({ title, year, picks, isMobile, canChange, onChange, notice, closesAt, clockOffset, onElapsed }) => (
   <div className={`bd-vote bd-vote--summary ${isMobile ? "bd-vote--mobile" : "bd-vote--desktop"}`}>
     <header className="bd-hero">
       <span className="bd-hero__eyebrow">{title}</span>
@@ -60,9 +60,12 @@ export const MyTopThree = ({ title, year, picks, isMobile, canChange, onChange, 
     <div className="bd-summary__foot">
       <p className="bd-head__note">{PRIVACY}</p>
       {canChange ? (
-        <button type="button" className="btn btn-secondary" onClick={onChange}>
-          ✏️ Change my vote
-        </button>
+        <>
+          {closesAt ? <VoteCountdown closesAt={closesAt} offset={clockOffset} onElapsed={onElapsed} compact /> : null}
+          <button type="button" className="btn btn-secondary" onClick={onChange}>
+            ✏️ Change my vote
+          </button>
+        </>
       ) : (
         <p className="bd-head__note">Voting is closed. The results will be announced soon.</p>
       )}

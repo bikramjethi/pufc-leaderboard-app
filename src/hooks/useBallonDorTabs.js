@@ -1,29 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fetchOpenBallonDorSeasons } from "../services/supabase/ballonDor.js";
 import { ballonDorTabs, pickBallonDorSeason } from "../utils/ballon-dor.js";
 
 /** How often the tab switches are re-read, so a tab an admin turns on appears without a reload. */
 const REFRESH_MS = 60_000;
 
-const NO_TABS = ballonDorTabs(null);
-
 /**
- * Which Ballon d'Or member tabs are on right now, and what they are called:
- * { loaded, tabs: { vote: { shown, label }, results: { shown, label } } }.
- * Reads the latest season that has left draft. It never throws: with Supabase off, the tables missing
- * or the network down, no tab is shown (this runs on every page, so it must not break the app).
+ * Which Ballon d'Or member tabs this viewer sees right now, and what they are called:
+ * { loaded, tabs: { vote: { shown, adminOnly, label }, results: { ... } } }.
+ * Reads the latest season that has left draft; a tab set to "admins only" shows only when `isAdmin`.
+ * It never throws: with Supabase off, the tables missing or the network down, no tab is shown (this
+ * runs on every page, so it must not break the app).
  */
-export const useBallonDorTabs = () => {
-  const [state, setState] = useState({ loaded: false, tabs: NO_TABS });
+export const useBallonDorTabs = ({ isAdmin = false } = {}) => {
+  const [state, setState] = useState({ loaded: false, season: null });
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
         const season = pickBallonDorSeason(await fetchOpenBallonDorSeasons());
-        if (!cancelled) setState({ loaded: true, tabs: ballonDorTabs(season) });
+        if (!cancelled) setState({ loaded: true, season });
       } catch {
-        if (!cancelled) setState((prev) => ({ loaded: true, tabs: prev.tabs }));
+        if (!cancelled) setState((prev) => ({ ...prev, loaded: true }));
       }
     };
     const onVisible = () => {
@@ -39,5 +38,6 @@ export const useBallonDorTabs = () => {
     };
   }, []);
 
-  return state;
+  const tabs = useMemo(() => ballonDorTabs(state.season, { isAdmin }), [state.season, isAdmin]);
+  return { loaded: state.loaded, tabs };
 };

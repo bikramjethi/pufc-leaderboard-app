@@ -203,9 +203,12 @@ function App() {
   };
 
   // The Ballon d'Or voting tab: an admin switches it on per season (its name too), so it is read from the database.
-  const ballonDor = useBallonDorTabs();
+  const ballonDor = useBallonDorTabs({ isAdmin: authStatus === "ready" && authRole === "admin" });
   const ballonVoteVisible = adminViewOverride || (ballonDor.loaded && ballonDor.tabs.vote.shown);
   const ballonResultsVisible = adminViewOverride || (ballonDor.loaded && ballonDor.tabs.results.shown);
+
+  // A tab only admins can see (a rehearsal before members get it) is marked so nobody mistakes it for live.
+  const tabLabel = (tab) => (tab.adminOnly ? `${tab.label} (admins only)` : tab.label);
 
   // Get nav items
   const navItems = getNavItems({ adminOverride: adminViewOverride })
@@ -221,9 +224,9 @@ function App() {
         )
         .map((item) =>
           item.id === "ballon-dor-vote"
-            ? { ...item, label: ballonDor.tabs.vote.label }
+            ? { ...item, label: tabLabel(ballonDor.tabs.vote) }
             : item.id === "ballon-dor-results"
-              ? { ...item, label: ballonDor.tabs.results.label }
+              ? { ...item, label: tabLabel(ballonDor.tabs.results) }
               : item
         ),
     }))

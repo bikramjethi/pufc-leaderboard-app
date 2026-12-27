@@ -159,8 +159,7 @@
 }
 
 /* ---- Ballot slots ------------------------------------------------------------------------- */
-.bd-slots,
-.bd-bar__slots {
+.bd-slots {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -396,41 +395,6 @@
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.25);
 }
 
-.bd-bar__slots {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.4rem;
-}
-
-.bd-bar__slot {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-width: 0;
-  padding: 0.35rem 0.4rem;
-  border: 1px dashed var(--border-color);
-  border-radius: 8px;
-  font-size: 0.8rem;
-}
-
-.bd-bar__slot.is-filled {
-  border-style: solid;
-}
-
-.bd-bar__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bd-bar__submit {
-  width: 100%;
-  padding: 0.75rem;
-  font-size: 1rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bd-card {
     transition: none;
@@ -638,4 +602,351 @@
 
 .bd-edit-cancel {
   align-self: flex-start;
+}
+
+/* ---- Nominee cards (desktop) and rows (mobile): monogram, stat tiles, medal buttons -------------- */
+.bd-card,
+.bd-row {
+  position: relative;
+  overflow: hidden;
+  --bd-accent: var(--accent-primary);
+}
+
+/* A thin colour bar along the top; it takes the colour of the choice once the nominee is picked. */
+.bd-card::before,
+.bd-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--bd-accent), transparent);
+  opacity: 0.55;
+}
+
+.bd-card {
+  gap: 0.9rem;
+  padding: 1.1rem 1rem 1rem;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 16px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.bd-card:hover {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.bd-card.is-held-1,
+.bd-row.is-held-1 {
+  --bd-accent: #f5c542;
+}
+
+.bd-card.is-held-2,
+.bd-row.is-held-2 {
+  --bd-accent: #cfd4da;
+}
+
+.bd-card.is-held-3,
+.bd-row.is-held-3 {
+  --bd-accent: #d9955a;
+}
+
+.bd-card.is-held,
+.bd-row.is-held {
+  border-color: var(--bd-accent);
+}
+
+.bd-card.is-held {
+  box-shadow: 0 0 0 1px var(--bd-accent), 0 8px 26px color-mix(in srgb, var(--bd-accent) 28%, transparent);
+}
+
+.bd-card.is-held::before,
+.bd-row.is-held::before {
+  opacity: 1;
+}
+
+.bd-card__head,
+.bd-row__head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.bd-card__name,
+.bd-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bd-mono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--accent-primary), var(--bg-secondary));
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 2px var(--border-color);
+}
+
+.bd-mono--1 {
+  background: linear-gradient(145deg, #f8d767, #c99a14);
+  color: #3b2f00;
+  box-shadow: 0 0 0 2px #f5c542;
+}
+
+.bd-mono--2 {
+  background: linear-gradient(145deg, #e7eaee, #aeb5bd);
+  color: #2a2f35;
+  box-shadow: 0 0 0 2px #cfd4da;
+}
+
+.bd-mono--3 {
+  background: linear-gradient(145deg, #e8b07f, #b87438);
+  color: #3a2108;
+  box-shadow: 0 0 0 2px #d9955a;
+}
+
+.bd-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.bd-tile {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.2rem 0.4rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  text-align: center;
+}
+
+.bd-tile dd {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.bd-tile dt {
+  font-size: 0.62rem;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.bd-pick {
+  gap: 0.45rem;
+}
+
+.bd-pick__btn {
+  padding: 0.5rem 0;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.bd-pick__btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.bd-pick__btn--1:hover:not(:disabled) {
+  border-color: #f5c542;
+  background: rgba(245, 197, 66, 0.14);
+}
+
+.bd-pick__btn--2:hover:not(:disabled) {
+  border-color: #cfd4da;
+  background: rgba(207, 212, 218, 0.14);
+}
+
+.bd-pick__btn--3:hover:not(:disabled) {
+  border-color: #d9955a;
+  background: rgba(217, 149, 90, 0.14);
+}
+
+.bd-pick__btn--1.is-held {
+  background: #f5c542;
+  border-color: #f5c542;
+  color: #3b2f00;
+}
+
+.bd-pick__btn--2.is-held {
+  background: #cfd4da;
+  border-color: #cfd4da;
+  color: #2a2f35;
+}
+
+.bd-pick__btn--3.is-held {
+  background: #d9955a;
+  border-color: #d9955a;
+  color: #3a2108;
+}
+
+.bd-grid {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1rem;
+}
+
+.bd-vote--mobile .bd-row {
+  gap: 0.7rem;
+  padding: 0.95rem 0.8rem 0.8rem;
+}
+
+.bd-vote--mobile .bd-mono {
+  width: 2.4rem;
+  height: 2.4rem;
+  font-size: 0.9rem;
+}
+
+.bd-vote--mobile .bd-tile dd {
+  font-size: 1.05rem;
+}
+
+.bd-vote--mobile .bd-pick__btn {
+  padding: 0.75rem 0;
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-pick__btn,
+  .bd-card {
+    transition: none;
+  }
+  .bd-pick__btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- Phones: the ballot at the top, a slim progress bar at the bottom ----------------------------- */
+.bd-ballot--top {
+  position: static;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  scroll-margin-top: 0.5rem;
+}
+
+.bd-bar {
+  gap: 0.5rem;
+}
+
+.bd-bar__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bd-bar__count {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.bd-bar__count strong {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+}
+
+/* ---- Voting countdown ---------------------------------------------------------------------- */
+.bd-count {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--accent-primary);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+
+.bd-count__icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.bd-count__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bd-count__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.bd-count__time {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-count__at {
+  color: var(--text-muted);
+}
+
+.bd-count--soon {
+  border-left-color: #e5a912;
+  background: color-mix(in srgb, #e5a912 12%, var(--bg-secondary));
+}
+
+.bd-count--soon .bd-count__time {
+  color: #f5c542;
+}
+
+.bd-count--urgent {
+  border-left-color: #e5484d;
+  background: color-mix(in srgb, #e5484d 14%, var(--bg-secondary));
+}
+
+.bd-count--urgent .bd-count__time {
+  color: #ff6b70;
+  animation: bd-count-pulse 1.4s ease-in-out infinite;
+}
+
+.bd-count--compact {
+  padding: 0.5rem 0.8rem;
+}
+
+.bd-count--compact .bd-count__time {
+  font-size: 1.15rem;
+}
+
+.bd-vote--mobile .bd-count__time {
+  font-size: 1.3rem;
+}
+
+@keyframes bd-count-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-count--urgent .bd-count__time {
+    animation: none;
+  }
+}
+
+/* Phones: the ballot slots stack in one column and show just the rank and the name. */
+.bd-slot--compact {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.bd-ballot--top {
+  min-width: 0;
 }

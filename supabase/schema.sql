@@ -1026,6 +1026,8 @@ create table if not exists public.ballon_dor_seasons (
   -- Nominees are the players who reached this % of the top attendee's matches that season, counted
   -- separately for weekend and weekday matches (a player who qualifies on either is one nominee).
   eligibility_pct int not null default 50 check (eligibility_pct between 1 and 100),
+  -- What the % is taken of: the top attendee's matches (top_attendee) or all games played that season (all_games).
+  eligibility_basis text not null default 'top_attendee' check (eligibility_basis in ('top_attendee', 'all_games')),
   -- Points a vote is worth, by the choice it was cast for.
   points_first int not null default 15 check (points_first >= 0),
   points_second int not null default 12 check (points_second >= 0),
@@ -1039,21 +1041,43 @@ create table if not exists public.ballon_dor_seasons (
   created_at timestamptz not null default now()
 );
 
--- The two member-facing tabs (voting, results) are shown or hidden separately, and each has its own
--- label (for example "Vote for your Ballon d'Or" or "Your favourite for the season"). A tab shows
--- only when its switch is on and the season is no longer a draft. Both start hidden.
+-- The two member-facing tabs (voting, results) each have their own visibility and label (for example
+-- "Vote for your Ballon d'Or" or "Your favourite for the season"):
+--   hidden    nobody sees the tab (the default)
+--   admins    only admins see it: a rehearsal of the whole flow before members can
+--   everyone  everyone who can use that page sees it
+-- A tab shows only once the season is no longer a draft. This only controls the navigation; the
+-- voting rules themselves live in the database functions.
 alter table public.ballon_dor_seasons
-  add column if not exists show_voting_tab boolean not null default false,
+  add column if not exists voting_tab_visibility text not null default 'hidden'
+    check (voting_tab_visibility in ('hidden', 'admins', 'everyone')),
   add column if not exists voting_tab_label text not null default 'Vote for your Ballon d''Or'
     check (char_length(btrim(voting_tab_label)) between 1 and 40),
-  add column if not exists show_results_tab boolean not null default false,
+  add column if not exists results_tab_visibility text not null default 'hidden'
+    check (results_tab_visibility in ('hidden', 'admins', 'everyone')),
   add column if not exists results_tab_label text not null default 'Ballon d''Or results'
     check (char_length(btrim(results_tab_label)) between 1 and 40);
+
+-- Databases that had the earlier on/off switches: carry them over, then drop them.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'ballon_dor_seasons' and column_name = 'show_voting_tab'
+  ) then
+    execute 'update public.ballon_dor_seasons set voting_tab_visibility = ''everyone'' where show_voting_tab';
+    execute 'update public.ballon_dor_seasons set results_tab_visibility = ''everyone'' where show_results_tab';
+    execute 'alter table public.ballon_dor_seasons drop column show_voting_tab, drop column show_results_tab';
+  end if;
+end $$;
 
 -- Seasons created before the percentage rule: add the new column, drop the old top-N one.
 alter table public.ballon_dor_seasons
   add column if not exists eligibility_pct int not null default 50 check (eligibility_pct between 1 and 100);
 alter table public.ballon_dor_seasons drop column if exists eligibility_top_n;
+alter table public.ballon_dor_seasons
+  add column if not exists eligibility_basis text not null default 'top_attendee'
+    check (eligibility_basis in ('top_attendee', 'all_games'));
 
 -- Optional voting cut-off. Once this time passes (database clock), no vote can be cast or changed,
 -- whether or not an admin has pressed "Stop voting". Null means voting stays open until stopped by hand.
@@ -1086,6 +1110,40 @@ create table if not exists public.ballon_dor_nominees (
 alter table public.ballon_dor_nominees
   add column if not exists weekend_matches int not null default 0 check (weekend_matches >= 0),
   add column if not exists weekday_matches int not null default 0 check (weekday_matches >= 0);
+
+-- Whether the nominee is a goalkeeper, so clean sheets are shown only on goalkeepers' cards. Copied when
+-- the list is built, from the official role an admin set (player_card_overrides), or, for a player with
+-- no official role, from the position on that season's leaderboard row.
+alter table public.ballon_dor_nominees
+  add column if not exists is_goalkeeper boolean not null default false;
+
+create or replace function public.ballon_dor_is_goalkeeper(p_player bigint, p_season int)
+returns boolean
+language sql
+stable
+as $$
+  select coalesce(
+    (select o.position = 'GK' from public.player_card_overrides o where o.player_id = p_player),
+    exists (
+      select 1
+      from public.players pl
+      join public.stats_leaderboard_players l on l.player_name = pl.player_name and l.season_year = p_season
+      where pl.id = p_player and 'GK' = any (l.position)
+    ),
+    false
+  );
+$$;
+
+revoke all on function public.ballon_dor_is_goalkeeper(bigint, int) from public;
+
+-- Lists built before this column existed: fill it in (seasons whose reveal has started are left alone).
+update public.ballon_dor_nominees n
+set is_goalkeeper = public.ballon_dor_is_goalkeeper(n.player_id, n.season_year)
+where n.is_goalkeeper is distinct from public.ballon_dor_is_goalkeeper(n.player_id, n.season_year)
+  and not exists (
+    select 1 from public.ballon_dor_seasons s
+    where s.season_year = n.season_year and s.status in ('revealing', 'final')
+  );
 
 -- One row per member and choice (1, 2 or 3). Written only by cast_ballon_dor_votes() so the voter
 -- is always the signed-in member; members can read only their own rows (see rls.sql). A member may

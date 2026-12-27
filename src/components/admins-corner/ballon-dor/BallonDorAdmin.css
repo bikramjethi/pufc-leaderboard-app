@@ -166,3 +166,17 @@
 .ballon-dor-admin__voting p {
   margin: 4px 0 0;
 }
+
+.ballon-dor-admin__basis {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.ballon-dor-admin__basis legend {
+  padding: 0 6px;
+  font-weight: 600;
+}

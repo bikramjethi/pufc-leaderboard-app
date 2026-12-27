@@ -1957,7 +1957,7 @@ revoke insert, update, delete, truncate, references, trigger on public.ballon_do
 -- is public, so only that column is left out of the read grant. Admins read it through
 -- admin_ballon_dor_standings() and write it with a plain update.
 revoke select on public.ballon_dor_nominees from anon, authenticated;
-grant select (season_year, player_id, matches_played, weekend_matches, weekday_matches, goals, hat_tricks, wins, clean_sheets, win_pct, is_manual, created_at)
+grant select (season_year, player_id, matches_played, weekend_matches, weekday_matches, goals, hat_tricks, wins, clean_sheets, is_goalkeeper, win_pct, is_manual, created_at)
   on public.ballon_dor_nominees to anon, authenticated;
 
 -- The tally for one season, best first: points are first/second/third-choice votes times the season's
@@ -2021,6 +2021,19 @@ $$;
 
 revoke all on function public.ballon_dor_standings(int) from public;
 revoke execute on function public.ballon_dor_standings(int) from anon, authenticated;
+
+-- The database clock, for the voting countdown: a phone with a wrong clock would otherwise show a
+-- wrong time left. Anyone may ask; it reveals nothing but the time.
+create or replace function public.ballon_dor_server_time()
+returns timestamptz
+language sql
+stable
+as $$
+  select now();
+$$;
+
+revoke all on function public.ballon_dor_server_time() from public;
+grant execute on function public.ballon_dor_server_time() to anon, authenticated;
 
 -- Is voting open right now for a season? Status must be "voting" and the cut-off (if any) not passed,
 -- judged by the database clock. The one place that decides it: the cast function and the votes trigger
@@ -2113,6 +2126,8 @@ grant execute on function public.cast_ballon_dor_votes(int, bigint, bigint, bigi
 -- The results page. Open to guests. Returns the published places that are visible right now:
 -- all of them once the season is "final", while "revealing" only those whose reveal time has passed,
 -- and nothing in any other status. Places are numbers (1 = winner), best first.
+-- The result columns changed (is_goalkeeper), and Postgres cannot change them in place.
+drop function if exists public.get_ballon_dor_results(int);
 create or replace function public.get_ballon_dor_results(p_season int)
 returns table (
   place int,
@@ -2128,6 +2143,7 @@ returns table (
   wins int,
   win_pct numeric,
   clean_sheets int,
+  is_goalkeeper boolean,
   photo_path text,
   photo_updated_at timestamptz
 )
@@ -2160,6 +2176,7 @@ begin
       n.wins,
       n.win_pct::numeric,
       n.clean_sheets,
+      n.is_goalkeeper,
       mp.photo_path,
       mp.photo_updated_at
     from public.ballon_dor_standings(p_season) st
@@ -2200,9 +2217,9 @@ begin
     (select max(s.season_year) from public.ballon_dor_seasons s where s.season_year < p_season)
   );
   insert into public.ballon_dor_seasons
-    (season_year, title, eligibility_pct, points_first, points_second, points_third, places_to_publish,
+    (season_year, title, eligibility_pct, eligibility_basis, points_first, points_second, points_third, places_to_publish,
      voting_tab_label, results_tab_label)
-  select p_season, s.title, s.eligibility_pct, s.points_first, s.points_second, s.points_third, s.places_to_publish,
+  select p_season, s.title, s.eligibility_pct, s.eligibility_basis, s.points_first, s.points_second, s.points_third, s.places_to_publish,
          s.voting_tab_label, s.results_tab_label
   from public.ballon_dor_seasons s
   where s.season_year = v_source;
@@ -2217,9 +2234,11 @@ revoke execute on function public.admin_ballon_dor_create_season(int, int) from 
 grant execute on function public.admin_ballon_dor_create_season(int, int) to authenticated;
 
 -- (Re)build the nominee list from that season's stats_leaderboard_players rows. Weekend and weekday
--- matches are judged separately: the top attendee in each sets 100%, and a player is a nominee when
--- they reached eligibility_pct of the top in either one (rounded up: 50% of 27 is 14). A player who
--- qualifies on both is still one nominee. Only while the season is a draft; after that the list is
+-- matches are judged separately. The reference (100%) is, by eligibility_basis, either the top
+-- attendee's matches in each kind (top_attendee) or the number of games played that season in each
+-- kind (all_games, from attendance_leaderboard_summary). A player is a nominee when they reached
+-- eligibility_pct of the reference in either one (rounded up: 50% of 27 is 14). A player who qualifies
+-- on both is still one nominee. Only while the season is a draft; after that the list is
 -- frozen (edit single nominees instead). Nominees added by hand (is_manual) are kept. Resolves to how
 -- many nominees the season has afterwards.
 create or replace function public.admin_ballon_dor_build_nominees(p_season int)
@@ -2231,13 +2250,16 @@ as $$
 declare
   v_status text;
   v_pct int;
+  v_basis text;
+  v_ref_weekend int;
+  v_ref_weekday int;
   v_min_weekend int;
   v_min_weekday int;
 begin
   if public.get_my_role() is distinct from 'admin' then
     raise exception 'admin only' using errcode = '42501';
   end if;
-  select s.status, s.eligibility_pct into v_status, v_pct
+  select s.status, s.eligibility_pct, s.eligibility_basis into v_status, v_pct, v_basis
   from public.ballon_dor_seasons s where s.season_year = p_season;
   if v_status is null then
     raise exception 'Create the season first.' using errcode = 'P0001';
@@ -2251,19 +2273,27 @@ begin
     raise exception 'The database has no player stats for % yet.', p_season using errcode = 'P0001';
   end if;
 
-  -- The join to players is only there because a vote needs a player id; there is no other filter.
-  select
-    ceil(coalesce(max(l.weekend_matches), 0) * v_pct / 100.0)::int,
-    ceil(coalesce(max(l.weekday_matches), 0) * v_pct / 100.0)::int
-  into v_min_weekend, v_min_weekday
-  from public.stats_leaderboard_players l
-  join public.players pl on pl.player_name = l.player_name
-  where l.season_year = p_season and l.matches > 0;
+  if v_basis = 'all_games' then
+    select a.weekend_games, a.midweek_games into v_ref_weekend, v_ref_weekday
+    from public.attendance_leaderboard_summary a where a.season_year = p_season;
+    if not found or coalesce(v_ref_weekend, 0) + coalesce(v_ref_weekday, 0) = 0 then
+      raise exception 'The database has no game counts for % yet (attendance summary).', p_season using errcode = 'P0001';
+    end if;
+  else
+    -- The join to players is only there because a vote needs a player id; there is no other filter.
+    select max(l.weekend_matches), max(l.weekday_matches) into v_ref_weekend, v_ref_weekday
+    from public.stats_leaderboard_players l
+    join public.players pl on pl.player_name = l.player_name
+    where l.season_year = p_season and l.matches > 0;
+  end if;
+  v_min_weekend := ceil(coalesce(v_ref_weekend, 0) * v_pct / 100.0)::int;
+  v_min_weekday := ceil(coalesce(v_ref_weekday, 0) * v_pct / 100.0)::int;
 
   delete from public.ballon_dor_nominees n where n.season_year = p_season and not n.is_manual;
   insert into public.ballon_dor_nominees
-    (season_year, player_id, matches_played, weekend_matches, weekday_matches, goals, hat_tricks, wins, clean_sheets)
-  select p_season, pl.id, l.matches, l.weekend_matches, l.weekday_matches, l.goals, l.hat_tricks, l.wins, l.clean_sheets
+    (season_year, player_id, matches_played, weekend_matches, weekday_matches, goals, hat_tricks, wins, clean_sheets, is_goalkeeper)
+  select p_season, pl.id, l.matches, l.weekend_matches, l.weekday_matches, l.goals, l.hat_tricks, l.wins, l.clean_sheets,
+         public.ballon_dor_is_goalkeeper(pl.id, p_season)
   from public.stats_leaderboard_players l
   join public.players pl on pl.player_name = l.player_name
   where l.season_year = p_season and l.matches > 0
@@ -2578,6 +2608,7 @@ begin
     or new.points_third is distinct from old.points_third
     or new.places_to_publish is distinct from old.places_to_publish
     or new.eligibility_pct is distinct from old.eligibility_pct
+    or new.eligibility_basis is distinct from old.eligibility_basis
   ) then
     raise exception 'Points and places are locked while the results are being revealed. Set the season back to closed first.'
       using errcode = 'P0001';
