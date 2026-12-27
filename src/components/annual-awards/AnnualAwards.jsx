@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import annualAwardsSeed from "../../data/annual-awards-data.json";
 import { usePlayerPhotos } from "../../hooks/usePlayerPhotos.js";
+import { useBallonDorAwards } from "../../hooks/useBallonDorAwards.js";
+import { mergeBallonDorAwards } from "../../utils/ballon-dor.js";
 import { useIsMember } from "../../context/member-context.js";
 import { MemberName } from "../member-highlight";
 import "./AnnualAwards.css";
@@ -61,7 +63,9 @@ const WinnerCard = ({ winner, index }) => {
 
 export const AnnualAwards = () => {
   const [activeSubtab, setActiveSubtab] = useState("golden-boot");
-  const records = useMemo(() => normalizeYears(annualAwardsSeed), []);
+  // A Ballon d'Or vote published as final in Admins Corner replaces that year's podium from the file.
+  const liveBallonDor = useBallonDorAwards();
+  const records = useMemo(() => normalizeYears(mergeBallonDorAwards(annualAwardsSeed, liveBallonDor)), [liveBallonDor]);
 
   if (!records.length) {
     return (

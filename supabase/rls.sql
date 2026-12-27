@@ -1883,3 +1883,738 @@ create policy "admins can mutate birthday celebrations"
   to authenticated
   using (public.current_user_role() = 'admin')
   with check (public.current_user_role() = 'admin');
+
+-- ---------------------------------------------------------------------------------------------
+-- Ballon d'Or (tables are in schema.sql)
+--
+--   * Settings (title, points, places) and the nominee list are public once a season leaves
+--     "draft": they hold nothing secret. Admins can edit every row directly (Admins Corner, or SQL).
+--   * Votes are private. A member reads only their own ballot and writes it only through
+--     cast_ballon_dor_votes(), so the voter is always the caller. Self-votes are allowed. Only an
+--     admin can see who voted for whom (admin_ballon_dor_votes) and the live standings.
+--   * The results page reads get_ballon_dor_results(), open to guests, which returns only the places
+--     already revealed. Hidden places never leave the database: tallies are not in any public table.
+--   * Reveal times (ballon_dor_reveals) are admin only; the public function applies them.
+-- ---------------------------------------------------------------------------------------------
+
+alter table public.ballon_dor_seasons enable row level security;
+alter table public.ballon_dor_nominees enable row level security;
+alter table public.ballon_dor_votes enable row level security;
+alter table public.ballon_dor_reveals enable row level security;
+
+drop policy if exists "public read open ballon dor seasons" on public.ballon_dor_seasons;
+create policy "public read open ballon dor seasons"
+  on public.ballon_dor_seasons for select
+  to anon, authenticated
+  using (status <> 'draft');
+
+drop policy if exists "admins manage ballon dor seasons" on public.ballon_dor_seasons;
+create policy "admins manage ballon dor seasons"
+  on public.ballon_dor_seasons for all
+  to authenticated
+  using (public.current_user_role() = 'admin')
+  with check (public.current_user_role() = 'admin');
+
+drop policy if exists "public read open ballon dor nominees" on public.ballon_dor_nominees;
+create policy "public read open ballon dor nominees"
+  on public.ballon_dor_nominees for select
+  to anon, authenticated
+  using (
+    exists (
+      select 1 from public.ballon_dor_seasons s
+      where s.season_year = ballon_dor_nominees.season_year and s.status <> 'draft'
+    )
+  );
+
+drop policy if exists "admins manage ballon dor nominees" on public.ballon_dor_nominees;
+create policy "admins manage ballon dor nominees"
+  on public.ballon_dor_nominees for all
+  to authenticated
+  using (public.current_user_role() = 'admin')
+  with check (public.current_user_role() = 'admin');
+
+drop policy if exists "members read own ballon dor votes" on public.ballon_dor_votes;
+create policy "members read own ballon dor votes"
+  on public.ballon_dor_votes for select
+  to authenticated
+  using (voter_player_id = public.current_player_id());
+
+drop policy if exists "admins manage ballon dor reveals" on public.ballon_dor_reveals;
+create policy "admins manage ballon dor reveals"
+  on public.ballon_dor_reveals for all
+  to authenticated
+  using (public.current_user_role() = 'admin')
+  with check (public.current_user_role() = 'admin');
+
+revoke insert, update, delete, truncate, references, trigger on public.ballon_dor_seasons from anon;
+revoke insert, update, delete, truncate, references, trigger on public.ballon_dor_nominees from anon;
+revoke all on public.ballon_dor_votes from anon;
+revoke all on public.ballon_dor_reveals from anon;
+revoke insert, update, delete, truncate, references, trigger on public.ballon_dor_votes from authenticated;
+
+-- tiebreak_order is the admin's private call between players level on votes: members must not be able
+-- to read it (it would show who is tied before the results are released). Everything else on a nominee
+-- is public, so only that column is left out of the read grant. Admins read it through
+-- admin_ballon_dor_standings() and write it with a plain update.
+revoke select on public.ballon_dor_nominees from anon, authenticated;
+grant select (season_year, player_id, matches_played, weekend_matches, weekday_matches, goals, hat_tricks, wins, clean_sheets, win_pct, is_manual, created_at)
+  on public.ballon_dor_nominees to anon, authenticated;
+
+-- The tally for one season, best first: points are first/second/third-choice votes times the season's
+-- points. Ties on points go to more first-place votes, then more second-place votes, then the admin's
+-- tiebreak_order (lower first), then name, so every nominee always has a distinct place. `is_tied` is
+-- true while players are still level on all of those and the admin has not separated them.
+-- Internal: it exposes every tally, so nobody can call it directly. The admin and results functions
+-- below call it with the owner's rights.
+create or replace function public.ballon_dor_standings(p_season int)
+returns table (
+  player_id bigint,
+  player_name text,
+  points int,
+  first_votes int,
+  second_votes int,
+  third_votes int,
+  total_votes int,
+  place int,
+  is_tied boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with tally as (
+    select
+      n.player_id as pid,
+      n.tiebreak_order as tb,
+      (count(*) filter (where v.choice = 1))::int as c1,
+      (count(*) filter (where v.choice = 2))::int as c2,
+      (count(*) filter (where v.choice = 3))::int as c3
+    from public.ballon_dor_nominees n
+    left join public.ballon_dor_votes v
+      on v.season_year = n.season_year and v.nominee_player_id = n.player_id
+    where n.season_year = p_season
+    group by n.player_id, n.tiebreak_order
+  ),
+  scored as (
+    select
+      t.pid, t.tb, t.c1, t.c2, t.c3,
+      (t.c1 * s.points_first + t.c2 * s.points_second + t.c3 * s.points_third)::int as pts
+    from tally t
+    cross join public.ballon_dor_seasons s
+    where s.season_year = p_season
+  )
+  select
+    sc.pid,
+    p.player_name,
+    sc.pts,
+    sc.c1,
+    sc.c2,
+    sc.c3,
+    sc.c1 + sc.c2 + sc.c3,
+    (row_number() over (order by sc.pts desc, sc.c1 desc, sc.c2 desc, sc.tb asc nulls last, p.player_name))::int,
+    (count(*) over (partition by sc.pts, sc.c1, sc.c2, coalesce(sc.tb, -1)) > 1)
+  from scored sc
+  join public.players p on p.id = sc.pid
+  order by 8;
+$$;
+
+revoke all on function public.ballon_dor_standings(int) from public;
+revoke execute on function public.ballon_dor_standings(int) from anon, authenticated;
+
+-- Is voting open right now for a season? Status must be "voting" and the cut-off (if any) not passed,
+-- judged by the database clock. The one place that decides it: the cast function and the votes trigger
+-- both use it, so a vote cannot get in after "Stop voting" or after the cut-off.
+create or replace function public.ballon_dor_voting_open(p_season int)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select s.status = 'voting' and (s.voting_closes_at is null or s.voting_closes_at > now())
+     from public.ballon_dor_seasons s where s.season_year = p_season),
+    false
+  );
+$$;
+
+revoke all on function public.ballon_dor_voting_open(int) from public;
+revoke execute on function public.ballon_dor_voting_open(int) from anon;
+grant execute on function public.ballon_dor_voting_open(int) to authenticated;
+
+-- Safety net below the functions: nothing can insert or change a vote row unless voting is open
+-- (deleting stays possible for the admin's "clear votes"). This holds even for a crafted call.
+create or replace function public.ballon_dor_guard_votes()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.ballon_dor_voting_open(new.season_year) then
+    raise exception 'Voting is closed for this season.' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ballon_dor_guard_votes on public.ballon_dor_votes;
+create trigger ballon_dor_guard_votes
+  before insert or update on public.ballon_dor_votes
+  for each row execute function public.ballon_dor_guard_votes();
+
+-- Cast or change the caller's ballot: first, second and third choice, all three at once, only while
+-- voting is open. The caller is the voter (current_player_id); the browser never sends one. A member
+-- may pick themselves; the three picks must be different nominees.
+create or replace function public.cast_ballon_dor_votes(
+  p_season int,
+  p_first bigint,
+  p_second bigint,
+  p_third bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me bigint := public.current_player_id();
+begin
+  if me is null then
+    raise exception 'Sign in as a member to vote.' using errcode = '42501';
+  end if;
+  if not public.ballon_dor_voting_open(p_season) then
+    raise exception 'Voting is closed for this season.' using errcode = 'P0001';
+  end if;
+  if p_first is null or p_second is null or p_third is null then
+    raise exception 'Pick a first, a second and a third choice.' using errcode = 'P0001';
+  end if;
+  if p_first = p_second or p_first = p_third or p_second = p_third then
+    raise exception 'Pick three different players.' using errcode = 'P0001';
+  end if;
+  if (
+    select count(*) from public.ballon_dor_nominees n
+    where n.season_year = p_season and n.player_id in (p_first, p_second, p_third)
+  ) <> 3 then
+    raise exception 'Every choice must be one of the nominees.' using errcode = 'P0001';
+  end if;
+
+  delete from public.ballon_dor_votes v where v.season_year = p_season and v.voter_player_id = me;
+  insert into public.ballon_dor_votes (season_year, voter_player_id, choice, nominee_player_id)
+  values (p_season, me, 1, p_first), (p_season, me, 2, p_second), (p_season, me, 3, p_third);
+end;
+$$;
+
+revoke all on function public.cast_ballon_dor_votes(int, bigint, bigint, bigint) from public;
+revoke execute on function public.cast_ballon_dor_votes(int, bigint, bigint, bigint) from anon;
+grant execute on function public.cast_ballon_dor_votes(int, bigint, bigint, bigint) to authenticated;
+
+-- The results page. Open to guests. Returns the published places that are visible right now:
+-- all of them once the season is "final", while "revealing" only those whose reveal time has passed,
+-- and nothing in any other status. Places are numbers (1 = winner), best first.
+create or replace function public.get_ballon_dor_results(p_season int)
+returns table (
+  place int,
+  player_id bigint,
+  player_name text,
+  points int,
+  first_votes int,
+  second_votes int,
+  third_votes int,
+  matches_played int,
+  goals int,
+  hat_tricks int,
+  wins int,
+  win_pct numeric,
+  clean_sheets int,
+  photo_path text,
+  photo_updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+  v_places int;
+begin
+  select s.status, s.places_to_publish into v_status, v_places
+  from public.ballon_dor_seasons s where s.season_year = p_season;
+  if v_status is null or v_status not in ('revealing', 'final') then
+    return;
+  end if;
+  return query
+    select
+      st.place,
+      st.player_id,
+      st.player_name,
+      st.points,
+      st.first_votes,
+      st.second_votes,
+      st.third_votes,
+      n.matches_played,
+      n.goals,
+      n.hat_tricks,
+      n.wins,
+      n.win_pct::numeric,
+      n.clean_sheets,
+      mp.photo_path,
+      mp.photo_updated_at
+    from public.ballon_dor_standings(p_season) st
+    join public.ballon_dor_nominees n on n.season_year = p_season and n.player_id = st.player_id
+    left join public.ballon_dor_reveals r on r.season_year = p_season and r.place = st.place
+    left join public.member_profiles mp on mp.player_id = st.player_id
+    where st.place <= v_places
+      and (v_status = 'final' or (r.reveal_at is not null and r.reveal_at <= now()))
+    order by st.place;
+end;
+$$;
+
+revoke all on function public.get_ballon_dor_results(int) from public;
+grant execute on function public.get_ballon_dor_results(int) to anon, authenticated;
+
+-- ----- Admin only (admins, not editors): every function below returns or changes nothing for anyone else.
+
+-- Start a season. With no p_copy_from it copies the settings (title, cut-off, points, places, tab
+-- labels) of the latest earlier season, or uses the defaults when there is none. Status starts as
+-- "draft" and both tabs start hidden.
+create or replace function public.admin_ballon_dor_create_season(p_season int, p_copy_from int default null)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_source int;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.ballon_dor_seasons s where s.season_year = p_season) then
+    raise exception 'Season % already exists.', p_season using errcode = 'P0001';
+  end if;
+  v_source := coalesce(
+    p_copy_from,
+    (select max(s.season_year) from public.ballon_dor_seasons s where s.season_year < p_season)
+  );
+  insert into public.ballon_dor_seasons
+    (season_year, title, eligibility_pct, points_first, points_second, points_third, places_to_publish,
+     voting_tab_label, results_tab_label)
+  select p_season, s.title, s.eligibility_pct, s.points_first, s.points_second, s.points_third, s.places_to_publish,
+         s.voting_tab_label, s.results_tab_label
+  from public.ballon_dor_seasons s
+  where s.season_year = v_source;
+  if not found then
+    insert into public.ballon_dor_seasons (season_year) values (p_season);
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_create_season(int, int) from public;
+revoke execute on function public.admin_ballon_dor_create_season(int, int) from anon;
+grant execute on function public.admin_ballon_dor_create_season(int, int) to authenticated;
+
+-- (Re)build the nominee list from that season's stats_leaderboard_players rows. Weekend and weekday
+-- matches are judged separately: the top attendee in each sets 100%, and a player is a nominee when
+-- they reached eligibility_pct of the top in either one (rounded up: 50% of 27 is 14). A player who
+-- qualifies on both is still one nominee. Only while the season is a draft; after that the list is
+-- frozen (edit single nominees instead). Nominees added by hand (is_manual) are kept. Resolves to how
+-- many nominees the season has afterwards.
+create or replace function public.admin_ballon_dor_build_nominees(p_season int)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+  v_pct int;
+  v_min_weekend int;
+  v_min_weekday int;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  select s.status, s.eligibility_pct into v_status, v_pct
+  from public.ballon_dor_seasons s where s.season_year = p_season;
+  if v_status is null then
+    raise exception 'Create the season first.' using errcode = 'P0001';
+  end if;
+  if v_status <> 'draft' then
+    raise exception 'The nominee list is frozen once voting has opened.' using errcode = 'P0001';
+  end if;
+  if not exists (
+    select 1 from public.stats_leaderboard_players l where l.season_year = p_season and l.matches > 0
+  ) then
+    raise exception 'The database has no player stats for % yet.', p_season using errcode = 'P0001';
+  end if;
+
+  -- The join to players is only there because a vote needs a player id; there is no other filter.
+  select
+    ceil(coalesce(max(l.weekend_matches), 0) * v_pct / 100.0)::int,
+    ceil(coalesce(max(l.weekday_matches), 0) * v_pct / 100.0)::int
+  into v_min_weekend, v_min_weekday
+  from public.stats_leaderboard_players l
+  join public.players pl on pl.player_name = l.player_name
+  where l.season_year = p_season and l.matches > 0;
+
+  delete from public.ballon_dor_nominees n where n.season_year = p_season and not n.is_manual;
+  insert into public.ballon_dor_nominees
+    (season_year, player_id, matches_played, weekend_matches, weekday_matches, goals, hat_tricks, wins, clean_sheets)
+  select p_season, pl.id, l.matches, l.weekend_matches, l.weekday_matches, l.goals, l.hat_tricks, l.wins, l.clean_sheets
+  from public.stats_leaderboard_players l
+  join public.players pl on pl.player_name = l.player_name
+  where l.season_year = p_season and l.matches > 0
+    and (
+      (l.weekend_matches > 0 and l.weekend_matches >= v_min_weekend)
+      or (l.weekday_matches > 0 and l.weekday_matches >= v_min_weekday)
+    )
+  on conflict (season_year, player_id) do nothing;
+
+  return (select count(*)::int from public.ballon_dor_nominees n where n.season_year = p_season);
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_build_nominees(int) from public;
+revoke execute on function public.admin_ballon_dor_build_nominees(int) from anon;
+grant execute on function public.admin_ballon_dor_build_nominees(int) to authenticated;
+
+-- Move a season along: draft -> voting -> closed -> revealing -> final, with the way back one step
+-- (voting -> draft only while nobody has voted; revealing -> closed hides everything again).
+-- Opening voting needs at least 3 nominees and no more places to publish than nominees.
+create or replace function public.admin_ballon_dor_set_status(p_season int, p_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+  v_places int;
+  v_nominees int;
+  v_votes int;
+  v_closes timestamptz;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  select s.status, s.places_to_publish, s.voting_closes_at into v_status, v_places, v_closes
+  from public.ballon_dor_seasons s where s.season_year = p_season for update;
+  if v_status is null then
+    raise exception 'That season does not exist.' using errcode = 'P0001';
+  end if;
+  if p_status = v_status then
+    return;
+  end if;
+  if not (
+    (v_status = 'draft' and p_status = 'voting')
+    or (v_status = 'voting' and p_status in ('closed', 'draft'))
+    or (v_status = 'closed' and p_status in ('voting', 'revealing'))
+    or (v_status = 'revealing' and p_status in ('closed', 'final'))
+    or (v_status = 'final' and p_status = 'revealing')
+  ) then
+    raise exception 'A season cannot go from % to %.', v_status, p_status using errcode = 'P0001';
+  end if;
+
+  select count(*)::int into v_nominees from public.ballon_dor_nominees n where n.season_year = p_season;
+  select count(*)::int into v_votes from public.ballon_dor_votes v where v.season_year = p_season;
+  if v_status = 'draft' and p_status = 'voting' then
+    if v_nominees < 3 then
+      raise exception 'Build the nominee list first (at least 3 nominees).' using errcode = 'P0001';
+    end if;
+    if v_places > v_nominees then
+      raise exception 'Places to publish (%) is more than the nominees (%).', v_places, v_nominees using errcode = 'P0001';
+    end if;
+  end if;
+  if p_status = 'voting' and v_closes is not null and v_closes <= now() then
+    raise exception 'The voting cut-off has already passed. Set a new cut-off time (or clear it) before opening voting.' using errcode = 'P0001';
+  end if;
+  if p_status = 'draft' and v_votes > 0 then
+    raise exception 'Votes have been cast, so the season cannot go back to draft.' using errcode = 'P0001';
+  end if;
+  if v_status = 'closed' and p_status = 'revealing' and v_votes = 0 then
+    raise exception 'Nobody has voted, so there is nothing to reveal.' using errcode = 'P0001';
+  end if;
+
+  update public.ballon_dor_seasons s set status = p_status where s.season_year = p_season;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_set_status(int, text) from public;
+revoke execute on function public.admin_ballon_dor_set_status(int, text) from anon;
+grant execute on function public.admin_ballon_dor_set_status(int, text) to authenticated;
+
+-- Every nominee with their stats, tally and place (best first), whether the place is published, and
+-- its reveal time (null: hidden). This is the monitoring view, so it counts votes cast so far.
+create or replace function public.admin_ballon_dor_standings(p_season int)
+returns table (
+  place int,
+  player_id bigint,
+  player_name text,
+  points int,
+  first_votes int,
+  second_votes int,
+  third_votes int,
+  total_votes int,
+  is_tied boolean,
+  tiebreak_order int,
+  published boolean,
+  reveal_at timestamptz,
+  matches_played int,
+  goals int,
+  hat_tricks int,
+  wins int,
+  win_pct numeric,
+  clean_sheets int
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select
+      st.place,
+      st.player_id,
+      st.player_name,
+      st.points,
+      st.first_votes,
+      st.second_votes,
+      st.third_votes,
+      st.total_votes,
+      st.is_tied,
+      n.tiebreak_order,
+      (st.place <= s.places_to_publish),
+      r.reveal_at,
+      n.matches_played,
+      n.goals,
+      n.hat_tricks,
+      n.wins,
+      n.win_pct::numeric,
+      n.clean_sheets
+    from public.ballon_dor_standings(p_season) st
+    join public.ballon_dor_nominees n on n.season_year = p_season and n.player_id = st.player_id
+    join public.ballon_dor_seasons s on s.season_year = p_season
+    left join public.ballon_dor_reveals r on r.season_year = p_season and r.place = st.place
+    order by st.place;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_standings(int) from public;
+revoke execute on function public.admin_ballon_dor_standings(int) from anon;
+grant execute on function public.admin_ballon_dor_standings(int) to authenticated;
+
+-- Every member with a login, and who they voted for (all null until they vote).
+create or replace function public.admin_ballon_dor_votes(p_season int)
+returns table (
+  voter_player_id bigint,
+  voter_name text,
+  is_active boolean,
+  voted_at timestamptz,
+  first_player_id bigint,
+  first_name text,
+  second_player_id bigint,
+  second_name text,
+  third_player_id bigint,
+  third_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select
+      p.id,
+      p.player_name,
+      a.is_active,
+      (select max(v.created_at) from public.ballon_dor_votes v
+        where v.season_year = p_season and v.voter_player_id = p.id),
+      v1.nominee_player_id, p1.player_name,
+      v2.nominee_player_id, p2.player_name,
+      v3.nominee_player_id, p3.player_name
+    from public.player_accounts a
+    join public.players p on p.id = a.player_id
+    left join public.ballon_dor_votes v1 on v1.season_year = p_season and v1.voter_player_id = p.id and v1.choice = 1
+    left join public.players p1 on p1.id = v1.nominee_player_id
+    left join public.ballon_dor_votes v2 on v2.season_year = p_season and v2.voter_player_id = p.id and v2.choice = 2
+    left join public.players p2 on p2.id = v2.nominee_player_id
+    left join public.ballon_dor_votes v3 on v3.season_year = p_season and v3.voter_player_id = p.id and v3.choice = 3
+    left join public.players p3 on p3.id = v3.nominee_player_id
+    order by p.player_name;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_votes(int) from public;
+revoke execute on function public.admin_ballon_dor_votes(int) from anon;
+grant execute on function public.admin_ballon_dor_votes(int) to authenticated;
+
+-- Delete one member's ballot for a season (or every ballot with a null p_voter). Resolves to how many
+-- votes were removed. For when someone is clearly gaming it, or asks to start over after voting closed.
+create or replace function public.admin_ballon_dor_clear_votes(p_season int, p_voter bigint default null)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_removed int;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.ballon_dor_seasons s where s.season_year = p_season and s.status in ('revealing', 'final')) then
+    raise exception 'Votes cannot be removed once the reveal has started. Set the season back to closed first.' using errcode = 'P0001';
+  end if;
+  delete from public.ballon_dor_votes v
+  where v.season_year = p_season and (p_voter is null or v.voter_player_id = p_voter);
+  get diagnostics v_removed = row_count;
+  return v_removed;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_clear_votes(int, bigint) from public;
+revoke execute on function public.admin_ballon_dor_clear_votes(int, bigint) from anon;
+grant execute on function public.admin_ballon_dor_clear_votes(int, bigint) to authenticated;
+
+-- Set when one place is revealed (a past time = revealed, a future time = scheduled, null = hidden).
+create or replace function public.admin_ballon_dor_set_reveal(p_season int, p_place int, p_at timestamptz)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_places int;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  select s.places_to_publish into v_places from public.ballon_dor_seasons s where s.season_year = p_season;
+  if v_places is null then
+    raise exception 'That season does not exist.' using errcode = 'P0001';
+  end if;
+  if p_place is null or p_place < 1 or p_place > v_places then
+    raise exception 'Place must be between 1 and %.', v_places using errcode = 'P0001';
+  end if;
+  insert into public.ballon_dor_reveals (season_year, place, reveal_at)
+  values (p_season, p_place, p_at)
+  on conflict (season_year, place) do update set reveal_at = excluded.reveal_at;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_set_reveal(int, int, timestamptz) from public;
+revoke execute on function public.admin_ballon_dor_set_reveal(int, int, timestamptz) from anon;
+grant execute on function public.admin_ballon_dor_set_reveal(int, int, timestamptz) to authenticated;
+
+-- Reveal one place right now, by the database clock (so a wrong clock in the browser cannot matter).
+create or replace function public.admin_ballon_dor_reveal_now(p_season int, p_place int)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  select public.admin_ballon_dor_set_reveal(p_season, p_place, now());
+$$;
+
+revoke all on function public.admin_ballon_dor_reveal_now(int, int) from public;
+revoke execute on function public.admin_ballon_dor_reveal_now(int, int) from anon;
+grant execute on function public.admin_ballon_dor_reveal_now(int, int) to authenticated;
+
+-- Schedule every published place at once: the last place at p_start, then each place above it
+-- p_gap_seconds later, so the winner comes last. Replaces any times set before.
+create or replace function public.admin_ballon_dor_schedule_reveals(p_season int, p_start timestamptz, p_gap_seconds int)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_places int;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  if p_start is null or p_gap_seconds is null or p_gap_seconds < 0 then
+    raise exception 'Give a start time and a gap of zero or more seconds.' using errcode = 'P0001';
+  end if;
+  select s.places_to_publish into v_places from public.ballon_dor_seasons s where s.season_year = p_season;
+  if v_places is null then
+    raise exception 'That season does not exist.' using errcode = 'P0001';
+  end if;
+  insert into public.ballon_dor_reveals (season_year, place, reveal_at)
+  select p_season, g.place, p_start + ((v_places - g.place) * p_gap_seconds) * interval '1 second'
+  from generate_series(1, v_places) as g(place)
+  on conflict (season_year, place) do update set reveal_at = excluded.reveal_at;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_schedule_reveals(int, timestamptz, int) from public;
+revoke execute on function public.admin_ballon_dor_schedule_reveals(int, timestamptz, int) from anon;
+grant execute on function public.admin_ballon_dor_schedule_reveals(int, timestamptz, int) to authenticated;
+
+-- Lock: once the reveal has started (revealing or final) the numbers behind the places must not move,
+-- or a player already shown at #10 could change place. Points, places, the cut-off, nominee stats and
+-- tie-breaks are therefore frozen; set the season back to closed first to change them. Titles and the
+-- tab switches and names can still be edited at any time.
+create or replace function public.ballon_dor_guard_season()
+returns trigger
+language plpgsql
+as $$
+begin
+  if old.status in ('revealing', 'final') and (
+    new.points_first is distinct from old.points_first
+    or new.points_second is distinct from old.points_second
+    or new.points_third is distinct from old.points_third
+    or new.places_to_publish is distinct from old.places_to_publish
+    or new.eligibility_pct is distinct from old.eligibility_pct
+  ) then
+    raise exception 'Points and places are locked while the results are being revealed. Set the season back to closed first.'
+      using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ballon_dor_guard_season on public.ballon_dor_seasons;
+create trigger ballon_dor_guard_season
+  before update on public.ballon_dor_seasons
+  for each row execute function public.ballon_dor_guard_season();
+
+create or replace function public.ballon_dor_guard_nominees()
+returns trigger
+language plpgsql
+as $$
+declare
+  v_status text;
+begin
+  select s.status into v_status
+  from public.ballon_dor_seasons s
+  where s.season_year = coalesce(new.season_year, old.season_year);
+  if v_status in ('revealing', 'final') then
+    raise exception 'Nominees and tie-breaks are locked while the results are being revealed. Set the season back to closed first.'
+      using errcode = 'P0001';
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ballon_dor_guard_nominees on public.ballon_dor_nominees;
+create trigger ballon_dor_guard_nominees
+  before insert or update or delete on public.ballon_dor_nominees
+  for each row execute function public.ballon_dor_guard_nominees();
+
+notify pgrst, 'reload schema';

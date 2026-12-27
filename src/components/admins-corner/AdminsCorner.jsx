@@ -20,6 +20,7 @@ import { RatingInsightsPanel } from "./RatingInsightsPanel";
 import { TickerPanel } from "./TickerPanel";
 import { BirthdayPanel } from "./BirthdayPanel";
 import { BackfillPanel } from "./BackfillPanel";
+import { BallonDorPanel } from "./ballon-dor/BallonDorPanel";
 import { AdminNav } from "./AdminNav";
 import { resolveSectionId, sectionsForRole } from "./admin-sections.js";
 import { MissedGamesPanel } from "./MissedGamesPanel";
@@ -138,6 +139,8 @@ export const AdminsCorner = () => {
         return <MemberLoginsPanel />;
       case "backfill":
         return <BackfillPanel />;
+      case "ballon-dor":
+        return <BallonDorPanel />;
       default:
         return <MatchEntry />;
     }

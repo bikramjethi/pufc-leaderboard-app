@@ -6,6 +6,7 @@
 export const ADMIN_GROUPS = [
   { id: "matches", label: "Matches & players", icon: "⚽" },
   { id: "ratings", label: "Ratings", icon: "🎴" },
+  { id: "awards", label: "Awards", icon: "🏆" },
   { id: "site", label: "Site content", icon: "✨" },
   { id: "access", label: "Access & config", icon: "⚙️" },
 ];
@@ -17,6 +18,7 @@ export const ADMIN_SECTIONS = [
   { id: "backfill", group: "matches", icon: "🔁", label: "Backfill" },
   { id: "fifa-ratings", group: "ratings", icon: "🎴", label: "FIFA ratings" },
   { id: "rating-insights", group: "ratings", icon: "📊", label: "Rating Insights", adminOnly: true },
+  { id: "ballon-dor", group: "awards", icon: "🏆", label: "Ballon d'Or", adminOnly: true },
   { id: "rondo", group: "site", icon: "🤖", label: "Rondo" },
   { id: "personalization", group: "site", icon: "✨", label: "Personalization" },
   { id: "ticker", group: "site", icon: "📰", label: "Ticker", adminOnly: true },

@@ -1,0 +1,168 @@
+/* Admins Corner > Ballon d'Or. The admin screens are desktop-only by design. */
+
+.ballon-dor-admin__season-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.ballon-dor-admin__new-season {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ballon-dor-admin__new-season input {
+  width: 6rem;
+}
+
+.ballon-dor-admin__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.ballon-dor-admin__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.3));
+  border-radius: 10px;
+}
+
+.ballon-dor-admin__card h4 {
+  margin: 0;
+}
+
+.ballon-dor-admin__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.ballon-dor-admin__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.ballon-dor-admin__field input {
+  padding: 0.45rem 0.6rem;
+}
+
+.ballon-dor-admin__field small {
+  opacity: 0.7;
+}
+
+.ballon-dor-admin__field--wide {
+  max-width: 34rem;
+}
+
+.ballon-dor-admin__tab-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--border-color, rgba(128, 128, 128, 0.3));
+  border-radius: 8px;
+}
+
+.ballon-dor-admin__status {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  background: rgba(128, 128, 128, 0.2);
+}
+
+.ballon-dor-admin__status--voting {
+  background: rgba(46, 160, 67, 0.25);
+}
+
+.ballon-dor-admin__status--revealing,
+.ballon-dor-admin__status--final {
+  background: rgba(130, 80, 223, 0.25);
+}
+
+.ballon-dor-admin__bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.25);
+  overflow: hidden;
+}
+
+.ballon-dor-admin__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-primary, #22c55e);
+}
+
+.ballon-dor-admin__muted td {
+  opacity: 0.55;
+}
+
+.ballon-dor-admin__cut td {
+  padding: 0.3rem 0.6rem;
+  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.ballon-dor-admin__tied {
+  color: #d97706;
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+
+.ballon-dor-admin__tiebreak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ballon-dor-admin__tiebreak input {
+  width: 4.5rem;
+}
+
+.ballon-dor-admin__state {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(128, 128, 128, 0.2);
+}
+
+.ballon-dor-admin__state--scheduled {
+  background: rgba(217, 119, 6, 0.25);
+}
+
+.ballon-dor-admin__state--revealed {
+  background: rgba(46, 160, 67, 0.25);
+}
+
+/* Stop voting bar, above the sub-tabs while voting is open. */
+.ballon-dor-admin__voting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0;
+  border-left: 4px solid #1f9d55;
+}
+
+.ballon-dor-admin__voting.is-passed {
+  border-left-color: #d9822b;
+}
+
+.ballon-dor-admin__voting p {
+  margin: 4px 0 0;
+}

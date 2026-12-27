@@ -16,6 +16,8 @@ import { buildProfileBadges } from "../utils/badges/profile-badges.js";
 import { buildScorerPeriodBadges } from "../utils/badges/scorer-badges.js";
 import { useRemoteSeasonResource } from "./useRemoteSeasonResource.js";
 import { usePlayerProfiles } from "./usePlayerProfiles.js";
+import { useBallonDorAwards } from "./useBallonDorAwards.js";
+import { mergeBallonDorAwards } from "../utils/ballon-dor.js";
 
 // The match sheets and attendance files are large, so this hook is only imported by the lazy
 // Player Cards and My Profile tabs and stays out of the main bundle.
@@ -77,6 +79,8 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
   const rosterNames = useMemo(() => playerProfiles.map((profile) => profile.name).filter((name) => name && name !== "Others"), [playerProfiles]);
   const liveSeason = liveSeasonOf(config);
   const raterCounts = useRaterCounts();
+  // Ballon d'Or votes published as final in Admins Corner: the winner and runner-up get the badge without a file edit.
+  const liveBallonDor = useBallonDorAwards();
   const { dataBySeason: remoteMatches, isLoading } = useRemoteSeasonResource({
     seasons: MATCH_SEASONS,
     isSeasonRemote,
@@ -105,7 +109,7 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
     () =>
       collectBadges([
         buildStatsBadges({ seasonDataMap, liveSeason }),
-        buildAwardBadges({ awards: annualAwardsData, hallOfFame: hallOfFameData }),
+        buildAwardBadges({ awards: mergeBallonDorAwards(annualAwardsData, liveBallonDor), hallOfFame: hallOfFameData }),
         isLoading
           ? []
           : buildMatchBadges({
@@ -122,7 +126,7 @@ export const usePlayerBadgeData = ({ seasonDataMap, profileRows = null }) => {
         buildProfileBadges({ profileRows, rosterNames }),
         buildRaterBadges({ counts: raterCounts }),
       ]),
-    [seasonDataMap, matchesBySeason, isLoading, attendanceBySeason, isAttendanceLoading, playerProfiles, profileRows, rosterNames, liveSeason, raterCounts]
+    [seasonDataMap, matchesBySeason, isLoading, attendanceBySeason, isAttendanceLoading, playerProfiles, profileRows, rosterNames, liveSeason, raterCounts, liveBallonDor]
   );
 
   return {

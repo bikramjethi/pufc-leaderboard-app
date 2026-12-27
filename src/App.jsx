@@ -20,6 +20,8 @@ import {
   OutstandingScoring,
   OGLeaders,
   AnnualAwards,
+  BallonDorVote,
+  BallonDorResults,
   MyProfile,
   Rondo,
   PlayerCards,
@@ -42,6 +44,7 @@ import { useAuthRole } from "./hooks/useAuthRole.js";
 import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
 import { usePersonalization } from "./hooks/usePersonalization.js";
+import { useBallonDorTabs } from "./hooks/useBallonDorTabs.js";
 import { useYearReview } from "./hooks/useYearReview.js";
 import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
@@ -77,7 +80,7 @@ const Tour = lazy(() => import("./components/tour/Tour.jsx").then((m) => ({ defa
 const LEADERBOARD_TRACKING_MODULE = "leaderboard";
 
 // Tabs that only make sense for a signed-in member.
-const MEMBER_ONLY_TABS = new Set(["my-profile", "rate-teammates"]);
+const MEMBER_ONLY_TABS = new Set(["my-profile", "rate-teammates", "ballon-dor-vote"]);
 // Hall of Fame members get a player card (with their badge) even without season stats.
 const HALL_OF_FAME_NAMES = hallOfFameData.map((member) => member.name);
 
@@ -199,14 +202,30 @@ function App() {
     setWelcomePending(true);
   };
 
+  // The Ballon d'Or voting tab: an admin switches it on per season (its name too), so it is read from the database.
+  const ballonDor = useBallonDorTabs();
+  const ballonVoteVisible = adminViewOverride || (ballonDor.loaded && ballonDor.tabs.vote.shown);
+  const ballonResultsVisible = adminViewOverride || (ballonDor.loaded && ballonDor.tabs.results.shown);
+
   // Get nav items
   const navItems = getNavItems({ adminOverride: adminViewOverride })
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) =>
-          (showAdminTools || item.id !== "admins-corner") && (memberName || !MEMBER_ONLY_TABS.has(item.id))
-      ),
+      items: group.items
+        .filter(
+          (item) =>
+            (showAdminTools || item.id !== "admins-corner") &&
+            (memberName || !MEMBER_ONLY_TABS.has(item.id)) &&
+            (item.id !== "ballon-dor-vote" || ballonVoteVisible) &&
+            (item.id !== "ballon-dor-results" || ballonResultsVisible)
+        )
+        .map((item) =>
+          item.id === "ballon-dor-vote"
+            ? { ...item, label: ballonDor.tabs.vote.label }
+            : item.id === "ballon-dor-results"
+              ? { ...item, label: ballonDor.tabs.results.label }
+              : item
+        ),
     }))
     .filter((group) => group.items.length > 0);
 
@@ -226,6 +245,16 @@ function App() {
       setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
     }
   }, [activeTab, authStatus, authSession, adminViewOverride]);
+
+  // A voting tab that has been switched off (saved link, or an admin hid it) moves the visitor to the
+  // default tab, but only once the switches have loaded, so a deep link is not bounced while it loads.
+  useEffect(() => {
+    const hidden =
+      (activeTab === "ballon-dor-vote" && !ballonVoteVisible) || (activeTab === "ballon-dor-results" && !ballonResultsVisible);
+    if (hidden && ballonDor.loaded) {
+      setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
+    }
+  }, [activeTab, ballonDor.loaded, ballonVoteVisible, ballonResultsVisible, adminViewOverride]);
 
   // "Show all tabs" is a staff-only switch: drop it as soon as there is no staff session, so a
   // stale flag cannot reveal hidden tabs to the next person on this browser.
@@ -248,6 +277,8 @@ function App() {
       "scorers-chart": "Scorers chart",
       "fun-stats": "Fun Stats",
       "annual-awards": "Annual Awards",
+      "ballon-dor-vote": "Ballon d'Or",
+      "ballon-dor-results": "Ballon d'Or results",
       "h2h": "Head to Head Comparison",
       "mvp-leaderboard": "MVP Leaderboard",
       "defenders-corner": "Defenders Corner",
@@ -655,6 +686,10 @@ function App() {
           <FunStats />
         ) : activeTab === "annual-awards" ? (
           <AnnualAwards />
+        ) : activeTab === "ballon-dor-vote" ? (
+          authSession ? <BallonDorVote /> : null
+        ) : activeTab === "ballon-dor-results" ? (
+          <BallonDorResults />
         ) : activeTab === "h2h" ? (
           <HeadToHead />
         ) : activeTab === "mvp-leaderboard" ? (

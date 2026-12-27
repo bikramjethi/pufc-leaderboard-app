@@ -104,6 +104,11 @@ export function getNavItems({ adminOverride = false } = {}) {
       group: "Awards",
       items: [
         { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: isEnabled(config.ANNUAL_AWARDS?.enabled) },
+        // Registered as always on so ?tab= links resolve; App.jsx shows it only while the season's
+        // voting-tab switch is on (read from the database) and a member is signed in.
+        { id: "ballon-dor-vote", label: "Vote for your Ballon d'Or", icon: "🗳️", enabled: true },
+        // Same for the public results page (guests included), switched on separately.
+        { id: "ballon-dor-results", label: "Ballon d'Or results", icon: "🏆", enabled: true },
         { id: "hall-of-fame", label: "Hall of Fame", icon: "⭐", enabled: isEnabled(config.HALL_OF_FAME?.enabled) },
       ],
     },

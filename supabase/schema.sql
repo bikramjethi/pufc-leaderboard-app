@@ -1008,3 +1008,111 @@ create table if not exists public.birthday_celebrations (
     day <= case when month = 2 then 29 when month in (4, 6, 9, 11) then 30 else 31 end
   )
 );
+
+-- ---------------------------------------------------------------------------------------------
+-- Ballon d'Or: the yearly vote for the club's best player. Safe to run more than once.
+--
+-- One season = one row in ballon_dor_seasons (settings and status), a frozen list of nominees with
+-- their season stats (ballon_dor_nominees), one ballot per member (ballon_dor_votes: first, second
+-- and third choice) and one reveal time per published place (ballon_dor_reveals). Everything
+-- tunable is a plain column, so a season can be adjusted later in Admins Corner or straight in SQL.
+-- Who may read and write what (and the functions that tally and reveal) is in rls.sql.
+-- ---------------------------------------------------------------------------------------------
+
+create table if not exists public.ballon_dor_seasons (
+  season_year int primary key,
+  -- Shown at the top of the voting and results pages. Plain text, set per season.
+  title text not null default '',
+  -- Nominees are the players who reached this % of the top attendee's matches that season, counted
+  -- separately for weekend and weekday matches (a player who qualifies on either is one nominee).
+  eligibility_pct int not null default 50 check (eligibility_pct between 1 and 100),
+  -- Points a vote is worth, by the choice it was cast for.
+  points_first int not null default 15 check (points_first >= 0),
+  points_second int not null default 12 check (points_second >= 0),
+  points_third int not null default 10 check (points_third >= 0),
+  -- How many places the results page ever shows (1 to this number); the rest stay private.
+  places_to_publish int not null default 10 check (places_to_publish between 1 and 50),
+  -- draft: admin only. voting: members cast ballots. closed: no more votes. revealing: places
+  -- appear as their reveal time passes. final: every published place is visible.
+  status text not null default 'draft'
+    check (status in ('draft', 'voting', 'closed', 'revealing', 'final')),
+  created_at timestamptz not null default now()
+);
+
+-- The two member-facing tabs (voting, results) are shown or hidden separately, and each has its own
+-- label (for example "Vote for your Ballon d'Or" or "Your favourite for the season"). A tab shows
+-- only when its switch is on and the season is no longer a draft. Both start hidden.
+alter table public.ballon_dor_seasons
+  add column if not exists show_voting_tab boolean not null default false,
+  add column if not exists voting_tab_label text not null default 'Vote for your Ballon d''Or'
+    check (char_length(btrim(voting_tab_label)) between 1 and 40),
+  add column if not exists show_results_tab boolean not null default false,
+  add column if not exists results_tab_label text not null default 'Ballon d''Or results'
+    check (char_length(btrim(results_tab_label)) between 1 and 40);
+
+-- Seasons created before the percentage rule: add the new column, drop the old top-N one.
+alter table public.ballon_dor_seasons
+  add column if not exists eligibility_pct int not null default 50 check (eligibility_pct between 1 and 100);
+alter table public.ballon_dor_seasons drop column if exists eligibility_top_n;
+
+-- Optional voting cut-off. Once this time passes (database clock), no vote can be cast or changed,
+-- whether or not an admin has pressed "Stop voting". Null means voting stays open until stopped by hand.
+alter table public.ballon_dor_seasons
+  add column if not exists voting_closes_at timestamptz;
+
+-- The players a member can vote for, with their stats for this season only, copied from
+-- stats_leaderboard_players when an admin builds the list (so a card never changes mid-vote).
+-- Rows can be edited or added by hand (is_manual rows survive a rebuild of the list).
+-- tiebreak_order is the admin's call between players level on points and first/second-place votes:
+-- the lower number places higher.
+create table if not exists public.ballon_dor_nominees (
+  season_year int not null references public.ballon_dor_seasons(season_year) on delete cascade,
+  player_id bigint not null references public.players(id) on delete cascade,
+  matches_played int not null default 0 check (matches_played >= 0),
+  goals int not null default 0 check (goals >= 0),
+  hat_tricks int not null default 0 check (hat_tricks >= 0),
+  wins int not null default 0 check (wins >= 0),
+  clean_sheets int not null default 0 check (clean_sheets >= 0),
+  win_pct numeric(5, 1) generated always as (
+    case when matches_played > 0 then round(100.0 * wins / matches_played, 1) else 0 end
+  ) stored,
+  tiebreak_order int,
+  is_manual boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (season_year, player_id)
+);
+
+-- Weekend and weekday matches the nominee played that season (what the eligibility % is judged on).
+alter table public.ballon_dor_nominees
+  add column if not exists weekend_matches int not null default 0 check (weekend_matches >= 0),
+  add column if not exists weekday_matches int not null default 0 check (weekday_matches >= 0);
+
+-- One row per member and choice (1, 2 or 3). Written only by cast_ballon_dor_votes() so the voter
+-- is always the signed-in member; members can read only their own rows (see rls.sql). A member may
+-- vote for themselves; nobody can name the same nominee twice.
+create table if not exists public.ballon_dor_votes (
+  season_year int not null,
+  voter_player_id bigint not null references public.players(id) on delete cascade,
+  choice smallint not null check (choice between 1 and 3),
+  nominee_player_id bigint not null,
+  created_at timestamptz not null default now(),
+  primary key (season_year, voter_player_id, choice),
+  unique (season_year, voter_player_id, nominee_player_id),
+  foreign key (season_year, nominee_player_id)
+    references public.ballon_dor_nominees(season_year, player_id) on delete restrict
+);
+
+create index if not exists ballon_dor_votes_nominee_idx
+  on public.ballon_dor_votes (season_year, nominee_player_id);
+
+-- When each place becomes visible on the results page: place 1 is the winner. A time in the past
+-- means revealed, a time in the future means scheduled, no row (or null) means hidden. Status
+-- "final" shows every published place regardless.
+create table if not exists public.ballon_dor_reveals (
+  season_year int not null references public.ballon_dor_seasons(season_year) on delete cascade,
+  place int not null check (place >= 1),
+  reveal_at timestamptz,
+  primary key (season_year, place)
+);
+
+notify pgrst, 'reload schema';

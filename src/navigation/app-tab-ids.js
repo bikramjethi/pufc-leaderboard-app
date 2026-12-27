@@ -13,6 +13,8 @@ export const APP_TAB_IDS = [
   "scorers-chart",
   "fun-stats",
   "annual-awards",
+  "ballon-dor-vote",
+  "ballon-dor-results",
   "h2h",
   "mvp-leaderboard",
   "defenders-corner",
@@ -45,6 +47,9 @@ export const APP_TAB_LABELS = {
   "scorers-chart": "Scorers chart",
   "fun-stats": "Fun Stats",
   "annual-awards": "Annual Awards",
+  // Default name: the real one is set per season in Admins Corner > Ballon d'Or.
+  "ballon-dor-vote": "Vote for your Ballon d'Or",
+  "ballon-dor-results": "Ballon d'Or results",
   h2h: "Head to Head",
   "mvp-leaderboard": "MVP Leaderboard",
   "defenders-corner": "Defenders Corner",
