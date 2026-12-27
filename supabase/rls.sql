@@ -2192,6 +2192,73 @@ $$;
 revoke all on function public.get_ballon_dor_results(int) from public;
 grant execute on function public.get_ballon_dor_results(int) to anon, authenticated;
 
+-- Admin only: the whole results table as it stands right now (every published place, with points), whatever
+-- the season's status and whether or not any place has been revealed. Same columns as get_ballon_dor_results,
+-- so the results page can show it as a preview. Members and guests get nothing from it.
+create or replace function public.admin_ballon_dor_results_preview(p_season int)
+returns table (
+  place int,
+  player_id bigint,
+  player_name text,
+  points int,
+  first_votes int,
+  second_votes int,
+  third_votes int,
+  matches_played int,
+  goals int,
+  hat_tricks int,
+  wins int,
+  win_pct numeric,
+  clean_sheets int,
+  is_goalkeeper boolean,
+  photo_path text,
+  photo_updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_places int;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  select s.places_to_publish into v_places from public.ballon_dor_seasons s where s.season_year = p_season;
+  if v_places is null then
+    return;
+  end if;
+  return query
+    select
+      st.place,
+      st.player_id,
+      st.player_name,
+      st.points,
+      st.first_votes,
+      st.second_votes,
+      st.third_votes,
+      n.matches_played,
+      n.goals,
+      n.hat_tricks,
+      n.wins,
+      n.win_pct::numeric,
+      n.clean_sheets,
+      n.is_goalkeeper,
+      mp.photo_path,
+      mp.photo_updated_at
+    from public.ballon_dor_standings(p_season) st
+    join public.ballon_dor_nominees n on n.season_year = p_season and n.player_id = st.player_id
+    left join public.member_profiles mp on mp.player_id = st.player_id
+    where st.place <= v_places
+    order by st.place;
+end;
+$$;
+
+revoke all on function public.admin_ballon_dor_results_preview(int) from public;
+revoke execute on function public.admin_ballon_dor_results_preview(int) from anon;
+grant execute on function public.admin_ballon_dor_results_preview(int) to authenticated;
+
 -- ----- Admin only (admins, not editors): every function below returns or changes nothing for anyone else.
 
 -- Start a season. With no p_copy_from it copies the settings (title, cut-off, points, places, tab

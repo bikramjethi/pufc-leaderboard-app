@@ -692,7 +692,7 @@ function App() {
         ) : activeTab === "ballon-dor-vote" ? (
           authSession ? <BallonDorVote /> : null
         ) : activeTab === "ballon-dor-results" ? (
-          <BallonDorResults />
+          <BallonDorResults isAdmin={authStatus === "ready" && authRole === "admin"} />
         ) : activeTab === "h2h" ? (
           <HeadToHead />
         ) : activeTab === "mvp-leaderboard" ? (

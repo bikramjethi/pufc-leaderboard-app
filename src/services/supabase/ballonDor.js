@@ -123,6 +123,10 @@ export const revealBallonDorNow = async (season, place) =>
 export const scheduleBallonDorReveals = async (season, startIso, gapSeconds) =>
   check(await client().rpc("admin_ballon_dor_schedule_reveals", { p_season: season, p_start: startIso, p_gap_seconds: gapSeconds }));
 
+/** Admin: every published place with its points right now, ignoring the season status and the reveal times (the results page preview). */
+export const fetchBallonDorResultsPreview = async (season) =>
+  check(await client().rpc("admin_ballon_dor_results_preview", { p_season: season })) ?? [];
+
 /** Public: the places revealed so far for a season (all of them once it is final), 1 = winner. */
 export const fetchBallonDorResults = async (season) =>
   check(await client().rpc("get_ballon_dor_results", { p_season: season })) ?? [];
