@@ -112,6 +112,15 @@ export const BADGE_TYPES = {
     label: () => "Top defender",
     describe: (b) => `Top defender ${b.season}: fewest goals conceded per match (${b.value}${live(b)})`,
   },
+  cleanSheets: {
+    order: 5,
+    icon: "🧤",
+    title: "Clean sheets",
+    howToEarn: "Keep a clean sheet. Everyone with at least one gets this, and every extra clean sheet adds one to the count, across all seasons.",
+    label: () => "Clean sheets",
+    showValue: (b) => `×${b.value}`,
+    describe: (b) => `${plural(b.value, "career clean sheet")}${split(b)}`,
+  },
   efficiency: {
     order: 6,
     icon: "🎯",

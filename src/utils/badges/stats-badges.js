@@ -9,8 +9,8 @@ const seasonRows = (seasonDataMap) =>
     .sort((a, b) => Number(a[0]) - Number(b[0]));
 
 /**
- * Season-by-season badges: scorer, attendance, winner, efficiency king, own goals. (No clean-sheet
- * badge: clean sheets are almost never recorded, at most one per player per season.)
+ * Season-by-season badges: scorer, attendance, winner, efficiency king, own goals. (Clean sheets are
+ * a career count, see careerBadges.)
  */
 const seasonBadges = (seasons, liveSeason) => {
   const out = [];
@@ -37,21 +37,31 @@ const seasonBadges = (seasons, liveSeason) => {
   return out;
 };
 
-/** Career badges: hat-tricks, century club (goals) and ever-present (appearances), summed over seasons. */
+/**
+ * Career badges: hat-tricks, century club (goals) and ever-present (appearances), summed over seasons,
+ * plus the clean-sheet count (with its split per season, newest first). The clean-sheet badge is not
+ * clickable: before 2026 the leaderboard only has a total per season, not the matches behind it.
+ */
 const careerBadges = (seasons) => {
   const totals = new Map();
-  seasons.forEach(([, rows]) =>
+  seasons.forEach(([season, rows]) =>
     rows.forEach((row) => {
       if (!row?.name || row.name === "Others") return;
-      const t = totals.get(row.name) ?? { hatTricks: 0, goals: 0, matches: 0 };
+      const t = totals.get(row.name) ?? { hatTricks: 0, goals: 0, matches: 0, cleanSheets: 0, cleanSheetsBySeason: [] };
       t.hatTricks += Number(row.hatTricks) || 0;
       t.goals += Number(row.goals) || 0;
       t.matches += Number(row.matches) || 0;
+      const cleanSheets = Number(row.cleanSheets) || 0;
+      if (cleanSheets > 0) {
+        t.cleanSheets += cleanSheets;
+        t.cleanSheetsBySeason.unshift({ season, count: cleanSheets }); // seasons arrive oldest first
+      }
       totals.set(row.name, t);
     })
   );
   const out = [];
   totals.forEach((t, name) => {
+    if (t.cleanSheets > 0) out.push(entry(name, makeBadge("cleanSheets", { value: t.cleanSheets, bySeason: t.cleanSheetsBySeason })));
     [
       ["hatTricks", t.hatTricks, HAT_TRICK_TIERS],
       ["century", t.goals, CENTURY_TIERS],

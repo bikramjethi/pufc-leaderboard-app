@@ -36,7 +36,7 @@ export const LIBRARY_SECTIONS = [
     blurb: "Turn up, week after week.",
     types: ["attendance", "ironMan", "midweek", "weekend", "streak", "everPresent"],
   },
-  { id: "winning", title: "Winning and defending", blurb: "Results and clean defending.", types: ["winner", "defender"] },
+  { id: "winning", title: "Winning and defending", blurb: "Results and clean defending.", types: ["winner", "defender", "cleanSheets"] },
   { id: "versatility", title: "Versatility", blurb: "Play anywhere.", types: ["utility", "allRounder"] },
   { id: "community", title: "Profile and community", blurb: "Be part of the squad.", types: ["profileComplete", ...PICK_BADGES.map((badge) => badge.type), "joined"] },
   { id: "recognition", title: "Recognition", blurb: "Given by the group.", types: ["hallOfFame", "ballonDor"] },
@@ -240,6 +240,12 @@ export const progressFor = (type, ctx) => {
       return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "goals"), CENTURY_TIERS, "goals");
     case "everPresent":
       return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "matches"), EVER_PRESENT_TIERS, "games");
+    case "cleanSheets": {
+      const total = careerTotal(ctx.seasonDataMap, ctx.key, "cleanSheets");
+      return total > 0
+        ? make(total, total, "clean sheets", `You have ${total} career clean ${total === 1 ? "sheet" : "sheets"}. Every extra one adds to the count.`, { done: true })
+        : make(0, 1, "clean sheets", "Keep a clean sheet to earn it.");
+    }
     case "profileComplete": {
       const row = (ctx.profileRows ?? []).find((r) => normalizeName(r?.player_name) === ctx.key);
       const { filled, total, complete } = profileCompletion(rowToProfile(row), photoFromRow(row));

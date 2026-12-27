@@ -162,12 +162,44 @@ export const RateTeammates = ({ userId = null }) => {
   const previewStats = Object.fromEntries(STAT_KEYS.map((key) => [key, isSet(key) ? numeric[key] : BLANK_STATS[key]]));
 
   const rated = others.filter((player) => voteByPlayer.has(player.id));
-  // Only players with an official position can be rated; the most shared matches come first.
-  const ratable = sortBySharedMatches(
-    others.filter((player) => roleByPlayer.has(player.id)),
+  // Only players with an official position can be rated. Two sections: the not-yet-rated on top (most shared
+  // matches first), then the already-rated, A to Z (easy to find).
+  const ratablePlayers = others.filter((player) => roleByPlayer.has(player.id));
+  const notRatedYet = sortBySharedMatches(
+    ratablePlayers.filter((player) => !voteByPlayer.has(player.id)),
     shared
   );
-  const unassignedCount = others.length - ratable.length;
+  const alreadyRated = ratablePlayers.filter((player) => voteByPlayer.has(player.id)).sort((a, b) => a.name.localeCompare(b.name));
+  const unassignedCount = others.length - ratablePlayers.length;
+
+  const renderChips = (players) => (
+    <ul className="fifa-picker__list">
+      {players.map((player) => {
+        const official = roleByPlayer.get(player.id);
+        const isSelected = player.id === selected?.id;
+        return (
+          <li key={player.id}>
+            <button
+              type="button"
+              className={`fifa-picker__chip${isSelected ? " is-selected" : ""}${voteByPlayer.has(player.id) ? " is-rated" : ""}`}
+              aria-pressed={isSelected}
+              disabled={busy}
+              onClick={() => choose(String(player.id))}
+            >
+              {voteByPlayer.has(player.id) ? <span aria-label="Rated">✓</span> : null}
+              <span>{player.name}</span>
+              <small>{roleLabel(official.position, official.player_type)}</small>
+              {shared ? (
+                <small className="fifa-picker__shared">
+                  {matchesWith(shared, player.name)} {matchesWith(shared, player.name) === 1 ? "shared match" : "shared matches"}
+                </small>
+              ) : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <div className="fifa">
@@ -177,40 +209,25 @@ export const RateTeammates = ({ userId = null }) => {
         change a rating any time.
       </p>
 
-      <section className="fifa-picker" aria-labelledby="fifa-picker-title" data-tour="rate-picker">
-        <h3 className="fifa-form__title" id="fifa-picker-title">Who are you rating? Tap a teammate.</h3>
-        <ul className="fifa-picker__list">
-          {ratable.map((player) => {
-            const official = roleByPlayer.get(player.id);
-            const isSelected = player.id === selected?.id;
-            return (
-              <li key={player.id}>
-                <button
-                  type="button"
-                  className={`fifa-picker__chip${isSelected ? " is-selected" : ""}${voteByPlayer.has(player.id) ? " is-rated" : ""}`}
-                  aria-pressed={isSelected}
-                  disabled={busy}
-                  onClick={() => choose(String(player.id))}
-                >
-                  {voteByPlayer.has(player.id) ? <span aria-label="Rated">✓</span> : null}
-                  <span>{player.name}</span>
-                  <small>{roleLabel(official.position, official.player_type)}</small>
-                  {shared ? (
-                    <small className="fifa-picker__shared">
-                      {matchesWith(shared, player.name)} {matchesWith(shared, player.name) === 1 ? "shared match" : "shared matches"}
-                    </small>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      <div data-tour="rate-picker">
+        {notRatedYet.length > 0 ? (
+          <section className="fifa-picker" aria-labelledby="fifa-unrated-title">
+            <h3 className="fifa-form__title" id="fifa-unrated-title">Not rated yet ({notRatedYet.length}). Tap a teammate.</h3>
+            {renderChips(notRatedYet)}
+          </section>
+        ) : null}
+        {alreadyRated.length > 0 ? (
+          <section className="fifa-picker" aria-labelledby="fifa-picker-title">
+            <h3 className="fifa-form__title" id="fifa-picker-title">Who are you rating? Tap a teammate.</h3>
+            {renderChips(alreadyRated)}
+          </section>
+        ) : null}
         {unassignedCount > 0 ? (
           <p className="fifa__muted">
             {unassignedCount} {unassignedCount === 1 ? "player is" : "players are"} not listed because an admin has not set their position yet.
           </p>
         ) : null}
-      </section>
+      </div>
 
       <form className="fifa-rate" onSubmit={save} ref={formRef}>
         <div className="fifa-rate__inputs">
