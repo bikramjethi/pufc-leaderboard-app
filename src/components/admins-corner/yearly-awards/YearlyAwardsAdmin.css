@@ -1,0 +1,130 @@
+/* Admin > Yearly Awards. Builds on the Ballon d'Or admin styles (ballon-dor-admin__*). */
+
+.ya-admin__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* One award per row, on one line: emoji, name, description, who can be voted for, then the buttons. Narrower
+   screens stack the fields instead of scrolling sideways, so the buttons are never off screen. */
+.ya-admin__row {
+  display: grid;
+  grid-template-columns: 4rem minmax(9rem, 1.1fr) minmax(12rem, 2fr) minmax(11rem, 14rem) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+}
+
+.ya-admin__row input {
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+}
+
+.ya-admin__row.is-dirty {
+  border-color: #e5a912;
+  background: color-mix(in srgb, #e5a912 8%, var(--bg-secondary));
+}
+
+.ya-admin__emoji {
+  text-align: center;
+  font-size: 1.2rem;
+}
+
+.ya-admin__actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.ya-admin__actions .btn {
+  padding: 0.4rem 0.7rem;
+}
+
+@media (max-width: 1100px) {
+  .ya-admin__row {
+    grid-template-columns: 4rem 1fr;
+  }
+
+  .ya-admin__desc,
+  .ya-admin__row .ui-select,
+  .ya-admin__actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.ya-admin__unsaved {
+  color: #e5a912;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ya-admin__savebar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  font-size: 0.88rem;
+}
+
+.ya-admin__savebar.is-dirty {
+  border-color: #e5a912;
+}
+
+.ya-admin__savebar-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.ya-admin__tally {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.8rem;
+}
+
+.ya-admin__tally-card {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+
+.ya-admin__tally-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ya-admin__tally-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ya-admin__tally-list li.is-leading {
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.ya-admin__names {
+  margin: 0.4rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

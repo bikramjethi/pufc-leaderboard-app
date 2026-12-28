@@ -21,6 +21,7 @@ import { TickerPanel } from "./TickerPanel";
 import { BirthdayPanel } from "./BirthdayPanel";
 import { BackfillPanel } from "./BackfillPanel";
 import { BallonDorPanel } from "./ballon-dor/BallonDorPanel";
+import { YearlyAwardsPanel } from "./yearly-awards/YearlyAwardsPanel";
 import { AdminNav } from "./AdminNav";
 import { resolveSectionId, sectionsForRole } from "./admin-sections.js";
 import { MissedGamesPanel } from "./MissedGamesPanel";
@@ -141,6 +142,8 @@ export const AdminsCorner = () => {
         return <BackfillPanel />;
       case "ballon-dor":
         return <BallonDorPanel />;
+      case "yearly-awards":
+        return <YearlyAwardsPanel />;
       default:
         return <MatchEntry />;
     }

@@ -42,5 +42,6 @@ export const OutstandingScoring = lazyNamed(
 );
 export const OGLeaders = lazyNamed(() => import("../components/og-leaders/OGLeaders"), "OGLeaders");
 export const AnnualAwards = lazyNamed(() => import("../components/annual-awards"), "AnnualAwards");
+export const YearlyAwards = lazyNamed(() => import("../components/yearly-awards"), "YearlyAwards");
 export const BallonDorVote = lazyNamed(() => import("../components/ballon-dor"), "BallonDorVote");
 export const BallonDorResults = lazyNamed(() => import("../components/ballon-dor"), "BallonDorResults");

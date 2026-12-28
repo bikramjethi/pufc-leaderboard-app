@@ -34,9 +34,10 @@ const MOBILE_QUERY = "(max-width: 768px)";
  * Members only. The Ballon d'Or voting page for the latest season that has left draft: pick a 1st, 2nd
  * and 3rd choice among the nominees (yourself included) and submit. While voting is open the ballot can
  * be changed; after it closes the page shows the nominees and your saved votes. Props: none (the
- * signed-in member is whoever the database sees).
+ * signed-in member is whoever the database sees). `onOpenYearlyAwards`, when given, adds a link to the
+ * Yearly Awards tab at the top of the page.
  */
-export const BallonDorVote = () => {
+export const BallonDorVote = ({ onOpenYearlyAwards }) => {
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const [data, setData] = useState({ status: "loading", season: null, nominees: [], error: "" });
   const [saved, setSaved] = useState(emptyBallot);
@@ -160,6 +161,20 @@ export const BallonDorVote = () => {
   };
 
   const title = season.title || `Ballon d'Or ${season.season_year}`;
+  const withLink = (page) => (
+    <>
+      {onOpenYearlyAwards ? (
+        <p className="bd-awardslink">
+          🎖️ Also open: the{" "}
+          <button type="button" className="bd-awardslink__btn" onClick={onOpenYearlyAwards}>
+            Yearly Awards
+          </button>{" "}
+          (Rookie of the Year, Fairplay, Unsung Hero and more).
+        </p>
+      ) : null}
+      {page}
+    </>
+  );
 
   // After voting, a member sees only their own top three (built from their own saved ballot), not the nominee list.
   if (hasSaved && !editing) {
@@ -168,7 +183,7 @@ export const BallonDorVote = () => {
         .map(([choice, points]) => [choice, { nominee: byId.get(saved[choice]), points }])
     );
     if (Object.values(picks).every((pick) => pick.nominee)) {
-      return <MyTopThree title={title} year={season.season_year} picks={picks} isMobile={isMobile} canChange={canVote} onChange={onChange} notice={notice} closesAt={season.voting_closes_at} clockOffset={clockOffset} onElapsed={onElapsed} />;
+      return withLink(<MyTopThree title={title} year={season.season_year} picks={picks} isMobile={isMobile} canChange={canVote} onChange={onChange} notice={notice} closesAt={season.voting_closes_at} clockOffset={clockOffset} onElapsed={onElapsed} />);
     }
   }
 
@@ -206,5 +221,5 @@ export const BallonDorVote = () => {
     onClear,
     onSubmit,
   };
-  return isMobile ? <VoteMobile vote={vote} /> : <VoteDesktop vote={vote} />;
+  return withLink(isMobile ? <VoteMobile vote={vote} /> : <VoteDesktop vote={vote} />);
 };

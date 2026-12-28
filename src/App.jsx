@@ -21,6 +21,7 @@ import {
   OGLeaders,
   AnnualAwards,
   BallonDorVote,
+  YearlyAwards,
   BallonDorResults,
   MyProfile,
   Rondo,
@@ -45,6 +46,7 @@ import { useLoginPrompt } from "./hooks/useLoginPrompt.js";
 import { useMemberName } from "./hooks/useMemberName.js";
 import { usePersonalization } from "./hooks/usePersonalization.js";
 import { useBallonDorTabs } from "./hooks/useBallonDorTabs.js";
+import { useYearlyAwardsTab } from "./hooks/useYearlyAwardsTab.js";
 import { useYearReview } from "./hooks/useYearReview.js";
 import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { useSinceLastVisit } from "./hooks/useSinceLastVisit.js";
@@ -206,6 +208,9 @@ function App() {
   const ballonDor = useBallonDorTabs({ isAdmin: authStatus === "ready" && authRole === "admin" });
   const ballonVoteVisible = adminViewOverride || (ballonDor.loaded && ballonDor.tabs.vote.shown);
   const ballonResultsVisible = adminViewOverride || (ballonDor.loaded && ballonDor.tabs.results.shown);
+  // The Yearly Awards tab works the same way: an admin switches it on per season, and every year stays reachable from it.
+  const yearlyAwards = useYearlyAwardsTab({ isAdmin: authStatus === "ready" && authRole === "admin" });
+  const yearlyAwardsVisible = adminViewOverride || (yearlyAwards.loaded && yearlyAwards.tab.shown);
 
   // A tab only admins can see (a rehearsal before members get it) is marked so nobody mistakes it for live.
   const tabLabel = (tab) => (tab.adminOnly ? `${tab.label} (admins only)` : tab.label);
@@ -220,10 +225,13 @@ function App() {
             (showAdminTools || item.id !== "admins-corner") &&
             (memberName || !MEMBER_ONLY_TABS.has(item.id)) &&
             (item.id !== "ballon-dor-vote" || ballonVoteVisible) &&
-            (item.id !== "ballon-dor-results" || ballonResultsVisible)
+            (item.id !== "ballon-dor-results" || ballonResultsVisible) &&
+            (item.id !== "yearly-awards" || yearlyAwardsVisible)
         )
         .map((item) =>
-          item.id === "ballon-dor-vote"
+          item.id === "yearly-awards"
+            ? { ...item, label: tabLabel(yearlyAwards.tab) }
+            : item.id === "ballon-dor-vote"
             ? { ...item, label: tabLabel(ballonDor.tabs.vote) }
             : item.id === "ballon-dor-results"
               ? { ...item, label: tabLabel(ballonDor.tabs.results) }
@@ -253,11 +261,13 @@ function App() {
   // default tab, but only once the switches have loaded, so a deep link is not bounced while it loads.
   useEffect(() => {
     const hidden =
-      (activeTab === "ballon-dor-vote" && !ballonVoteVisible) || (activeTab === "ballon-dor-results" && !ballonResultsVisible);
-    if (hidden && ballonDor.loaded) {
+      (activeTab === "ballon-dor-vote" && !ballonVoteVisible) ||
+      (activeTab === "ballon-dor-results" && !ballonResultsVisible) ||
+      (activeTab === "yearly-awards" && !yearlyAwardsVisible);
+    if (hidden && ballonDor.loaded && yearlyAwards.loaded) {
       setActiveTab(resolveAppTabFromLocation("", { adminOverride: adminViewOverride }));
     }
-  }, [activeTab, ballonDor.loaded, ballonVoteVisible, ballonResultsVisible, adminViewOverride]);
+  }, [activeTab, ballonDor.loaded, yearlyAwards.loaded, ballonVoteVisible, ballonResultsVisible, yearlyAwardsVisible, adminViewOverride]);
 
   // "Show all tabs" is a staff-only switch: drop it as soon as there is no staff session, so a
   // stale flag cannot reveal hidden tabs to the next person on this browser.
@@ -280,6 +290,7 @@ function App() {
       "scorers-chart": "Scorers chart",
       "fun-stats": "Fun Stats",
       "annual-awards": "Annual Awards",
+      "yearly-awards": "Yearly Awards",
       "ballon-dor-vote": "Ballon d'Or",
       "ballon-dor-results": "Ballon d'Or results",
       "h2h": "Head to Head Comparison",
@@ -689,8 +700,10 @@ function App() {
           <FunStats />
         ) : activeTab === "annual-awards" ? (
           <AnnualAwards />
+        ) : activeTab === "yearly-awards" ? (
+          <YearlyAwards signedIn={Boolean(authSession)} isAdmin={authStatus === "ready" && authRole === "admin"} />
         ) : activeTab === "ballon-dor-vote" ? (
-          authSession ? <BallonDorVote /> : null
+          authSession ? <BallonDorVote onOpenYearlyAwards={yearlyAwardsVisible ? () => handleNavClick("yearly-awards") : undefined} /> : null
         ) : activeTab === "ballon-dor-results" ? (
           <BallonDorResults isAdmin={authStatus === "ready" && authRole === "admin"} />
         ) : activeTab === "h2h" ? (

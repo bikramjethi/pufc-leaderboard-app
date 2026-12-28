@@ -104,6 +104,9 @@ export function getNavItems({ adminOverride = false } = {}) {
       group: "Awards",
       items: [
         { id: "annual-awards", label: "Annual Awards", icon: "🏅", enabled: isEnabled(config.ANNUAL_AWARDS?.enabled) },
+        // Registered as always on so ?tab= links resolve; App.jsx shows it only while a season's tab
+        // switch is on (read from the database).
+        { id: "yearly-awards", label: "Yearly Awards", icon: "🎖️", enabled: true },
         // Registered as always on so ?tab= links resolve; App.jsx shows it only while the season's
         // voting-tab switch is on (read from the database) and a member is signed in.
         { id: "ballon-dor-vote", label: "Vote for your Ballon d'Or", icon: "🗳️", enabled: true },
