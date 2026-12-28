@@ -290,13 +290,21 @@ export const turnoutSummary = (voters) => {
   };
 };
 
-/** Members for the monitoring table. `show` is "all", "voted" or "pending"; inactive logins are left out unless they voted. */
+/**
+ * Members for the monitoring table, most recent vote first; members who have not voted come last (by name).
+ * `show` is "all", "voted" or "pending"; inactive logins are left out unless they voted.
+ */
 export const filterVoters = (voters, { query = "", show = "all" } = {}) => {
   const needle = query.trim().toLowerCase();
   return voters
     .filter((voter) => voter.is_active || voter.voted_at)
     .filter((voter) => (show === "voted" ? voter.voted_at : show === "pending" ? !voter.voted_at : true))
-    .filter((voter) => !needle || voter.voter_name.toLowerCase().includes(needle));
+    .filter((voter) => !needle || voter.voter_name.toLowerCase().includes(needle))
+    .sort((a, b) => {
+      if (a.voted_at && b.voted_at) return new Date(b.voted_at) - new Date(a.voted_at);
+      if (a.voted_at || b.voted_at) return a.voted_at ? -1 : 1;
+      return a.voter_name.localeCompare(b.voter_name);
+    });
 };
 
 /** Who named each nominee, by choice: [{ id, name, first: [names], second: [...], third: [...], total }], most named first. */
