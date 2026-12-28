@@ -172,6 +172,14 @@ export const tallyByAward = (rows) => {
   return byAward;
 };
 
+/** { "awardId:nomineeId": ["Alice", "Bob"] }: the voters (by name) behind each nominee's votes in each award. */
+export const votersByNominee = (ballots) => {
+  const byKey = {};
+  (ballots ?? []).forEach((row) => (byKey[`${Number(row.award_id)}:${Number(row.nominee_player_id)}`] ??= []).push(row.voter_name));
+  Object.values(byKey).forEach((names) => names.sort((a, b) => a.localeCompare(b)));
+  return byKey;
+};
+
 /** "3 of 13 awards" for the turnout table. */
 export const turnoutSummary = (turnout) => {
   const voted = (turnout ?? []).filter((row) => row.awards_voted > 0).length;

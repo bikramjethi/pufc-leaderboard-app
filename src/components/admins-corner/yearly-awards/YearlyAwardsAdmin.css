@@ -113,8 +113,15 @@
 
 .ya-admin__tally-list li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.ya-admin__voters {
+  flex-basis: 100%;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .ya-admin__tally-list li.is-leading {

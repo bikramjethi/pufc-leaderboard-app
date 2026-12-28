@@ -94,6 +94,10 @@ export const fetchYearlyAwardResults = async (season) =>
 export const fetchYearlyAwardTally = async (season) =>
   check(await client().rpc("admin_yearly_award_tally", { p_season: season })) ?? [];
 
+/** Admin: every vote of a season as { award_id, voter_name, nominee_player_id, nominee_name, voted_at } (who picked whom). */
+export const fetchYearlyAwardBallots = async (season) =>
+  check(await client().rpc("admin_yearly_award_ballots", { p_season: season })) ?? [];
+
 /** Admin: every active member plus anyone who voted, with how many awards they picked and when. */
 export const fetchYearlyAwardTurnout = async (season) =>
   check(await client().rpc("admin_yearly_award_turnout", { p_season: season })) ?? [];

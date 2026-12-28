@@ -3305,6 +3305,33 @@ revoke all on function public.admin_yearly_award_turnout(int) from public;
 revoke execute on function public.admin_yearly_award_turnout(int) from anon;
 grant execute on function public.admin_yearly_award_turnout(int) to authenticated;
 
+-- Who picked whom: one row per vote (award, voter, nominee, when). Admins only: members never see each
+-- other's votes.
+create or replace function public.admin_yearly_award_ballots(p_season int)
+returns table (award_id bigint, voter_player_id bigint, voter_name text, nominee_player_id bigint, nominee_name text, voted_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  return query
+    select v.award_id, v.voter_player_id, voter.player_name, v.nominee_player_id, nominee.player_name, v.created_at
+    from public.yearly_award_votes v
+    join public.players voter on voter.id = v.voter_player_id
+    join public.players nominee on nominee.id = v.nominee_player_id
+    where v.season_year = p_season
+    order by v.award_id, nominee.player_name, voter.player_name;
+end;
+$$;
+
+revoke all on function public.admin_yearly_award_ballots(int) from public;
+revoke execute on function public.admin_yearly_award_ballots(int) from anon;
+grant execute on function public.admin_yearly_award_ballots(int) to authenticated;
+
 -- Remove one member's picks (or everyone's) for a season, while the season is not published. For tests
 -- and for a member who asks to start over.
 create or replace function public.admin_yearly_award_clear_votes(p_season int, p_voter bigint default null)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { clearYearlyAwardVotes, fetchYearlyAwardTally, fetchYearlyAwardTurnout } from "../../../services/supabase/yearlyAwards.js";
-import { bracketText, sortTurnout, tallyByAward, turnoutSummary } from "../../../utils/yearly-awards.js";
+import { clearYearlyAwardVotes, fetchYearlyAwardBallots, fetchYearlyAwardTally, fetchYearlyAwardTurnout } from "../../../services/supabase/yearlyAwards.js";
+import { bracketText, sortTurnout, tallyByAward, turnoutSummary, votersByNominee } from "../../../utils/yearly-awards.js";
 
 /** How often the tally and turnout are re-read while this tab is open. */
 const REFRESH_MS = 15_000;
@@ -35,12 +35,13 @@ const Turnout = ({ turnout }) => {
   );
 };
 
-const Tally = ({ awards, tally }) => {
+const Tally = ({ awards, tally, ballots }) => {
   const byAward = useMemo(() => tallyByAward(tally), [tally]);
+  const voters = useMemo(() => votersByNominee(ballots), [ballots]);
   return (
     <section className="ballon-dor-admin__card">
       <h4>Votes so far</h4>
-      <p className="player-admin-help">Counted from the votes cast so far. Players level on votes share a place and are joint winners if it stays that way.</p>
+      <p className="player-admin-help">Counted from the votes cast so far, with who gave each vote. Players level on votes share a place and are joint winners if it stays that way.</p>
       <div className="ya-admin__tally">
         {awards.map((award) => {
           const rows = byAward[award.id] ?? [];
@@ -61,6 +62,7 @@ const Tally = ({ awards, tally }) => {
                         #{row.place} {row.player_name}
                       </span>
                       <strong>{row.votes}</strong>
+                      <small className="ya-admin__voters">Voted by {(voters[`${award.id}:${row.player_id}`] ?? []).join(", ") || "-"}</small>
                     </li>
                   ))}
                 </ol>
@@ -76,14 +78,14 @@ const Tally = ({ awards, tally }) => {
 /** Admin: who has voted and how the awards stand right now. Only admins can read these. */
 export const YearlyAwardsMonitoring = ({ season, awards }) => {
   const year = season.season_year;
-  const [state, setState] = useState({ turnout: [], tally: [] });
+  const [state, setState] = useState({ turnout: [], tally: [], ballots: [] });
   const [message, setMessage] = useState({ kind: "", text: "" });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [turnout, tally] = await Promise.all([fetchYearlyAwardTurnout(year), fetchYearlyAwardTally(year)]);
-      setState({ turnout, tally });
+      const [turnout, tally, ballots] = await Promise.all([fetchYearlyAwardTurnout(year), fetchYearlyAwardTally(year), fetchYearlyAwardBallots(year)]);
+      setState({ turnout, tally, ballots });
     } catch (e) {
       setMessage({ kind: "error", text: e?.message || "Could not load the monitoring data." });
     }
@@ -113,7 +115,7 @@ export const YearlyAwardsMonitoring = ({ season, awards }) => {
   return (
     <div className="ballon-dor-admin__sections">
       <Turnout turnout={state.turnout} />
-      <Tally awards={awards} tally={state.tally} />
+      <Tally awards={awards} tally={state.tally} ballots={state.ballots} />
       {season.status !== "published" ? (
         <section className="ballon-dor-admin__card">
           <h4>Start over</h4>
