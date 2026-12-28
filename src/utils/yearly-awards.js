@@ -95,6 +95,21 @@ export const groupCandidates = (rows) => {
   return byAward;
 };
 
+/** { awardId: [{ player_id, player_name }] } (by name) from the exclusion rows. */
+export const groupExclusions = (rows) => {
+  const byAward = {};
+  (rows ?? []).forEach((row) => (byAward[Number(row.award_id)] ??= []).push({ player_id: Number(row.player_id), player_name: row.player_name }));
+  Object.values(byAward).forEach((players) => players.sort((a, b) => a.player_name.localeCompare(b.player_name)));
+  return byAward;
+};
+
+/** Every player in any list or exclusion, once, by name: the choices for "remove from every award". */
+export const everyPlayer = (lists, exclusions) => {
+  const seen = new Map();
+  [...Object.values(lists ?? {}), ...Object.values(exclusions ?? {})].flat().forEach((player) => seen.set(player.player_id, player.player_name));
+  return [...seen].map(([player_id, player_name]) => ({ player_id, player_name })).sort((a, b) => a.player_name.localeCompare(b.player_name));
+};
+
 /** A ballot ({ awardId: playerId }) from the member's saved vote rows. */
 export const ballotFromVotes = (votes) =>
   Object.fromEntries((votes ?? []).map((vote) => [Number(vote.award_id), Number(vote.nominee_player_id)]));

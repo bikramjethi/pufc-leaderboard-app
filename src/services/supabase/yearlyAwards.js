@@ -68,6 +68,16 @@ export const deleteYearlyAward = async (id) => check(await client().from("yearly
 export const fetchYearlyAwardCandidates = async (season) =>
   check(await client().rpc("yearly_award_candidate_list", { p_season: season })) ?? [];
 
+/** Admin: the players taken off an award's list, as { award_id, player_id, player_name } rows. */
+export const fetchYearlyAwardExclusions = async (season) => {
+  const rows = check(await client().from("yearly_award_exclusions").select("award_id,player_id,players(player_name)").eq("season_year", season)) ?? [];
+  return rows.map((row) => ({ award_id: Number(row.award_id), player_id: Number(row.player_id), player_name: row.players?.player_name ?? `Player ${row.player_id}` }));
+};
+
+/** Admin: take a player off one award's list (or put them back). Excluding also removes the votes they got in that award. */
+export const setYearlyAwardExcluded = async (award, player, excluded) =>
+  check(await client().rpc("admin_yearly_award_set_excluded", { p_award: award, p_player: player, p_excluded: excluded }));
+
 /** The signed-in member's own saved picks ({ award_id, nominee_player_id } rows). */
 export const fetchMyYearlyAwardVotes = async (season) =>
   check(await client().from("yearly_award_votes").select("award_id,nominee_player_id").eq("season_year", season)) ?? [];

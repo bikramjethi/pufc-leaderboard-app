@@ -128,3 +128,52 @@
   font-size: 0.85rem;
   line-height: 1.4;
 }
+
+.ya-admin__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.ya-admin__names--excluded {
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--border-color, rgba(128, 128, 128, 0.35));
+}
+
+.ya-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.2rem 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.35));
+  font-size: 0.8rem;
+}
+
+.ya-chip--excluded {
+  opacity: 0.75;
+  text-decoration: line-through;
+}
+
+.ya-chip__btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 0.3rem;
+  line-height: 1.4;
+  border-radius: 999px;
+}
+
+.ya-chip__btn:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.ya-admin__everyaward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}

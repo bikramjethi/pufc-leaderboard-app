@@ -1245,4 +1245,18 @@ create table if not exists public.yearly_award_winners (
   primary key (award_id, player_id)
 );
 
+-- Players an admin has taken off one award's list of people who can be voted for (for example someone who is
+-- not really a rookie). Per award: a player excluded from one award stays available in the others. Changed only
+-- through admin_yearly_award_set_excluded(), which also removes the votes that player already has in that award.
+create table if not exists public.yearly_award_exclusions (
+  award_id bigint not null references public.yearly_awards(id) on delete cascade,
+  player_id bigint not null references public.players(id) on delete cascade,
+  season_year int not null,
+  created_at timestamptz not null default now(),
+  primary key (award_id, player_id)
+);
+
+create index if not exists yearly_award_exclusions_season_idx
+  on public.yearly_award_exclusions (season_year);
+
 notify pgrst, 'reload schema';

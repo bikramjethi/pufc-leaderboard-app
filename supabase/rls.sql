@@ -2735,6 +2735,7 @@ alter table public.yearly_award_seasons enable row level security;
 alter table public.yearly_awards enable row level security;
 alter table public.yearly_award_votes enable row level security;
 alter table public.yearly_award_winners enable row level security;
+alter table public.yearly_award_exclusions enable row level security;
 
 drop policy if exists "public read open yearly award seasons" on public.yearly_award_seasons;
 create policy "public read open yearly award seasons"
@@ -2778,6 +2779,16 @@ revoke insert, update, delete, truncate, references, trigger on public.yearly_aw
 revoke all on public.yearly_award_votes from anon;
 revoke insert, update, delete, truncate, references, trigger on public.yearly_award_votes from authenticated;
 revoke all on public.yearly_award_winners from anon, authenticated;
+
+-- Exclusions: only admins read them, and only admin_yearly_award_set_excluded() writes them.
+drop policy if exists "admins read yearly award exclusions" on public.yearly_award_exclusions;
+create policy "admins read yearly award exclusions"
+  on public.yearly_award_exclusions for select
+  to authenticated
+  using (public.current_user_role() = 'admin');
+
+revoke all on public.yearly_award_exclusions from anon;
+revoke insert, update, delete, truncate, references, trigger on public.yearly_award_exclusions from authenticated;
 -- Admins add awards with a plain insert, which needs the id sequence.
 grant usage, select on sequence public.yearly_awards_id_seq to authenticated;
 
@@ -2979,6 +2990,7 @@ begin
     join pool p on true
     where a.season_year = p_season
       and p.pid is distinct from public.current_player_id()
+      and not exists (select 1 from public.yearly_award_exclusions x where x.award_id = a.id and x.player_id = p.pid)
       and (
         a.eligibility = 'everyone'
         or (a.eligibility = 'rookie' and p.pid in (select r.pid from rookies r))
@@ -3322,5 +3334,46 @@ $$;
 revoke all on function public.admin_yearly_award_clear_votes(int, bigint) from public;
 revoke execute on function public.admin_yearly_award_clear_votes(int, bigint) from anon;
 grant execute on function public.admin_yearly_award_clear_votes(int, bigint) to authenticated;
+
+-- Take a player off one award's list (or put them back). Excluding also removes the votes that player already has in
+-- that award, since they may no longer be voted for; votes in other awards are untouched. Not allowed once the
+-- season is published.
+create or replace function public.admin_yearly_award_set_excluded(p_award bigint, p_player bigint, p_excluded boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_season int;
+  v_status text;
+begin
+  if public.get_my_role() is distinct from 'admin' then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  select a.season_year, s.status into v_season, v_status
+  from public.yearly_awards a
+  join public.yearly_award_seasons s on s.season_year = a.season_year
+  where a.id = p_award;
+  if v_season is null then
+    raise exception 'That award does not exist.' using errcode = 'P0001';
+  end if;
+  if v_status = 'published' then
+    raise exception 'A published season is frozen. Unpublish it first.' using errcode = 'P0001';
+  end if;
+  if p_excluded then
+    insert into public.yearly_award_exclusions (award_id, player_id, season_year)
+    values (p_award, p_player, v_season)
+    on conflict (award_id, player_id) do nothing;
+    delete from public.yearly_award_votes v where v.award_id = p_award and v.nominee_player_id = p_player;
+  else
+    delete from public.yearly_award_exclusions x where x.award_id = p_award and x.player_id = p_player;
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_yearly_award_set_excluded(bigint, bigint, boolean) from public;
+revoke execute on function public.admin_yearly_award_set_excluded(bigint, bigint, boolean) from anon;
+grant execute on function public.admin_yearly_award_set_excluded(bigint, bigint, boolean) to authenticated;
 
 notify pgrst, 'reload schema';
