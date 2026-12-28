@@ -29,7 +29,7 @@ const Standings = ({ standings, busy, locked, onTiebreak }) => {
       <h4>Live standings (places 1 to {published || "…"} are published)</h4>
       <p className="player-admin-help">
         Computed from the votes cast so far with the points saved in Configuration. Only admins see this page. Ties on points
-        are split by more 1st-choice votes, then more 2nd-choice votes; if players are still level, set a tie-break order
+        are split by more 1st-choice votes, then more 2nd-choice votes, then more 3rd-choice votes, then more matches played that season; if players are still level, set a tie-break order
         (the lower number places higher). Tie-breaks are locked once the reveal has started.
       </p>
       {standings.length === 0 ? (

@@ -1961,9 +1961,10 @@ grant select (season_year, player_id, matches_played, weekend_matches, weekday_m
   on public.ballon_dor_nominees to anon, authenticated;
 
 -- The tally for one season, best first: points are first/second/third-choice votes times the season's
--- points. Ties on points go to more first-place votes, then more second-place votes, then the admin's
--- tiebreak_order (lower first), then name, so every nominee always has a distinct place. `is_tied` is
--- true while players are still level on all of those and the admin has not separated them.
+-- points. Ties on points go to more first-place votes, then more second-place votes, then more third-place
+-- votes, then more matches played that season, then the admin's tiebreak_order (lower first), then name,
+-- so every nominee always has a distinct place. `is_tied` is true while players are still level on all of
+-- those and the admin has not separated them.
 -- Internal: it exposes every tally, so nobody can call it directly. The admin and results functions
 -- below call it with the owner's rights.
 create or replace function public.ballon_dor_standings(p_season int)
@@ -1987,6 +1988,7 @@ as $$
     select
       n.player_id as pid,
       n.tiebreak_order as tb,
+      coalesce(n.matches_played, 0) as mp,
       (count(*) filter (where v.choice = 1))::int as c1,
       (count(*) filter (where v.choice = 2))::int as c2,
       (count(*) filter (where v.choice = 3))::int as c3
@@ -1994,11 +1996,11 @@ as $$
     left join public.ballon_dor_votes v
       on v.season_year = n.season_year and v.nominee_player_id = n.player_id
     where n.season_year = p_season
-    group by n.player_id, n.tiebreak_order
+    group by n.player_id, n.tiebreak_order, n.matches_played
   ),
   scored as (
     select
-      t.pid, t.tb, t.c1, t.c2, t.c3,
+      t.pid, t.tb, t.mp, t.c1, t.c2, t.c3,
       (t.c1 * s.points_first + t.c2 * s.points_second + t.c3 * s.points_third)::int as pts
     from tally t
     cross join public.ballon_dor_seasons s
@@ -2012,8 +2014,8 @@ as $$
     sc.c2,
     sc.c3,
     sc.c1 + sc.c2 + sc.c3,
-    (row_number() over (order by sc.pts desc, sc.c1 desc, sc.c2 desc, sc.tb asc nulls last, p.player_name))::int,
-    (count(*) over (partition by sc.pts, sc.c1, sc.c2, coalesce(sc.tb, -1)) > 1)
+    (row_number() over (order by sc.pts desc, sc.c1 desc, sc.c2 desc, sc.c3 desc, sc.mp desc, sc.tb asc nulls last, p.player_name))::int,
+    (count(*) over (partition by sc.pts, sc.c1, sc.c2, sc.c3, sc.mp, coalesce(sc.tb, -1)) > 1)
   from scored sc
   join public.players p on p.id = sc.pid
   order by 8;
