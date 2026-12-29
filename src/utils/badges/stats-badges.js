@@ -1,5 +1,5 @@
 import { entry, makeBadge, rankRows, round3, tierFor } from "./rank.js";
-import { SCORER_BADGE_TOP, ATTENDANCE_BADGE_TOP, RATE_BADGE_MIN_MATCHES, HAT_TRICK_TIERS, CENTURY_TIERS, EVER_PRESENT_TIERS } from "./badge-rules.js";
+import { SCORER_BADGE_TOP, ATTENDANCE_BADGE_TOP, RATE_BADGE_MIN_MATCHES, HAT_TRICK_TIERS, EVER_PRESENT_TIERS, GOAL_MILESTONE_STEP, goalMilestone } from "./badge-rules.js";
 
 /** Badges worked out from the season stats leaderboards (rows of { name, goals, matches, ... }). */
 
@@ -64,12 +64,14 @@ const careerBadges = (seasons) => {
     if (t.cleanSheets > 0) out.push(entry(name, makeBadge("cleanSheets", { value: t.cleanSheets, bySeason: t.cleanSheetsBySeason })));
     [
       ["hatTricks", t.hatTricks, HAT_TRICK_TIERS],
-      ["century", t.goals, CENTURY_TIERS],
       ["everPresent", t.matches, EVER_PRESENT_TIERS],
     ].forEach(([type, total, tiers]) => {
       const tier = tierFor(total, tiers);
       if (tier) out.push(entry(name, makeBadge(type, { rank: tier, value: total })));
     });
+    // One goal-milestone badge: the highest 50G / 100G / ... the career total has reached (rank = milestone step).
+    const milestone = goalMilestone(t.goals);
+    if (milestone > 0) out.push(entry(name, makeBadge("goalMilestone", { rank: milestone / GOAL_MILESTONE_STEP, value: t.goals })));
   });
   return out;
 };

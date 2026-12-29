@@ -3,7 +3,8 @@ import { photoFromRow, profileCompletion, rowToProfile } from "../member-profile
 import { BADGE_TYPES, describeBadge } from "./badge-types.js";
 import {
   ATTENDANCE_BADGE_TOP,
-  CENTURY_TIERS,
+  GOAL_MILESTONE_STEP,
+  goalMilestone,
   EVER_PRESENT_TIERS,
   HAT_TRICK_TIERS,
   IRON_MAN_MIN_SEASON_GAMES,
@@ -29,7 +30,7 @@ import { rankRows, round3 } from "./rank.js";
 /** Badge types per section, in display order. */
 export const LIBRARY_SECTIONS = [
   { id: "rating", title: "Rating", blurb: "Rate your teammates to build the FIFA cards.", types: ["ratedCount", "topRater"] },
-  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "monthlyTopScorer", "weeklyTopScorer", "matchDayHero", "efficiency", "hatTricks", "century"] },
+  { id: "goals", title: "Goals", blurb: "Scoring badges.", types: ["topScorer", "monthlyTopScorer", "weeklyTopScorer", "matchDayHero", "efficiency", "hatTricks", "goalMilestone"] },
   {
     id: "playing",
     title: "Playing time",
@@ -236,8 +237,11 @@ export const progressFor = (type, ctx) => {
   switch (type) {
     case "hatTricks":
       return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "hatTricks"), HAT_TRICK_TIERS, "hat-tricks");
-    case "century":
-      return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "goals"), CENTURY_TIERS, "goals");
+    case "goalMilestone": {
+      const total = careerTotal(ctx.seasonDataMap, ctx.key, "goals");
+      const next = goalMilestone(total) + GOAL_MILESTONE_STEP;
+      return make(total, next, "goals", `${fmtInt(next - total)} more ${unitFor(next - total, "goals")} to reach ${next}G.`);
+    }
     case "everPresent":
       return tierProgress(careerTotal(ctx.seasonDataMap, ctx.key, "matches"), EVER_PRESENT_TIERS, "games");
     case "cleanSheets": {

@@ -1,9 +1,9 @@
 import {
   ATTENDANCE_BADGE_TOP,
   BALLON_DOR_BADGE_TOP,
-  CENTURY_TIERS,
   DEFENDER_BADGE_MIN_MATCHES,
   EVER_PRESENT_TIERS,
+  GOAL_MILESTONE_STEP,
   HAT_TRICK_TIERS,
   IRON_MAN_MIN_SEASON_GAMES,
   IRON_MAN_MIN_SHARE,
@@ -188,14 +188,15 @@ export const BADGE_TYPES = {
     showValue: (b) => `×${b.value}`,
     describe: (b) => plural(b.value, "career hat-trick"),
   },
-  century: {
+  goalMilestone: {
     order: 14,
     icon: "🔥",
-    title: "Century club",
-    howToEarn: `Score career goals: ${tierList(CENTURY_TIERS)} earn the three tiers.`,
-    label: () => "Century club",
-    showValue: (b) => `${b.value}`,
-    describe: (b) => `${plural(b.value, "career goal")}`,
+    title: "Goal milestones",
+    howToEarn: `Score career goals: a badge for every ${GOAL_MILESTONE_STEP} (${GOAL_MILESTONE_STEP}G, ${GOAL_MILESTONE_STEP * 2}G, ${GOAL_MILESTONE_STEP * 3}G and so on, no limit). You keep only the highest one you have reached.`,
+    label: (b) => `${b.rank * GOAL_MILESTONE_STEP}G`,
+    // Each milestone up to 500G has its own colours (see PlayerBadges.css); 500G and above all keep the 500G look.
+    className: (b) => `player-badge--goal-${Math.min(b.rank, 10)}`,
+    describe: (b) => `${b.rank * GOAL_MILESTONE_STEP}G club: ${plural(b.value, "career goal")}`,
   },
   everPresent: {
     order: 15,

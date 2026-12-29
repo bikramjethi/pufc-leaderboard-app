@@ -11,8 +11,11 @@ export const ATTENDANCE_BADGE_TOP = 3;
 export const RATE_BADGE_MIN_MATCHES = 20;
 /** Career totals needed for each tier, best first. */
 export const HAT_TRICK_TIERS = [10, 5, 1];
-export const CENTURY_TIERS = [200, 100, 50];
 export const EVER_PRESENT_TIERS = [200, 100, 50];
+/** Career goals between goal-milestone badges: 50G, 100G, 150G, ... with no upper limit. */
+export const GOAL_MILESTONE_STEP = 50;
+/** The highest milestone a career total has reached (300 for 312 goals), or 0 below the first. */
+export const goalMilestone = (totalGoals) => Math.floor((Number(totalGoals) || 0) / GOAL_MILESTONE_STEP) * GOAL_MILESTONE_STEP;
 
 /** Share of the season's games needed for Iron man. */
 export const IRON_MAN_MIN_SHARE = 0.9;

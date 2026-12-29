@@ -36,7 +36,7 @@ const Badge = ({ badge }) => {
   );
   return (
     <li
-      className={`player-badge player-badge--${badge.type} player-badge--rank-${badge.rank}${badge.provisional ? " player-badge--live" : ""}${clickable ? " player-badge--clickable" : ""}`}
+      className={`player-badge player-badge--${badge.type} player-badge--rank-${badge.rank}${kind.className ? ` ${kind.className(badge)}` : ""}${badge.provisional ? " player-badge--live" : ""}${clickable ? " player-badge--clickable" : ""}`}
       title={description}
       aria-label={clickable ? undefined : description}
     >
