@@ -10,16 +10,17 @@ const ResultTile = ({ award, winner, joint }) => {
   return (
     <article className={`ya-result${joint ? " ya-result--joint" : ""}`}>
       <div className="ya-result__head">
-        <span className="ya-award__emoji" aria-hidden="true">{award.emoji}</span>
+        <span className="ya-result__emoji" aria-hidden="true">{award.emoji}</span>
         <div className="ya-award__titles">
-          <strong className="ya-award__label">{award.label}</strong>
+          <strong className="ya-result__label">{award.label}</strong>
           {bracket ? <small className="ya-award__bracket">{bracket}</small> : null}
         </div>
       </div>
       {winner ? (
         <div className="ya-result__winner">
-          <Avatar row={winner} size="md" />
-          <strong>{winner.player_name}</strong>
+          <Avatar row={winner} size="xl" />
+          <strong className="ya-result__name">{winner.player_name}</strong>
+          {winner.votes != null ? <span className="ya-result__votes">{winner.votes} {winner.votes === 1 ? "vote" : "votes"}</span> : null}
         </div>
       ) : (
         <p className="ya-result__none">No votes this year</p>
@@ -29,15 +30,18 @@ const ResultTile = ({ award, winner, joint }) => {
   );
 };
 
-/** The winners of a published season: one tile per winner, in the season's award order. */
-export const YearlyResults = ({ title, awards }) => (
+/**
+ * The winners of a season: one tile per winner (with their vote count), in the season's award order. With
+ * `preview` (admins, before publishing) the header says so and the winners are those of the votes so far.
+ */
+export const YearlyResults = ({ title, awards, preview = false }) => (
   <div className="ya-page ya-results">
     <header className="ya-head">
       <div className="ya-head__top">
         <h2 className="ya-head__title">{title}</h2>
-        <span className="bd-chip bd-chip--open">Winners</span>
+        <span className="bd-chip bd-chip--open">{preview ? "Preview" : "Winners"}</span>
       </div>
-      <p className="ya-head__text">The votes are in. Here are the winners.</p>
+      <p className="ya-head__text">{preview ? "How the winners would look if you published right now, from the votes so far." : "The votes are in. Here are the winners."}</p>
     </header>
     <div className="ya-grid ya-grid--results">
       {awards.flatMap((award) =>

@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { clearYearlyAwardVotes, fetchYearlyAwardBallots, fetchYearlyAwardTally, fetchYearlyAwardTurnout } from "../../../services/supabase/yearlyAwards.js";
-import { bracketText, sortTurnout, tallyByAward, turnoutSummary, votersByNominee } from "../../../utils/yearly-awards.js";
+import { clearYearlyAwardVotes, fetchYearlyAwardBallots, fetchYearlyAwardResultsPreview, fetchYearlyAwardTally, fetchYearlyAwardTurnout } from "../../../services/supabase/yearlyAwards.js";
+import { bracketText, groupResults, sortTurnout, tallyByAward, turnoutSummary, votersByNominee } from "../../../utils/yearly-awards.js";
+import { YearlyResults } from "../../yearly-awards/YearlyResults.jsx";
+import "../../ballon-dor/BallonDorVote.css";
+import "../../ballon-dor/BallonDorResults.css";
+import "../../yearly-awards/YearlyAwards.css";
 
 /** How often the tally and turnout are re-read while this tab is open. */
 const REFRESH_MS = 15_000;
@@ -75,6 +79,55 @@ const Tally = ({ awards, tally, ballots }) => {
   );
 };
 
+/**
+ * Admin only: the member results page as it would look if the season were published now, from the votes so far.
+ * Nothing is published or saved; closed while you are not looking at it, refreshed while it is open.
+ */
+const ResultsPreview = ({ season }) => {
+  const year = season.season_year;
+  const [open, setOpen] = useState(false);
+  const [awards, setAwards] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    const load = async () => {
+      try {
+        const rows = await fetchYearlyAwardResultsPreview(year);
+        if (live) {
+          setAwards(groupResults(rows));
+          setError("");
+        }
+      } catch (e) {
+        if (live) setError(e?.message || "Could not load the preview.");
+      }
+    };
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [open, year]);
+
+  return (
+    <section className="ballon-dor-admin__card">
+      <h4>Results preview</h4>
+      <p className="player-admin-help">
+        See the winners page as members would see it if you published right now, whatever the status. Only admins see this; nothing is published or saved, and ties show as joint winners.
+      </p>
+      <div className="player-admin-toolbar">
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen((value) => !value)}>
+          {open ? "Hide the preview" : "👀 Preview the results"}
+        </button>
+      </div>
+      {error ? <p className="error-message">{error}</p> : null}
+      {open && awards ? <YearlyResults title={season.title || `Yearly Awards ${year}`} awards={awards} preview /> : null}
+    </section>
+  );
+};
+
 /** Admin: who has voted and how the awards stand right now. Only admins can read these. */
 export const YearlyAwardsMonitoring = ({ season, awards }) => {
   const year = season.season_year;
@@ -116,6 +169,7 @@ export const YearlyAwardsMonitoring = ({ season, awards }) => {
     <div className="ballon-dor-admin__sections">
       <Turnout turnout={state.turnout} />
       <Tally awards={awards} tally={state.tally} ballots={state.ballots} />
+      <ResultsPreview season={season} />
       {season.status !== "published" ? (
         <section className="ballon-dor-admin__card">
           <h4>Start over</h4>

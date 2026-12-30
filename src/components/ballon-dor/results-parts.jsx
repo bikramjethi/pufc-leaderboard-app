@@ -12,13 +12,23 @@ export const Avatar = ({ row, size = "md" }) => {
   );
 };
 
-/** "1st ×4 · 2nd ×2 · 3rd ×1": how the points were made. */
-export const VoteChips = ({ row }) => (
-  <span className="bd-chips" aria-label="Votes received">
-    <span className="bd-chips__chip bd-chips__chip--1">1st ×{row.first_votes}</span>
-    <span className="bd-chips__chip bd-chips__chip--2">2nd ×{row.second_votes}</span>
-    <span className="bd-chips__chip bd-chips__chip--3">3rd ×{row.third_votes}</span>
-  </span>
+const MEDAL_TILES = [
+  { key: "first_votes", slot: 1, icon: "🥇", label: "1st choice" },
+  { key: "second_votes", slot: 2, icon: "🥈", label: "2nd choice" },
+  { key: "third_votes", slot: 3, icon: "🥉", label: "3rd choice" },
+];
+
+/** How the points were made: one gold, silver and bronze tile with the number of 1st, 2nd and 3rd choices. */
+export const VoteMedals = ({ row }) => (
+  <ul className="bd-medals" aria-label="Votes received">
+    {MEDAL_TILES.map((tile) => (
+      <li key={tile.key} className={`bd-medals__tile bd-medals__tile--${tile.slot}`}>
+        <span className="bd-medals__icon" aria-hidden="true">{tile.icon}</span>
+        <strong className="bd-medals__count">{row[tile.key]}</strong>
+        <small className="bd-medals__label">{tile.label}</small>
+      </li>
+    ))}
+  </ul>
 );
 
 export const Points = ({ value, big = false }) => (

@@ -90,6 +90,10 @@ export const castYearlyAwardVotes = async ({ season, picks }) =>
 export const fetchYearlyAwardResults = async (season) =>
   check(await client().rpc("get_yearly_award_results", { p_season: season })) ?? [];
 
+/** Admin: the results page as it would look if the season were published now (live votes, any status). */
+export const fetchYearlyAwardResultsPreview = async (season) =>
+  check(await client().rpc("admin_yearly_award_results_preview", { p_season: season })) ?? [];
+
 /** Admin: every player with votes in each award, with the count and place. */
 export const fetchYearlyAwardTally = async (season) =>
   check(await client().rpc("admin_yearly_award_tally", { p_season: season })) ?? [];

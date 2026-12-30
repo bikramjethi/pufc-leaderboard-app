@@ -137,7 +137,7 @@ export const pickedCount = (ballot) => Object.keys(ballot).length;
 
 /**
  * The results rows (one per winner, an award with no votes once with no player) as one entry per award:
- * [{ award_id, emoji, label, description, winners: [{ player_id, player_name, photo_path, photo_updated_at }] }].
+ * [{ award_id, emoji, label, description, winners: [{ player_id, player_name, photo_path, photo_updated_at, votes }] }].
  */
 export const groupResults = (rows) => {
   const byAward = new Map();
@@ -152,6 +152,8 @@ export const groupResults = (rows) => {
         player_name: row.player_name,
         photo_path: row.photo_path,
         photo_updated_at: row.photo_updated_at,
+        // Absent until the results function with vote counts is installed, in which case no count is shown.
+        votes: row.votes == null ? null : Number(row.votes),
       });
     }
   });
