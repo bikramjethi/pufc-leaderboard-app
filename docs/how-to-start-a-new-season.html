@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>How to start a new season on the leaderboard app — PUFC Leaderboard</title>
-  <meta name="description" content="Step by step: start a new season, pause or resume seasons and make a season the default in the PUFC Leaderboard app, with no code change." />
+  <meta name="description" content="Step by step: start a new season, stop or restart seasons and make a season the default in the PUFC Leaderboard app, with no code change." />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
@@ -27,7 +27,7 @@
         <li>Reload the app. Every tab now offers the new season and opens on it.</li>
       </ol>
       <div class="note">
-        <p>Only admins see Season Control. Editors can enter matches but cannot start, pause or change the default season.</p>
+        <p>Only admins see Season Control. Editors can enter matches but cannot start, stop or change the default season.</p>
       </div>
     </section>
 
@@ -50,6 +50,7 @@
             <li><strong>Season</strong>: the year. It is pre-filled with the year after your newest season.</li>
             <li><strong>Weekend match day</strong> and <strong>Midweek match day</strong>: the weekdays the club plays. The defaults are Saturday and Tuesday. Choose <em>None</em> if there is no match on one of them. The two days must be different.</li>
             <li><strong>Make it the default season</strong>: tick it if every tab should open on the new season straight away.</li>
+            <li><strong>Stop the previous season</strong>: shown when another season is still active. Leave it ticked so last year stops taking match entries.</li>
           </ul>
         </li>
         <li>Click <strong>Start season</strong> and confirm the message. It shows how many matches will be scheduled.</li>
@@ -65,6 +66,7 @@
             <tr><td>Creates the season</td><td>The season exists in the database, so Match Entry and the weekly tracker can use it.</td></tr>
             <tr><td>Schedules the matches</td><td>One match on every chosen weekday of the year, with the same ids and formats as earlier seasons (for example <code>03-01-2027</code>, <code>Weekend</code> or <code>Midweek</code>). Matches that already exist are never changed.</td></tr>
             <tr><td>Marks it <strong>active</strong></td><td>It takes match entries.</td></tr>
+            <tr><td>Stops the previous season (if ticked)</td><td>The old season is kept as history and no longer offered in Match Entry.</td></tr>
             <tr><td>Makes it the <strong>default</strong> (if ticked)</td><td>Every tab that has a default season opens on it.</td></tr>
           </tbody>
         </table>
@@ -84,23 +86,23 @@
       </div>
     </section>
 
-    <section id="pause">
-      <h2>Pausing and resuming a season</h2>
-      <p>Each season in the <strong>Seasons</strong> table is either <strong>Active</strong> or <strong>Paused</strong>.</p>
+    <section id="stop">
+      <h2>Stopping and restarting a season</h2>
+      <p>Each season in the <strong>Seasons</strong> table is either <strong>Active</strong> or <strong>Stopped</strong>.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th scope="col">Status</th><th scope="col">Match Entry</th><th scope="col">Can be the default</th><th scope="col">Visible on the site</th></tr></thead>
           <tbody>
             <tr><td>Active</td><td>Offered</td><td>Yes</td><td>Yes</td></tr>
-            <tr><td>Paused</td><td>Not offered</td><td>No</td><td>Yes, as history in every season picker</td></tr>
+            <tr><td>Stopped</td><td>Not offered</td><td>No</td><td>Yes, as history in every season picker</td></tr>
           </tbody>
         </table>
       </div>
       <ul>
-        <li><strong>⏸ Pause</strong> a finished or abandoned season so nobody enters matches into it by mistake. Nothing is deleted.</li>
-        <li><strong>▶ Resume</strong> brings it back.</li>
+        <li><strong>⏹ Stop season</strong> on a finished season so nobody enters matches into it by mistake. Nothing is deleted. When you start a new season, the <strong>Stop 2026 (keeps it as history)</strong> tick box, on by default, stops the previous season for you.</li>
+        <li><strong>▶ Restart season</strong> brings it back.</li>
         <li><strong>⭐ Make default</strong> changes the season every tab opens on. The season must be active.</li>
-        <li>You cannot pause the default season. Make another season the default first.</li>
+        <li>You cannot stop the default season. Make another season the default first.</li>
       </ul>
     </section>
 
@@ -130,8 +132,8 @@
           <tbody>
             <tr><td>"Season Control is not in the database yet"</td><td>Run <code>supabase/season-control/01-season-control.sql</code> once (see One-time setup).</td></tr>
             <tr><td>The new season is not in the pickers after starting it</td><td>Reload the app. The season list is loaded when the app opens.</td></tr>
-            <tr><td>"Make another season the default before pausing it"</td><td>Use <strong>⭐ Make default</strong> on another active season, then pause this one.</td></tr>
-            <tr><td>The season is missing from Match Entry</td><td>It is paused. Resume it in Season Control.</td></tr>
+            <tr><td>"Make another season the default before stopping it"</td><td>Use <strong>⭐ Make default</strong> on another active season, then stop this one.</td></tr>
+            <tr><td>The season is missing from Match Entry</td><td>It is stopped. Restart it in Season Control.</td></tr>
             <tr><td>A tab still opens on the old season</td><td>That tab's default was set to <em>all</em> or to a specific older year on purpose in <em>Config</em>. Season Control only moves defaults that point at a 2026-or-later season.</td></tr>
           </tbody>
         </table>
