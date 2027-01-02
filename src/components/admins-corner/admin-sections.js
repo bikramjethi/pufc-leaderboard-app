@@ -15,6 +15,7 @@ export const ADMIN_SECTIONS = [
   { id: "match-entry", group: "matches", icon: "📝", label: "Match Entry" },
   { id: "add-player", group: "matches", icon: "➕", label: "Add Player" },
   { id: "missed-games", group: "matches", icon: "🚫", label: "Missed games" },
+  { id: "season-control", group: "matches", icon: "🗓️", label: "Season Control", adminOnly: true },
   { id: "backfill", group: "matches", icon: "🔁", label: "Backfill" },
   { id: "fifa-ratings", group: "ratings", icon: "🎴", label: "FIFA ratings" },
   { id: "rating-insights", group: "ratings", icon: "📊", label: "Rating Insights", adminOnly: true },

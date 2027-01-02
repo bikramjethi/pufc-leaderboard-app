@@ -585,7 +585,7 @@ const calculateOverallInsights = (leaderboardData, attendanceData, trackerData =
   return insights;
 };
 
-// Calculate quarterly insights for 2026
+// Calculate quarterly insights for one quarter of a season (2026 onwards)
 const calculateQuarterlyInsights = (
   trackerData,
   leaderboardData,
@@ -867,9 +867,9 @@ export const Insights = () => {
     return historical;
   }, [selectedSeason, trackerDataForSeason]);
 
-  // Calculate quarterly insights (only for 2026)
+  // Calculate quarterly insights (seasons from 2026, when per-match data starts)
   const quarterlyInsights = useMemo(() => {
-    if (selectedSeason !== "2026" || !trackerDataForSeason) return null;
+    if (Number(selectedSeason) < 2026 || !trackerDataForSeason) return null;
 
     return {
       q1: calculateQuarterlyInsights(
@@ -1185,8 +1185,8 @@ export const Insights = () => {
         </section>
       )}
 
-      {/* Quarterly Insights (only for 2026) */}
-      {selectedSeason === "2026" && quarterlyInsights && (
+      {/* Quarterly Insights (seasons from 2026) */}
+      {Number(selectedSeason) >= 2026 && quarterlyInsights && (
         <>
           {quarterlyInsights.q1 && (
             <section className="insights-section">

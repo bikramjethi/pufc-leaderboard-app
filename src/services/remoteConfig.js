@@ -1,8 +1,10 @@
-import { applyRemoteConfigOverride } from "../leaderboard-config.js";
+import { applyRemoteConfigOverride, config } from "../leaderboard-config.js";
+import { SEASON_CONTROL_KEY, applySeasonControl } from "../utils/season-control.js";
 import { fetchAppConfig } from "./supabase/data.js";
 
 const CONFIG_KEY = "leaderboard";
 const CACHE_KEY = "pufc-remote-config-v1";
+const SEASONS_CACHE_KEY = "pufc-season-control-v1";
 
 /** How long startup may wait for Supabase before booting with what it has. */
 const WAIT_WITHOUT_CACHE_MS = 2000;
@@ -63,4 +65,48 @@ export const bootstrapRemoteConfig = async () => {
 
   const config = remote === TIMED_OUT ? cached : remote;
   if (isPlainObject(config)) applyRemoteConfigOverride(config);
+};
+
+export const readCachedSeasonControl = () => {
+  try {
+    const cached = JSON.parse(localStorage.getItem(SEASONS_CACHE_KEY));
+    return isPlainObject(cached) ? cached : null;
+  } catch {
+    return null;
+  }
+};
+
+export const writeCachedSeasonControl = (value) => {
+  try {
+    if (isPlainObject(value)) localStorage.setItem(SEASONS_CACHE_KEY, JSON.stringify(value));
+    else localStorage.removeItem(SEASONS_CACHE_KEY);
+  } catch {
+    // Caching is an optimisation, never a requirement.
+  }
+};
+
+/**
+ * Start loading the season control (which seasons exist, which one is the default) and return the function
+ * that applies it, so the request runs alongside the remote config request but is applied after it (a saved
+ * config override must not undo the season control). Same rules as bootstrapRemoteConfig: a slow or failing
+ * Supabase never holds the page; the last cached value is used instead and refreshed for the next visit.
+ * With no control saved yet, the static config is left exactly as it is.
+ */
+export const prepareSeasonControl = () => {
+  const cached = readCachedSeasonControl();
+  const request = fetchAppConfig(SEASON_CONTROL_KEY).then((value) => {
+    writeCachedSeasonControl(value);
+    return value;
+  });
+  request.catch(() => {});
+  return async () => {
+    let remote;
+    try {
+      remote = await Promise.race([request, delay(cached ? WAIT_WITH_CACHE_MS : WAIT_WITHOUT_CACHE_MS)]);
+    } catch {
+      remote = TIMED_OUT;
+    }
+    const value = remote === TIMED_OUT ? cached : remote;
+    if (isPlainObject(value)) applySeasonControl(config, value);
+  };
 };

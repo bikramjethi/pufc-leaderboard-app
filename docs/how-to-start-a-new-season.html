@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to start a new season on the leaderboard app — PUFC Leaderboard</title>
+  <meta name="description" content="Step by step: start a new season, pause or resume seasons and make a season the default in the PUFC Leaderboard app, with no code change." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <main id="main" class="page doc">
+    <p class="breadcrumb"><a href="index.html">← All documentation</a></p>
+
+    <header class="hero">
+      <p class="eyebrow">Admin how-to</p>
+      <h1>How to start a new season on the leaderboard app</h1>
+      <p class="lead">Starting 2028 (or any later year) takes a few clicks in Admins Corner. You do not edit code, add data files or deploy anything.</p>
+    </header>
+
+    <section id="summary">
+      <h2>In short</h2>
+      <ol>
+        <li>Sign in as an <strong>admin</strong> and open <strong>Admins Corner → Season Control</strong>.</li>
+        <li>Under <strong>Start a new season</strong>, check the year (it is pre-filled with the next one), keep the match days (Saturday and Tuesday by default) and leave <strong>Make it the default season</strong> ticked.</li>
+        <li>Click <strong>Start season</strong> and confirm.</li>
+        <li>Reload the app. Every tab now offers the new season and opens on it.</li>
+      </ol>
+      <div class="note">
+        <p>Only admins see Season Control. Editors can enter matches but cannot start, pause or change the default season.</p>
+      </div>
+    </section>
+
+    <section id="one-time">
+      <h2>One-time setup (first use only)</h2>
+      <p>Season Control needs a few small database functions. You run them once, ever, and never again for later seasons.</p>
+      <ol>
+        <li>Open your Supabase project and go to <strong>SQL Editor → New query</strong>.</li>
+        <li>Paste the whole of <code>supabase/season-control/01-season-control.sql</code> from the repository and click <strong>Run</strong>.</li>
+      </ol>
+      <p>It only adds functions. It creates no table and changes no match, stat or vote, and it is safe to run twice. If Season Control shows <em>"Season Control is not in the database yet"</em>, this step has not been done.</p>
+    </section>
+
+    <section id="start">
+      <h2>Starting a season, step by step</h2>
+      <ol>
+        <li>Go to <strong>Admins Corner → Matches &amp; players → Season Control</strong>.</li>
+        <li>In <strong>Start a new season</strong>:
+          <ul>
+            <li><strong>Season</strong>: the year. It is pre-filled with the year after your newest season.</li>
+            <li><strong>Weekend match day</strong> and <strong>Midweek match day</strong>: the weekdays the club plays. The defaults are Saturday and Tuesday. Choose <em>None</em> if there is no match on one of them. The two days must be different.</li>
+            <li><strong>Make it the default season</strong>: tick it if every tab should open on the new season straight away.</li>
+          </ul>
+        </li>
+        <li>Click <strong>Start season</strong> and confirm the message. It shows how many matches will be scheduled.</li>
+        <li>Wait for the green message: <em>"Season 2028 started: 104 matches scheduled…"</em></li>
+        <li>Reload the app (visitors get the change the next time they open or reload it).</li>
+      </ol>
+
+      <h3>What starting a season does</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Step</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><td>Creates the season</td><td>The season exists in the database, so Match Entry and the weekly tracker can use it.</td></tr>
+            <tr><td>Schedules the matches</td><td>One match on every chosen weekday of the year, with the same ids and formats as earlier seasons (for example <code>03-01-2027</code>, <code>Weekend</code> or <code>Midweek</code>). Matches that already exist are never changed.</td></tr>
+            <tr><td>Marks it <strong>active</strong></td><td>It takes match entries.</td></tr>
+            <tr><td>Makes it the <strong>default</strong> (if ticked)</td><td>Every tab that has a default season opens on it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Starting the same season twice is harmless: it only adds match days that are missing and keeps every match already entered.</p>
+    </section>
+
+    <section id="first-match">
+      <h2>Entering the first match</h2>
+      <ol>
+        <li>Open <strong>Match Entry</strong>. The year is already set to the new season and the next unplayed match is pre-selected.</li>
+        <li>Enter the match as usual and save. The leaderboards, attendance and badges for the new season start filling in.</li>
+      </ol>
+      <p>Until the first match is saved, the new season's leaderboards, awards candidate lists and badges are empty. That is expected.</p>
+      <div class="note">
+        <p>Tidy the old season at the same time: any match of the previous year still shown as not played should be marked played or cancelled in Match Entry, so it is not left hanging.</p>
+      </div>
+    </section>
+
+    <section id="pause">
+      <h2>Pausing and resuming a season</h2>
+      <p>Each season in the <strong>Seasons</strong> table is either <strong>Active</strong> or <strong>Paused</strong>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Status</th><th scope="col">Match Entry</th><th scope="col">Can be the default</th><th scope="col">Visible on the site</th></tr></thead>
+          <tbody>
+            <tr><td>Active</td><td>Offered</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Paused</td><td>Not offered</td><td>No</td><td>Yes, as history in every season picker</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>⏸ Pause</strong> a finished or abandoned season so nobody enters matches into it by mistake. Nothing is deleted.</li>
+        <li><strong>▶ Resume</strong> brings it back.</li>
+        <li><strong>⭐ Make default</strong> changes the season every tab opens on. The season must be active.</li>
+        <li>You cannot pause the default season. Make another season the default first.</li>
+      </ul>
+    </section>
+
+    <section id="not-needed">
+      <h2>What you do not need to do</h2>
+      <ul>
+        <li>No code change, no config edit and no deploy.</li>
+        <li>No season JSON file to create or import. New seasons live in the database.</li>
+        <li>No change to past seasons. They stay exactly as they were.</li>
+      </ul>
+    </section>
+
+    <section id="separate">
+      <h2>Things that are started separately</h2>
+      <ul>
+        <li><strong>Ballon d'Or</strong> and <strong>Yearly Awards</strong>: each has its own season. Start the new year in <em>Admins Corner → Awards</em> when you are ready to vote.</li>
+        <li><strong>Year in Review</strong>: the year shown is set in <em>Admins Corner → Personalization</em>. Switch it at the end of the season.</li>
+        <li><strong>Annual Awards</strong> (the page built from hand-made yearly data) is not part of Season Control. It covers finished years only.</li>
+      </ul>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>Troubleshooting</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>"Season Control is not in the database yet"</td><td>Run <code>supabase/season-control/01-season-control.sql</code> once (see One-time setup).</td></tr>
+            <tr><td>The new season is not in the pickers after starting it</td><td>Reload the app. The season list is loaded when the app opens.</td></tr>
+            <tr><td>"Make another season the default before pausing it"</td><td>Use <strong>⭐ Make default</strong> on another active season, then pause this one.</td></tr>
+            <tr><td>The season is missing from Match Entry</td><td>It is paused. Resume it in Season Control.</td></tr>
+            <tr><td>A tab still opens on the old season</td><td>That tab's default was set to <em>all</em> or to a specific older year on purpose in <em>Config</em>. Season Control only moves defaults that point at a 2026-or-later season.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <h2>How it works (for developers)</h2>
+      <ul>
+        <li>The state is one <code>app_config</code> row with key <code>seasons</code>: <code>{ "default": "2027", "seasons": { "2026": "active", "2027": "active" } }</code>. It is readable by everyone and changed only through the admin functions <code>admin_season_start</code>, <code>admin_season_set_status</code>, <code>admin_season_set_default</code> and <code>admin_season_overview</code>.</li>
+        <li>At startup, <code>prepareSeasonControl()</code> in <code>src/services/remoteConfig.js</code> loads it alongside the remote config (same time budget and local cache) and applies it after the saved config override.</li>
+        <li><code>applySeasonControl()</code> in <code>src/utils/season-control.js</code> adds the controlled seasons to every config list named <code>seasons</code>, <code>dataSeason</code>, <code>trackerSeasons</code> or <code>rosterAbsenceSeasons</code> that already includes 2026, keeping each list's order, and points every <code>defaultSeason</code> that is a 2026-or-later year at the default season.</li>
+        <li>Left alone on purpose: <code>ANNUAL_AWARDS</code>, <code>PLAYER_BADGES.finalSeasons</code>, and defaults such as <code>all</code>.</li>
+        <li>If the control is missing or unreadable, the app falls back to the static <code>src/leaderboard-config.js</code>, so the site never depends on it.</li>
+        <li>The admin screen is <code>src/components/admins-corner/season-control/SeasonControlPanel.jsx</code>; the database functions are in <code>supabase/rls.sql</code> and <code>supabase/season-control/01-season-control.sql</code>.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">PUFC Leaderboard docs</footer>
+  </main>
+</body>
+</html>

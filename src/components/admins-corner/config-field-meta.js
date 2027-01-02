@@ -1,3 +1,4 @@
+import { FIRST_CONTROLLED_SEASON, extendSeasonList, getSeasonControl } from "../../utils/season-control.js";
 /**
  * Display metadata for the Admins Corner "Config" editor.
  *
@@ -607,6 +608,12 @@ export const ENUM_OPTIONS = {
   "OG_LEADERS.defaultSeason": ["all", "2024", "2025", "2026"],
 };
 
+// Seasons started from Admins Corner -> Season Control join every "default season" choice list.
+Object.keys(ENUM_OPTIONS)
+  .filter((key) => key.endsWith(".defaultSeason") && ENUM_OPTIONS[key].includes(String(FIRST_CONTROLLED_SEASON)))
+  .forEach((key) => {
+    ENUM_OPTIONS[key] = extendSeasonList(ENUM_OPTIONS[key], Object.keys(getSeasonControl().seasons));
+  });
 export const formatKeyLabel = (key) =>
   String(key)
     .replace(/([a-z])([A-Z])/g, "$1 $2")

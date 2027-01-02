@@ -2,6 +2,7 @@ import { Select } from "../ui/index.js";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import "./MatchEntry.css";
 import { config } from "../../leaderboard-config";
+import { isSeasonPaused } from "../../utils/season-control.js";
 import {
   getCurrentSession,
   signInWithPassword,
@@ -47,6 +48,15 @@ Object.entries(attendanceDataModules).forEach(([path, module]) => {
 
 // Available years for dropdown (sorted descending)
 const STATIC_AVAILABLE_YEARS = Object.keys(attendanceDataByYear).sort((a, b) => b - a);
+
+// The season everything opens on (Admins Corner -> Season Control); a season that has no bundled JSON file
+// (2027 onwards) is listed from the start so the Year dropdown never holds a year it does not offer.
+const DEFAULT_ENTRY_YEAR = String(config.STATS_LEADERBOARD?.defaultSeason ?? "");
+const INITIAL_YEARS = /^\d{4}$/.test(DEFAULT_ENTRY_YEAR) && !STATIC_AVAILABLE_YEARS.includes(DEFAULT_ENTRY_YEAR)
+  ? [DEFAULT_ENTRY_YEAR, ...STATIC_AVAILABLE_YEARS].sort((a, b) => b - a)
+  : STATIC_AVAILABLE_YEARS;
+// Paused seasons take no new match entries.
+const enterableYears = (years) => years.filter((y) => !isSeasonPaused(y));
 
 // Create a player template; position defaults to "ST" for manually added rows
 const createPlayer = (position = "ST") => ({
@@ -134,8 +144,8 @@ const resolveDefaultMatchIdForMonth = async (yearStr, month) => {
 export const MatchEntry = () => {
   const playerProfiles = usePlayerProfiles();
   // Form state
-  const [availableYears, setAvailableYears] = useState(STATIC_AVAILABLE_YEARS);
-  const [year, setYear] = useState(() => STATIC_AVAILABLE_YEARS[0] || "2026");
+  const [availableYears, setAvailableYears] = useState(() => enterableYears(INITIAL_YEARS));
+  const [year, setYear] = useState(() => (enterableYears(INITIAL_YEARS).includes(DEFAULT_ENTRY_YEAR) ? DEFAULT_ENTRY_YEAR : enterableYears(INITIAL_YEARS)[0]) || "2026");
   const [matchId, setMatchId] = useState("");
   // Month (1-12) backing the Month dropdown; null until the first default match id
   // has been resolved (see the default-fill effect below).
@@ -191,7 +201,7 @@ export const MatchEntry = () => {
     if (!config.SUPABASE?.enabled) return;
     fetchAvailableSeasonYears()
       .then((dbYears) => {
-        const merged = Array.from(new Set([...dbYears, ...STATIC_AVAILABLE_YEARS]))
+        const merged = enterableYears(Array.from(new Set([...dbYears, ...INITIAL_YEARS])))
           .sort((a, b) => Number(b) - Number(a));
         setAvailableYears(merged);
         if (!merged.includes(year)) {
@@ -199,7 +209,7 @@ export const MatchEntry = () => {
         }
       })
       .catch(() => {
-        setAvailableYears(STATIC_AVAILABLE_YEARS);
+        setAvailableYears(enterableYears(INITIAL_YEARS));
       });
   }, [year]);
 
